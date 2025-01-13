@@ -5,8 +5,10 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "seaborn>=0.13.2",
     "starsim",
 ]
 
 [tool.uv.sources]
-starsim = { git = "https://github.com/starsimhub/starsim.git", rev = "6de01639f121c4e7bd6f1c1b1bcccab9b1b79e7f" }
+#starsim = { git = "https://github.com/starsimhub/starsim.git", rev = "9dc28ffa7ad41f4cea8969673c43654eefd0d473" } # 0.5.3
+starsim = { git = "https://github.com/starsimhub/starsim.git", rev = "6de01639f121c4e7bd6f1c1b1bcccab9b1b79e7f" } # 2.1.1
