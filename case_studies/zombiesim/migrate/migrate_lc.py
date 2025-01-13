@@ -12,6 +12,7 @@ files = [
     'example_1.py',
     'example_2.py',
     'example_3.py',
+    'example_4.py'
 ]
 
 # File to exclude from starsim

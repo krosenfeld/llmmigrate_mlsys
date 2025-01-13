@@ -16,8 +16,6 @@ pyplot.rcParams['figure.dpi'] = 240
 import warnings
 warnings.simplefilter(action='ignore', category=FutureWarning)
 
-
-
 people = ss.People(n_agents=5_000)
 
 sir_pars = dict(
