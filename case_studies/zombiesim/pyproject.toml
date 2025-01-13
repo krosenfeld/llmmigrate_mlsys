@@ -1,0 +1,12 @@
+[project]
+name = "zombiesim"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "starsim",
+]
+
+[tool.uv.sources]
+starsim = { git = "https://github.com/starsimhub/starsim.git", rev = "6de01639f121c4e7bd6f1c1b1bcccab9b1b79e7f" }
