@@ -1,0 +1,3 @@
+[submodule "submodules/starsim"]
+	path = submodules/starsim
+	url = https://github.com/starsimhub/starsim.git
