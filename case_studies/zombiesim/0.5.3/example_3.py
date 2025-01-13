@@ -1,20 +1,4 @@
-import starsim as ss # starsim is the Starsim framwork
-from zombie import * # zombie is a custom zombie library, see zombie.py
-
-# Numerical librarires and utilities
-import numpy as np
-import pandas as pd
-import sciris as sc
-
-# Plotting libraries
-import seaborn as sns
-from matplotlib import pyplot
-import matplotlib.ticker as mtick
-pyplot.rcParams['figure.dpi'] = 240
-
-import warnings
-warnings.simplefilter(action='ignore', category=FutureWarning)
-
+"""
 # # But what do we actually know about zombies?
 # 
 # ![ChatCPT](img/chat.png "ChatGPT Fast Zombies")
@@ -31,6 +15,25 @@ warnings.simplefilter(action='ignore', category=FutureWarning)
 # | 5 | Less death on zombie infection | 25% die | 10% die on zombie infection |
 # | 6 | More zombies on natural death | 20% | 50% of natural deaths transform into a zombie |
 # | 7 | REALLY BAD | N/A | A worst case scenario |
+"""
+
+import starsim as ss # starsim is the Starsim framwork
+from zombie import * # zombie is a custom zombie library, see zombie.py
+from utils import *
+
+# Numerical librarires and utilities
+import numpy as np
+import pandas as pd
+import sciris as sc
+
+# Plotting libraries
+import seaborn as sns
+from matplotlib import pyplot
+import matplotlib.ticker as mtick
+pyplot.rcParams['figure.dpi'] = 240
+
+import warnings
+warnings.simplefilter(action='ignore', category=FutureWarning)
 
 scens = {
     'Default assumptions': {},
@@ -44,15 +47,8 @@ scens = {
                    'death_pars': dict(p_zombie_on_natural_death=ss.bernoulli(p=1.0))},
 }
 
-# This function allows the lambda parameter of the poisson distribution used to determine
-# n_contacts to vary based on agent characteristics, a key feature of Starsim.
-def choose_degree(self, sim, uids):
-    mean_degree = np.full(fill_value=4, shape=len(uids)) # Default value is 4
-    zombie = sim.diseases['zombie'] 
-    is_fast = zombie.infected[uids] & zombie.fast[uids]
-    mean_degree[is_fast] = 50 # Fast zombies get 50
-    return mean_degree
 
+# ### Now make a function that configures and runs a zombie simulation, taking inputs from the user.  When the run is complete, results are returned as a dataframe.
 def run_zombies(scen, rand_seed, zombie_pars=None, death_pars=None, intvs=[], **kwargs):
     people = ss.People(n_agents=5_000) # People
 
@@ -136,3 +132,51 @@ g = sns.relplot(kind='line', data=dfm, col='Channel', x='Year', y='Value', hue='
 g.set(ylim=(0, None))
 g.axes[2].yaxis.set_major_formatter(mtick.PercentFormatter(1))
 pyplot.savefig('zombie_scenarios.png')
+
+
+# ### That's alarming! What can we do to slow the spread of zombies?
+# Let's consider a vaccine intervention, and see how well it works in each scenario.
+
+# Create a vaccine product and campaign delivery
+antizombie_vx = zombie_vaccine(efficacy = 0.95)
+vx_intv = ss.campaign_vx(
+    product = antizombie_vx,
+    years = [2028],  # Begin year
+    prob = [0.6],    # Coverage
+)
+
+# Revise scenarios to see impact of the vaccine
+scens_vx = {}
+for skey, scen in scens.items():
+    scens_vx[skey] = scen.copy()
+    scens_vx[skey]['intvs'] = [vx_intv]
+
+results = []
+cfgs = []
+
+for skey, scen in scens_vx.items():
+    for rand_seed in range(n_repeats):
+        cfgs.append({'scen': skey,'rand_seed':rand_seed} | scen) # Merge dicts with pipe operators
+
+print(f'Running {len(cfgs)} zombie simulations with vaccine...')
+T = sc.timer()
+results += sc.parallelize(run_zombies, iterkwargs=cfgs, serial=True)
+T.toc('That took')
+df_vx = pd.concat(results)
+
+# Combine results
+df['Vx'] = False
+df_vx['Vx'] = True
+df_all = pd.concat([df, df_vx])
+
+dfm = df_all.melt(id_vars=['Scen', 'Vx', 'Year', 'rand_seed'], value_vars=['Humans', 'Zombies', 'Zombie Prevalence', 'Zombie-Cause Mortality'], var_name='Channel', value_name='Value')
+g = sns.relplot(kind='line', data=dfm, col='Channel', x='Year', y='Value', hue='Scen', hue_order=scens.keys(), style='Vx', facet_kws=dict(sharey=False), col_wrap=2);
+g.set(ylim=(0, None))
+g.axes[2].yaxis.set_major_formatter(mtick.PercentFormatter(1));
+pyplot.savefig('zombie_scenarios_vx.png')
+
+dfp = df_all.pivot(index=['Year', 'Scen', 'rand_seed'], columns='Vx', values='Zombie-Cause Mortality')
+dfp['Lives Saved'] = dfp[False] - dfp[True]
+pyplot.figure()
+g = sns.barplot(data=dfp.reset_index(), x='Lives Saved', y='Scen', order=scens.keys())
+pyplot.savefig('zombie_lives_saved.png')
