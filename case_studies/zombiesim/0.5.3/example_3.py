@@ -179,4 +179,4 @@ dfp = df_all.pivot(index=['Year', 'Scen', 'rand_seed'], columns='Vx', values='Zo
 dfp['Lives Saved'] = dfp[False] - dfp[True]
 pyplot.figure()
 g = sns.barplot(data=dfp.reset_index(), x='Lives Saved', y='Scen', order=scens.keys())
-pyplot.savefig('zombie_lives_saved.png')
+pyplot.savefig('zombie_lives_saved.png')    
