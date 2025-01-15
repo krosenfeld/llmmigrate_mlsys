@@ -7,22 +7,23 @@
 * We then plot some default channels.
 """
 
-import starsim as ss # starsim is the Starsim framwork
+import warnings
+import starsim as ss  # starsim is the Starsim framwork
 
 # Plotting libraries
 from matplotlib import pyplot
-pyplot.rcParams['figure.dpi'] = 240
 
-import warnings
-warnings.simplefilter(action='ignore', category=FutureWarning)
+pyplot.rcParams["figure.dpi"] = 240
+
+warnings.simplefilter(action="ignore", category=FutureWarning)
 
 people = ss.People(n_agents=5_000)
 
 sir_pars = dict(
-    beta = 0.1,
-    init_prev = ss.bernoulli(p=0.03),
-    dur_inf = ss.weibull(c=3, scale=10),
-    p_death = ss.bernoulli(p=lambda _, sim, uids: sim.people.age[uids]/20),
+    beta=0.1,
+    init_prev=ss.bernoulli(p=0.03),
+    dur_inf=ss.weibull(c=3, scale=10),
+    p_death=ss.bernoulli(p=lambda _, sim, uids: sim.people.age[uids] / 20),
 )
 sir = ss.SIR(sir_pars)
 
@@ -30,4 +31,4 @@ network = ss.RandomNet(n_contacts=ss.poisson(lam=4))
 sim = ss.Sim(people=people, diseases=sir, networks=network)
 sim.run()
 sim.plot()
-pyplot.savefig('sir.png')
+pyplot.savefig("sir.png")
