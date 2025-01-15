@@ -1,0 +1,12 @@
+[config]
+v_from = '9dc28ffa7ad41f4cea8969673c43654eefd0d473'
+v_to = '6de01639f121c4e7bd6f1c1b1bcccab9b1b79e7f'
+files = [
+    'zombie.py',
+    'utils.py',
+    'example_1.py',
+    'example_2.py',
+    'example_3.py',
+    'example_4.py'
+]
+models = ['gpt-4o-mini', 'gpt-4o', 'o1-mini']
