@@ -18,7 +18,7 @@ do
       coverage_file="reports/${dir_name}:${model_name}:coverage.json"
 
       echo "Running pytest for $MODULE with model $model_name..."
-      if ! pytest --cov='.' --cov-report=term-missing --cov-report=json:"$coverage_file"; then
+      if ! pytest test_zombie.py --json-report --json-report-file="$coverage_file"; then
         echo "Error: pytest failed for $MODULE with model $model_name. Skipping..." >&2
       fi
     done
@@ -28,7 +28,7 @@ do
     coverage_file="reports/${dir_name}:coverage.json"
 
     echo "Running pytest for $MODULE..."
-    if ! pytest --cov='.' --cov-report=term-missing --cov-report=json:"$coverage_file"; then
+      if ! pytest test_zombie.py --json-report --json-report-file="$coverage_file"; then
       echo "Error: pytest failed for $MODULE. Skipping..." >&2
     fi
   fi

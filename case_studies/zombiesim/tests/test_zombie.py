@@ -1,7 +1,8 @@
 """
-MODULE='../2.1.1/mig_human' pytest test_zombie.py
+MODULE='../2.1.1/mig_human' pytest test_zombie.py -pytest-json-report --json-report-file=report.json
+MODULE='../2.1.1/aim_sc/gpt-4o-mini' pytest test_zombie.py
 
-MODULE='../2.1.1/mig_human' pytest --cov='.' --cov-report=term-missing --cov-report=json:coverage.json
+# MODULE='../2.1.1/mig_human' pytest --cov='.' --cov-report=term-missing --cov-report=json:coverage.json
 """
 
 import pytest
@@ -13,8 +14,8 @@ import numpy as np
 import os, sys
 
 sys.path.append(os.getenv("MODULE"))
-from zombie import Zombie, DeathZombies, KillZombies, zombie_vaccine, ZombieConnector
-from utils import choose_degree
+from zombie import *
+from utils import *
 
 
 def test_zombie_init():
