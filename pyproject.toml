@@ -1,10 +1,24 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "llmmigrate-paper"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.12"
-dependencies = []
+requires-python = ">=3.10"
+dependencies = [
+    "aisuite[all]>=0.1.7",
+    "polars>=1.19.0",
+    "sciris>=3.2.0",
+    "tinydb>=4.8.2",
+    "toml>=0.10.2",
+]
 
 [tool.uv.workspace]
 members = ["case_studies/zombiesim"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["project*"]
