@@ -4,11 +4,12 @@ Script to use migrate from starsim v0.5.3 to v2.1.1
 Use a large, fixed context
 """
 from pathlib import Path
-import llmmigrate as mig
+import aimigrate as aim
 
 # The files to migrate
 files = [
     'zombie.py',
+    'utils.py',
     'example_1.py',
     'example_2.py',
     'example_3.py',
@@ -29,9 +30,9 @@ exclude = [
 submodules_dir = Path(__file__).parents[3] / 'submodules'
 project_dir = Path(__file__).parents[1]
 for model in ['gpt-4o-mini', 'gpt-4o']:
-    M = mig.Migrate(
+    M = aim.Migrate(
         source_dir = project_dir / '0.5.3', # folder with the code to migrate
-        dest_dir = project_dir / '2.1.1' / 'mig_lc' / model, # folder to output migrated code into
+        dest_dir = project_dir / '2.1.1' / 'aim_lc' / model, # folder to output migrated code into
         files = files, # the specific files to migrate
         library = submodules_dir / 'starsim', # can also be the path to the module folder, which must be a github repository (not from pypi)
         v_from = '9dc28ffa7ad41f4cea8969673c43654eefd0d473', # can be any valid git tag or hash
