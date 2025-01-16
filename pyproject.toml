@@ -11,6 +11,8 @@ requires-python = ">=3.10"
 dependencies = [
     "aisuite[all]>=0.1.7",
     "polars>=1.19.0",
+    "pytest-json-report>=1.5.0",
+    "pytest>=8.3.4",
     "sciris>=3.2.0",
     "tinydb>=4.8.2",
     "toml>=0.10.2",
