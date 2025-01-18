@@ -1,6 +1,6 @@
 """
 MODULE='../2.1.1/mig_human' pytest test_zombie.py -pytest-json-report --json-report-file=report.json
-MODULE='../2.1.1/aim_sc/gpt-4o-mini' pytest test_zombie.py
+MODULE='../2.1.1/aim-lc/llama3-70b' pytest test_zombie.py
 
 # MODULE='../2.1.1/mig_human' pytest --cov='.' --cov-report=term-missing --cov-report=json:coverage.json
 """
