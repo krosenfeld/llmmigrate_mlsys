@@ -13,6 +13,82 @@ MODELS = sc.odict({
     'gpt-4o': 'openai:gpt-4o-2024-08-06',
 })
 
+def fix_custom_id(s: str, replacement='-') -> str:
+    # remove *.py
+    s = s.replace(".py", "")
+    
+    tokens = s.split("_")
+    pairs = []
+    
+    current_key = None
+    current_value = None
+
+    for token in tokens:
+        if current_key is None:
+            #
+            # We have not yet begun building a new pair.
+            # If this token has '.', it starts a new pair immediately.
+            # The part before '.' is key, the rest is the start of the value.
+            #
+            if "." in token:
+                key_part, value_part = token.split(".", 1)
+                current_key = key_part
+                current_value = value_part
+            else:
+                #
+                # Edge-case: if there's no '.' at all, it can't form a valid "key.value" yet.
+                # We'll treat this as the key, with an empty value so far.
+                #
+                current_key = token
+                current_value = ""
+        
+        else:
+            #
+            # We already have a pair in progress.
+            #
+            if "." in token:
+                # That means we just encountered the *next* pair!
+                # First, store the old pair:
+                pairs.append(f"{current_key}.{current_value}")
+                
+                # Then begin a new pair with this token
+                key_part, value_part = token.split(".", 1)
+                current_key = key_part
+                current_value = value_part
+            
+            else:
+                # No new '.', so this token is just more value
+                # We replace the original underscore with `replacement`
+                # by joining them with that character
+                current_value = current_value + replacement + token
+    
+    # If something was in progress when we ran out of tokens, finalize it.
+    if current_key is not None:
+        pairs.append(f"{current_key}.{current_value}")
+
+    # Finally, join all pairs with underscores
+    return "_".join(pairs)
+
+def parse_custom_id(custom_id: str, ignore_ids: list = [], fix_underscores:int = 0) -> dict:
+    """
+    Parse the custom_id string into a dictionary
+    """
+    if fix_underscores:
+        custom_id = fix_custom_id(custom_id)
+
+    custom_id_elements = custom_id.split("_")
+    res = {}
+    for custom_id_element in custom_id_elements:
+        key, value = custom_id_element.split(".", 1)
+        if key in ignore_ids:
+            res[key] = value
+            continue
+        try:
+            res[key] = float(value)
+        except ValueError:
+            res[key] = value
+    return res
+
 def get_compare_prompt(solution:str, diff1: str, diff2: str, reverse: int = 0) -> list:
     """ Get the compare preference prompt """
     messages = [{"role": "system", "content": project.prompts.COMPARE_SYSTEM_PROMPT}]

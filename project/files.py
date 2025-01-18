@@ -114,7 +114,8 @@ class Diff(sc.prettyobj):
         line_list = list(range(lines[0], lines[1]+1))
         diffs = ''
         for diff in self.diff_list:
-            if (diff['lines'][0] in line_list) or (diff['lines'][1] in line_list):
+            if ((diff['lines'][0] in line_list) or (diff['lines'][1] in line_list)) or \
+                diff['lines'][0] < line_list[0] and diff['lines'][1] > line_list[-1]:
                 diffs += diff['diff']
         return diffs
     
