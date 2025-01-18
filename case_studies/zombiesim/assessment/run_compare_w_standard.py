@@ -12,6 +12,8 @@ from openai import OpenAI
 
 os.chdir(Path(__file__).parent)
 
+RESULT_DIR = Path(__file__).resolve().parent / "compare_w_standard"
+
 def create_batch_file(model, case_study_dir, standard_method, versions):
 
     with open(case_study_dir / 'migrate' / 'migrate.toml', 'r') as f:
@@ -108,7 +110,7 @@ def create_batch_file(model, case_study_dir, standard_method, versions):
 
     batch_files = []
     for k,v in requests.items():
-        batch_files.append(Path(__file__).parent / "batch_files" / f"{k}_{model}.jsonl")
+        batch_files.append(RESULT_DIR / "batch_files" / f"{k}_{model}.jsonl")
         project.io.write_jsonl(batch_files[-1], v)
         project.logger(f"Wrote {len(v)} requests to {batch_files[-1]}", color='yellow')
 
@@ -119,7 +121,7 @@ def launch_batch_files(batch_files, client):
     # if not given a list of files, fetch all .jsonl from the batch_files directory
     if batch_files is None:
         batch_files = [
-            Path(f) for f in sc.getfilelist(Path(__file__).parent / "batch_files", "*.jsonl")
+            Path(f) for f in sc.getfilelist(RESULT_DIR / "batch_files", "*.jsonl")
         ]
 
     batch_ids = []
@@ -144,10 +146,10 @@ def launch_batch_files(batch_files, client):
         batch_ids.append(bo.id)
 
     # save the batch_ids to a file
-    sc.savetext(Path(__file__).parent / "batch_files" / "batch_ids.txt", "\n".join(batch_ids))
+    sc.savetext(RESULT_DIR / "batch_files" / "batch_ids.txt", "\n".join(batch_ids))
 
 def fetch_batch_files(client):
-    with open(Path(__file__).parent / "batch_files" / "batch_ids.txt", "r") as f:
+    with open(RESULT_DIR / "batch_files" / "batch_ids.txt", "r") as f:
         batch_ids = f.readlines()
 
     for batch_id in batch_ids:
@@ -155,7 +157,7 @@ def fetch_batch_files(client):
         batch_job = client.batches.retrieve(batch_id)
         if batch_job.status == "completed":
             result = client.files.content(batch_job.output_file_id).content
-            output_file = Path(__file__).parent / "raw" / batch_job.metadata["file_name"]
+            output_file = RESULT_DIR / "raw" / batch_job.metadata["file_name"]
             sc.makefilepath(filename=output_file, makedirs=True)
             with open(output_file, "wb") as f:
                 f.write(result)
@@ -166,7 +168,7 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default='gpt-4o', help="The model to use for assessment")
-    parser.add_argument("--standard", default='mig_human', help="The standard method to compare")
+    parser.add_argument("--standard", default='mig-human', help="The standard method to compare")
     parser.add_argument("--launch", default=0, type=int, help="Launch the batch files")
     parser.add_argument("--fetch", default=1, type=int, help="Fetch the batch results")
 
@@ -190,7 +192,7 @@ if __name__ == "__main__":
 
     if args.launch:
         # step 1: create the batch files
-        project.logger("createing batch files", color='yellow')
+        project.logger("creating batch files", color='yellow')
         batch_files = create_batch_file(args.model, **project_dict)
 
         # step 2: launch the batch files
