@@ -16,8 +16,8 @@ method = 'aim-rc'
 files = config['files']
 
 include = [
-    'libs/core/langchain_core/language_models/chat_models.py',
-    'libs/core/langchain_core/embeddings/embeddings.py',
+    # 'libs/core/langchain_core/language_models/chat_models.py',
+    # 'libs/core/langchain_core/embeddings/embeddings.py',
     'libs/community/langchain_community/chat_models/openai.py',
     'libs/community/langchain_community/vectorstores/faiss.py',
     'libs/text-splitters/langchain_text_splitters/character.py',

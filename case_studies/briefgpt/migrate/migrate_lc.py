@@ -24,19 +24,19 @@ files = config['files']
 
 # the new files
 include = [
-    'libs/core/langchain_core/language_models/chat_models.py',
+    # 'libs/core/langchain_core/language_models/chat_models.py',
     'libs/community/langchain_community/chat_models/openai.py',
-    'libs/core/langchain_core/embeddings/embeddings.py',
+    # 'libs/core/langchain_core/embeddings/embeddings.py',
     'libs/community/langchain_community/embeddings/openai.py',
     'libs/community/langchain_community/vectorstores/faiss.py',
     'libs/text-splitters/langchain_text_splitters/character.py',    
 ]
 # and the old files
 include += [
-    'langchain/chat_models/base.py',
+    # 'langchain/chat_models/base.py',
     'langchain/chat_models/openai.py',
     'langchain/embeddings/openai.py',
-    'langchain/embeddings/base.py',
+    # 'langchain/embeddings/base.py',
     'langchain/vectorstores/faiss.py',
     'langchain/text_splitter.py'
 ]
