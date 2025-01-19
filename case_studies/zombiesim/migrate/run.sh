@@ -1,7 +1,8 @@
 #!/bin/bash
 
 # List of script names
-methods=("nc" "sc" "lc" "rc")
+# methods=("nc" "sc" "lc" "rc")
+methods=("sc" "lc")
 # Loop through each script name
 for method in "${methods[@]}"
 do
@@ -11,7 +12,8 @@ do
 done
 
 # List of script names
-methods=("sc" "lc")
+# methods=("sc" "lc")
+methods=("sc")
 # Loop through each script name
 for method in "${methods[@]}"
 do

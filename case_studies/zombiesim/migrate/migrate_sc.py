@@ -41,7 +41,7 @@ for model in config['models']:
             model = model, # see mig.Models for list of allowed models
             parallel = False,
             die = False,
-            patience = args.patience
+            patience = args.patience,
             **kwargs        
         )
         M.run()
