@@ -4,3 +4,6 @@
 [submodule "submodules/langchain"]
 	path = submodules/langchain
 	url = git@github.com:langchain-ai/langchain.git
+[submodule "submodules/Parcels"]
+	path = submodules/Parcels
+	url = git@github.com:OceanParcels/Parcels.git
