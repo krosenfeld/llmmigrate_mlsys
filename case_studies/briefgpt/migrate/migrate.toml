@@ -1,0 +1,11 @@
+[config]
+v_from = 'v0.0.169'
+v_to = 'langchain==0.3.14'
+files = [
+    'streamlit_app_utils.py',
+    'local_chat_utils.py',
+    'chat_utils.py'
+]
+models = ['gpt-4o-mini']
+#models = ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o1', 'gemini-2.0-flash-exp', 'llama3-70b']
+num_trials = 1
