@@ -1,3 +1,6 @@
 [submodule "submodules/starsim"]
 	path = submodules/starsim
 	url = https://github.com/starsimhub/starsim.git
+[submodule "submodules/langchain"]
+	path = submodules/langchain
+	url = git@github.com:langchain-ai/langchain.git

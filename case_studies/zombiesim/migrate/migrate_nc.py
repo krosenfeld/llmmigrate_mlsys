@@ -16,7 +16,8 @@ method = 'aim-nc'
 
 # The files to migrate
 files = config['files']
-files = ['example_1.py']
+files.remove('example_1.py')
+
 # File to exclude from starsim
 exclude = ["*"]
 
