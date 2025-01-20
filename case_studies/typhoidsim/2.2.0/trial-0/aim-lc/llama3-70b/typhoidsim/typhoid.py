@@ -1,3 +1,4 @@
+import numpy as np # human
 
 def infection_prob_function_gauld2018(module, sim, uids):
     """

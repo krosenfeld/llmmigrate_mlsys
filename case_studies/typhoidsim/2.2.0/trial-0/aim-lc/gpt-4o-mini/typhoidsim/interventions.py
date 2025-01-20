@@ -7,6 +7,8 @@ import numpy as np
 import sciris as sc
 import starsim as ss
 
+from . import utils_math as tyum # human
+
 # Interventions
 # Diagnostics
 __all__ = ['base_test']
@@ -363,7 +365,7 @@ class environmental_trapezoidal_modulation(WASH):
         self.efficacy = 0.0
         self.results['effective_value'][sim.ti] = self.target_baseline
         if sim.year >= self.start and len(self.time):
-            time_days = sim.year * days_per_year
+            time_days = sim.year * 365.0 # human
             self.efficacy = self.efficacy_pattern(time_days)
             self.ti += 1
         self._set_target_val_par(sim, self.efficacy * self.target_baseline)

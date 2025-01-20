@@ -318,6 +318,7 @@ class HistogramsByAgeSexMonitor(Monitor):
             fig_kw (dict): passed to ``plt.subplots()``
             plot_kw (dict): passed to ``plt.plot()``
         """
+        
         # Configuration
         flat = self.results.flatten()
         flat.pop('yearvec')

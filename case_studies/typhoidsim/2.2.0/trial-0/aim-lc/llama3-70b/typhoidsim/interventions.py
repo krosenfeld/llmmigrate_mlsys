@@ -1,3 +1,5 @@
+import starsim as ss # human
+import numpy as np # human
 
 class Vaccination(ss.Intervention):
     def __init__(self, vaccine_type, **kwargs):
