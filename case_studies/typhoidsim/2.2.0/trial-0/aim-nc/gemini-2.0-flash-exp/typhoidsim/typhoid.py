@@ -1,4 +1,3 @@
-```python
 """
 Typhoid model.
 """
@@ -572,5 +571,32 @@ class Typhoid(ss.Disease):
             mu = module.partial_prep_dur_mean(module.cfu_dose[uids])
         return np.array(mu)
 
-    @staticmethod
-    def prepatent_std_dur_function(module,
+    # @staticmethod
+    # def prepatent_std_dur_function(module,
+
+def stratify_parameter_by_age(age_bin_edges, par_bin_values):
+    """
+    # human : add
+    Returns a callable that, given an age, returns the value of a parameter
+    assigned to the age bin the given age falls into.
+
+    Args:
+        age_bin_edges (np.ndarray): The edges of the age bins. Should be in
+            ascending order.
+        par_bin_values (np.ndarray): The parameter values assigned to each age bin.
+            Should be the of length age_bin_edges - 1.
+
+    Returns:
+        age_bin_function (callable): A function that takes an age
+            and returns the parameter value for the bin that the age falls into.
+
+    age_bin_edges = np.array([0, 2, 5, 120])
+    par_bin_values = np.array([904.4, 240.9, 0.0])
+    age_stratified_parameter = stratify_parameter_by_age(age_bin_edges, par_bin_values)
+    age_stratified_parameter(25)  # should return 0.0
+    """
+    def age_stratified_parameter(age):
+        bin_index = tyu.digitize_ages(age, age_bin_edges)
+        return par_bin_values[bin_index]
+
+    return age_stratified_parameter

@@ -1,6 +1,7 @@
 
 import starsim as ss
 import numpy as np
+import numexpr as ne # human
 
 class Equation(ss.DataClass):
     equation = ss.Field(str, label="Equation as a string")
