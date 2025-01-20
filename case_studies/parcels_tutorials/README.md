@@ -3,7 +3,7 @@ Parcels (Probably A Really Computationally Efficient Lagrangian Simulator) is a 
 
 The case study looks at migrating tutorials associated with Parcels.
 
-Dependency:
+**Reference library**
 [v2.4.2](https://github.com/OceanParcels/Parcels/tree/v2.4.2)(Jun 6, 2023) -> [v3.1.0](https://github.com/OceanParcels/Parcels/tree/v3.1.0)(Oct 28, 2024
 )
 
