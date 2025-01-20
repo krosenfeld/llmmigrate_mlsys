@@ -43,4 +43,4 @@ for model in config['models']:
         M.run()
         
         # access the database we use for logging timing and cost
-        project.ledger.update_ledger(project_dir / 'ledger.json', f'{method}_{model}_trial-{trial}', M)        
+        project.ledger.update_ledger(project_dir / 'ledger.json', f'method.{method}_model.{model}_trial.trial-{trial}', M)        
