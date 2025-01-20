@@ -1,0 +1,84 @@
+
+"""
+Define environments
+"""
+
+import numpy as np
+
+import starsim as ss
+import sciris as sc
+
+import typhoidsim.patterns as typ
+import typhoidsim.defaults as tyd
+
+__all__ = ['EnvironmentalPool']
+
+
+class EnvironmentalPool(ss.Demographics):
+    def __init__(self, pars=None, metadata=None, **kwargs):
+        super().__init__()
+        self.default_pars(
+            init_cfu=0,            # Initial level of CFUs in the environment.
+            decay_rate=0.3,        # Decay rate of environmental in fraction of CFUs that decay in 1/day (init_cfu*exp(-decay_rate*t))
+            volume=1,              # Assumed volume of the environmental pool. Units: to be defined: See https://www.pnas.org/doi/full/10.1073/pnas.1719579115
+            acceptable_level=600,  # CFU/volume, usually expressed in CFU/ml (not used at the moment) #TODO: to be used with an environmental monitor intervention
+            transmission=ss.Pars(
+                rel_trans=1e-3,     # Long-cycle exposure (to the environment) multiplier, targeted by interventions, mEL in Gauld et al 2018
+                shedding_rate=1.0,                           # Rate at which infectious people shed colony-forming units to the environment (per day)
+                env2ppl_exposure_rate=ss.Distribution('poisson', lam=2.0),   # Updated to use a generic Distribution object
+            ),
+        )
+        self.update_pars(pars, **kwargs)
+
+        # Track a variable that does not track the state of individual agents, ~and it's not a Result
+        self.sv = typ.StateVariables(self.name)
+
+        self.buffer_isteps = 2  # length of the concentration buffer in integer number of timesteps
+        return
+
+    def init_results(self):
+        npts = self.sim.npts
+        self.results += [
+            ss.Result(name=f'{self.name}_cfu_conc', npts=npts, dtype=float, label='Current CFU concentration'),
+            ss.Result(name=f'{self.name}_cfu_num', npts=npts, dtype=int, label='Current number of CFUs'),
+        ]
+        return
+
+    def init_pre(self, sim):
+        """ Initialize with sim information """
+        super().init_pre(sim)
+        self.init_svs()
+        self.init_env_pool(sim)  # Initialise the environmental pool of contagion at t-1
+        return
+
+    def init_svs(self):
+        """
+        Initialise StateVariable objects
+        """
+        npts = self.sim.npts
+
+        self.sv += [typ.StateVariable(name=f'{self.name}_cfu_conc', npts=npts, dtype=float),]
+        self.sv += [typ.StateVariable(name=f'{self.name}_cfu_conc_buffer', npts=self.buffer_isteps, dtype=float),]
+        return
+
+    def init_env_pool(self, sim):
+        self.sv[f'{self.name}_cfu_conc_buffer'][:] = self.pars.init_cfu   # Fill the history
+        self.sv[f'{self.name}_cfu_conc'][sim.ti] = self.pars.init_cfu     # Fill initial conditions
+        return
+
+    def update(self):
+        sim = self.sim
+        ti = self.sim.ti
+        p = self.pars
+        # For external changes that may promote bacterial growth
+        change_rate = p.decay_rate
+        effective_rate = (change_rate / tyd.day2year)  # transform to yearly rate
+
+        prev_cfu = self.sv[f'{self.name}_cfu_conc_buffer'][ti % self.buffer_isteps]
+        self.sv[f'{self.name}_cfu_conc'][ti] = prev_cfu * np.exp(-effective_rate*sim.dt)  # + shedded into environment + decay
+        return
+
+    def update_results(self):
+        self.results[f'{self.name}_cfu_conc'][self.sim.ti]  = self.sv[f'{self.name}_cfu_conc'][self.sim.ti-1]
+        self.results[f'{self.name}_cfu_num'][self.sim.ti]   = self.sv[f'{self.name}_cfu_conc'][self.sim.ti-1] * self.pars.volume
+        return
