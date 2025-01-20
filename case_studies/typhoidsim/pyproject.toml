@@ -1,0 +1,12 @@
+[project]
+name = "typhoidsim"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "coverage>=7.6.10",
+    "pytest-cov>=6.0.0",
+    "pytest>=8.3.4",
+    "tox>=4.23.2",
+]
