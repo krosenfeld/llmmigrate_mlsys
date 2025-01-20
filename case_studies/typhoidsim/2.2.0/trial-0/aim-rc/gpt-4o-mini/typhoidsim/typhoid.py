@@ -6,7 +6,7 @@ Typhoid model.
 import numpy as np
 import sciris as sc
 import starsim as ss
-
+import typhoidsim.utils as tyu # human
 ss_int_ = ss.dtypes.int
 
 # The disease module
@@ -402,3 +402,16 @@ def stratify_parameter_by_age(age_bin_edges, par_bin_values):
         return par_bin_values[bin_index]
 
     return age_stratified_parameter
+
+
+def _detect_age_anniversary(sim, age_anniversary):
+    """
+    # human : add
+    Detect people who crossed a specific age_anniversary, does not
+    have to be birthday necesarrily.
+
+    Returns Boolean array
+    """
+    reached_anniv = (((sim.people.age - sim.dt) < age_anniversary) &
+                      (sim.people.age >= age_anniversary))
+    return reached_anniv

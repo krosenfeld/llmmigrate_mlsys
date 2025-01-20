@@ -1,4 +1,9 @@
 
+import starsim as ss # human
+import numpy as np # human
+import pandas as pd # human
+from . import ingest as tyi # human
+
 class Household:
     def __init__(self, size, head_age):
         self.size = size

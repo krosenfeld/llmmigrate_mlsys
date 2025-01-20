@@ -1,3 +1,5 @@
+import matplotlib.pyplot as plt # human
+import numpy as np # human
 
 class StarsimPlotter:
     def __init__(self, ss):
@@ -42,6 +44,8 @@ class StarsimPlotter:
             plt.show()
 
     def plot_kde(self, data, xticks=None, yticks=None, filename=None, **kwargs):
+        from scipy.stats import gaussian_kde # human
+
         fig, ax = plt.subplots(figsize=(8, 6))
         kde = gaussian_kde(data)
         x = np.linspace(min(data), max(data), 1000)
