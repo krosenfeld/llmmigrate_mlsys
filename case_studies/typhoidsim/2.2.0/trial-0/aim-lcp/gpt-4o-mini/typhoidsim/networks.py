@@ -138,6 +138,7 @@ class CommunityNet(ss.DynamicNetwork):
 
     def plot_age_mixing_density(self, to_plot=None):
         """ Plot the age-group by age-group density matrix """
+        import matplotlib.pyplot as plt # human
         if to_plot is None:
             to_plot = "age_group"
 

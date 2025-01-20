@@ -1,4 +1,9 @@
 
+import matplotlib.pyplot as plt
+import numpy as np # human 
+import starsim as ss # human
+import typhoidsim.defaults as tyd # human
+
 class Plotter:
     def __init__(self):
         pass
@@ -31,6 +36,29 @@ class Plotter:
 
         plt.tight_layout()
         plt.show()
+
+class Monitor(ss.Analyzer):
+    """
+    # human : add class
+    Base class for passive measurments / observation processes.
+
+    Args:
+    """
+
+    def __init__(self, period=None, **kwargs):
+        super().__init__(**kwargs)
+        self.period = period
+        return
+
+    def init_pre(self, sim):
+        super().init_pre(sim)
+        return
+
+    def plot(self):
+        raise NotImplementedError(tyd.sorry_mssg)
+
+    def to_df(self):
+        raise NotImplementedError(tyd.sorry_mssg)        
 
 class StatesConsistencyMonitor(Monitor):
     def __init__(self, *args, **kwargs):

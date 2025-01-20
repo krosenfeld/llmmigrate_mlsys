@@ -1,3 +1,5 @@
+import numpy as np
+import typhoidsim.utils as tyu # human
 
 def infection_probability(module, sim, uids):
     """

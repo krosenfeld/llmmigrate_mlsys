@@ -1,3 +1,5 @@
+import starsim as ss # human
+import numpy as np # human
 
 class Vaccination(ss.Product):
     def __init__(self, prob_first_dose: float, prob_booster: float, dose_interval: float):
