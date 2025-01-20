@@ -9,4 +9,8 @@ dependencies = [
     "pytest-cov>=6.0.0",
     "pytest>=8.3.4",
     "tox>=4.23.2",
+    "pytest-env>=1.1.5",
+    "pytest-xdist>=3.6.1",
+    "optuna>=4.2.0",
+    "numpy<=2.1"
 ]

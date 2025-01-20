@@ -1,5 +1,7 @@
 #!/bin/bash
 
+export SCIRIS_BACKEND='agg' # Don't open up figures
+
 # save current directory
 cwd=$(pwd)
 echo "Current directory: $cwd"
@@ -11,8 +13,7 @@ num_trials=0
 methods=('aim-lc' 'aim-rc' 'aim-nc' 'aim-lcp')
 
 # List of models
-models=('gpt-4o', 'gpt-4o-mini' 'gemini-2.0-flash-exp' 'llama3-70b')
-
+models=('gpt-4o' 'gpt-4o-mini' 'gemini-2.0-flash-exp' 'llama3-70b')
 for method in "${methods[@]}"
 do
   for model in "${models[@]}"
@@ -31,7 +32,8 @@ do
         cd sandbox/tests
 
         # run the tests
-        coverage run -m pytest test_*.py
+        coverage run -m pytest test_*.py 
+        coverage run -a -m pytest dev_tests/test_*.py
 
         # generate the coverage report
         coverage json -o ${cwd}/coverage/coverage_${method}_${model}_trial-${i}.json
