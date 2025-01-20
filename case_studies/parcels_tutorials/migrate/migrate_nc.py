@@ -1,0 +1,46 @@
+"""
+Out of the box
+"""
+
+import toml
+import project
+from pathlib import Path
+import aimigrate as aim
+
+with open(Path(__file__).parent / 'migrate.toml', 'r') as f:
+    config = toml.load(f)['config']
+
+# Method name for migration
+method = 'aim-nc'
+
+# The files to migrate
+files = config['files']
+
+# File to exclude from the migration
+exclude = ["*"]
+
+# set directories
+submodules_dir = Path(__file__).parents[3] / 'submodules'
+project_dir = Path(__file__).parents[1]
+for model in config['models']:
+    for trial in range(0,config['num_trials']):
+        kwargs = {}
+        if model.startswith('o1'):
+            kwargs['model_kw'] = {'temperature': 1}       
+        M = aim.MigrateOOB(
+            source_dir = project_dir / '2.4.2', # folder with the code to migrate
+            dest_dir = project_dir / '3.1.0' / f'trial-{trial}' / method / model, # folder to output migrated code into
+            files = files, # the specific files to migrate
+            v_from = config['v_from'], # can be any valid git tag or hash
+            v_to = config['v_to'], # ditto            
+            library = config['module'],
+            library_alias='parcels',
+            model = model, # see mig.Models for list of allowed models
+            parallel = False,
+            die = False,
+            **kwargs
+        )
+        M.run()
+        
+        # access the database we use for logging timing and cost
+        project.ledger.update_ledger(project_dir / 'ledger.json', f'method.{method}_model.{model}_trial.trial-{trial}', M)        
