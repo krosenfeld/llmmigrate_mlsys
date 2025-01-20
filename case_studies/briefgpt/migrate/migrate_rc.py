@@ -38,6 +38,7 @@ for model in config['models']:
             dest_dir = project_dir / '0.3.14' / f'trial-{trial}' / method / model, # folder to output migrated code into
             files = files, # the specific files to migrate
             library = submodules_dir / 'langchain', # can also be the path to the module folder, which must be a github repository (not from pypi)
+            library_alias='langchain',
             v_from = config['v_from'], # can be any valid git tag or hash
             v_to = config['v_to'], # ditto
             include = include,
@@ -50,4 +51,4 @@ for model in config['models']:
         M.run()
 
         # access the database we use for logging timing and cost
-        project.ledger.update_ledger(project_dir / 'ledger.json', f'{method}_{model}_trial-{trial}', M)        
+        project.ledger.update_ledger(project_dir / 'ledger.json', f'method.{method}_model.{model}_trial.trial-{trial}', M)        
