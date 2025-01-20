@@ -1,4 +1,3 @@
-```python
 """
 Define Typhoid-specific treatments and diagnostics (interventions). It includes
 the intervention (eg, campaign that finds eligible people) and also products.
@@ -618,22 +617,20 @@ class vaccination_with_waning(ss.RoutineDelivery):
         self.a_vaccinated = ss.FloatArr('a_vaccinated', default=np.nan)  # aged at vaccination
         self.t_to_booster = ss.FloatArr('t_to_booster', default=np.nan)  # time until needing the booster
         self.n_doses = ss.FloatArr('n_doses')
-+        self.define_results(ss.Result('immunity', dtype=float, scale=False, auto_plot=False))
-         self.debug = debug
-         if self.debug:
-             self.results = ss.ndict()
-         return
+        self.define_results(ss.Result('immunity', dtype=float, scale=False, auto_plot=False))
+        self.debug = debug
+        if self.debug:
+            self.results = ss.ndict()
+        return
 
     def init_pre(self, sim):
         super().init_pre(sim)
--        dt = sim.pars.dt
-         self.booster_prob = self.booster_prob * np.ones(shape=len(self.prob))
-         # Test without new people being born
+        self.booster_prob = self.booster_prob * np.ones(shape=len(self.prob))
+        # Test without new people being born
 
         if self.debug:
--            self.results += ss.Result(self.name, 'immunity', shape=(sim.npts, sim.pars["n_agents"]), dtype=float, label="Acquired Immunity")
-+            self.results += ss.Result(self.name, 'immunity', shape=(self.sim.t.npts, self.sim.pars.n_agents), dtype=float, label="Acquired Immunity")
-         return
+            self.results += ss.Result(self.name, 'immunity', shape=(self.sim.t.npts, self.sim.pars.n_agents), dtype=float, label="Acquired Immunity")
+        return
 
     def age_eligibility(self):
         is_eligible = (self.sim.people.age >= self.age_pars.min_age) & (self.sim.people.age < self.age_pars.max_age)

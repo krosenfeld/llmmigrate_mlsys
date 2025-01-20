@@ -35,66 +35,49 @@ class EnvironmentalPool(ss.Demographics):
         return
 
     def init_results(self):
-+        super().init_results()
-         self.define_results(
--            ss.Result(self.name, 'cfu_conc', npts, dtype=float, scale=False, label='Current CFU concentration'),
--            ss.Result(self.name, 'cfu_num', npts, dtype=int, scale=False, label='Current number of CFUs'),
-+            ss.Result('cfu_conc', dtype=float, scale=False, label='Current CFU concentration'),
-+            ss.Result('cfu_num', dtype=int, scale=False, label='Current number of CFUs'),
+        super().init_results()
+        self.define_results(
+            ss.Result('cfu_conc', dtype=float, scale=False, label='Current CFU concentration'),
+            ss.Result('cfu_num', dtype=int, scale=False, label='Current number of CFUs'),
          )
-         return
+        return
 
     def init_pre(self, sim):
-         """ Initialize with sim information """
-         super().init_pre(sim)
--        self.init_svs()
-+        self.init_state_variables()
-         self.init_env_pool(sim)  # Initialise the environmental pool of contagion at t-1
-         return
+        """ Initialize with sim information """
+        super().init_pre(sim)
+        self.init_state_variables()
+        self.init_env_pool(sim)  # Initialise the environmental pool of contagion at t-1
+        return
 
--    def init_svs(self):
-+    def init_state_variables(self):
-         """
-         Initialise StateVariable objects
-         """
--        npts = self.sim.npts
--
--        self.sv += [typ.StateVariable(self.name, "cfu_conc",    npts, dtype=float),]
--        self.sv += [typ.StateVariable(self.name, "cfu_conc_buffer",   self.buffer_isteps, dtype=float),]
-+        self.sv += [typ.StateVariable(self.name, "cfu_conc",    self.t.npts, dtype=float)]
-+        self.sv += [typ.StateVariable(self.name, "cfu_conc_buffer",   self.buffer_isteps, dtype=float)]
-         return
+    def init_state_variables(self):
+        """
+        Initialise StateVariable objects
+        """
+        self.sv += [typ.StateVariable(self.name, "cfu_conc",    self.t.npts, dtype=float)]
+        self.sv += [typ.StateVariable(self.name, "cfu_conc_buffer",   self.buffer_isteps, dtype=float)]
+        return
 
-     def init_env_pool(self, sim):
-         self.sv.cfu_conc_buffer[:] = self.pars.init_cfu   # Fill the history
--        self.sv.cfu_conc[sim.ti] = self.pars.init_cfu     # Fill initial conditions
-+        self.sv.cfu_conc[self.ti] = self.pars.init_cfu     # Fill initial conditions
-         return
+    def init_env_pool(self, sim):
+        self.sv.cfu_conc_buffer[:] = self.pars.init_cfu   # Fill the history
+        self.sv.cfu_conc[self.ti] = self.pars.init_cfu     # Fill initial conditions
+        return
 
--    def update(self):
--        sim = self.sim
--        ti = self.sim.ti
-+    def step(self):
-         p = self.pars
-         # For external changes that may promote bacterial growth
-         change_rate = p.decay_rate
-         effective_rate = (change_rate / tyd.day2year)  # transform to yearly rate
+    def step(self):
+        p = self.pars
+        # For external changes that may promote bacterial growth
+        change_rate = p.decay_rate
+        effective_rate = (change_rate / tyd.day2year)  # transform to yearly rate
+        prev_cfu = self.sv.cfu_conc_buffer[self.ti % self.buffer_isteps]
+        self.sv.cfu_conc[self.ti] = prev_cfu * np.exp(-effective_rate*self.t.dt)  # + shedded into environment + decay
+        return
 
--        prev_cfu = self.sv.cfu_conc_buffer[ti % self.buffer_isteps]
--        self.sv.cfu_conc[ti] = prev_cfu * np.exp(-effective_rate*sim.dt)  # + shedded into environment + decay
-+        prev_cfu = self.sv.cfu_conc_buffer[self.ti % self.buffer_isteps]
-+        self.sv.cfu_conc[self.ti] = prev_cfu * np.exp(-effective_rate*self.t.dt)  # + shedded into environment + decay
-         return
+    def update_results(self):
+        """ Store results """
+        self.results.cfu_conc[self.ti]  = self.sv.cfu_conc[self.ti-1]
+        self.results.cfu_num[self.ti]   = self.sv.cfu_conc[self.ti-1] * self.pars.volume
+        return
 
-     def update_results(self):
--        self.results['cfu_conc'][self.sim.ti]  = self.sv.cfu_conc[self.sim.ti-1]
--        self.results['cfu_num'][self.sim.ti]   = self.sv.cfu_conc[self.sim.ti-1] * self.pars.volume
-+        """ Store results """
-+        self.results.cfu_conc[self.ti]  = self.sv.cfu_conc[self.ti-1]
-+        self.results.cfu_num[self.ti]   = self.sv.cfu_conc[self.ti-1] * self.pars.volume
-         return
-+
-+    def finalize(self):
-+        """ Store results; note that this gets called *after* the last timestep, so use self.ti-1 """
-+        super().finalize()
-+        return
+    def finalize(self):
+        """ Store results; note that this gets called *after* the last timestep, so use self.ti-1 """
+        super().finalize()
+        return
