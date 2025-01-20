@@ -6,6 +6,8 @@ Requirements:
 - [clang](https://clang.llvm.org/get_started.html)
 - [numba] >= 0.61
 
+Use the `pyproject.toml` in the parentdirecty and, from this directory, copy the `template/` directory to `sandbox/` and install do an editable `pip install -e .`
+
 ## Usage
 To assess the test coverage we:
 
