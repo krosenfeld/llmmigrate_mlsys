@@ -1,0 +1,12 @@
+[config]
+module = 'Parcels'
+v_from = 'v2.4.2'
+v_to = 'v3.1.0'
+files = [
+    'tutorial_analyticaladvection.py',
+    'tutorial_nemo_3D.py',
+    'tutorial_sampling.py',
+    'tutorial_argofloats.py'
+]
+num_trials = 3
+models = ['gpt-4o-mini', 'gpt-4o', 'gemini-2.0-flash-exp', 'llama3-70b']
