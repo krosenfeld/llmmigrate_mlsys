@@ -6,14 +6,15 @@ export SCIRIS_BACKEND='agg' # Don't open up figures
 cwd=$(pwd)
 echo "Current directory: $cwd"
 
-# number of trials we nee do assess
-num_trials=0
+# number of trials we nee do assess (minus-1)
+num_trials=2
 
 # List of methods
 methods=('aim-lc' 'aim-rc' 'aim-nc' 'aim-lcp')
 
 # List of models
 models=('gpt-4o' 'gpt-4o-mini' 'gemini-2.0-flash-exp' 'llama3-70b')
+models=('gpt-4o')
 for method in "${methods[@]}"
 do
   for model in "${models[@]}"
@@ -28,6 +29,10 @@ do
         echo "Assessing $src_dir"
         cp -r ${src_dir}/* sandbox
 
+        # use previous utils
+        echo "Copying utils.py"
+        cp template/typhoidsim/utils.py sandbox/typhoidsim
+
         # change to sandbox directory
         cd sandbox/tests
 
@@ -38,6 +43,7 @@ do
         # generate the coverage report
         coverage json -o ${cwd}/coverage/coverage_${method}_${model}_trial-${i}.json
 
+        # print report to console
         coverage report
 
         cd $cwd

@@ -807,6 +807,7 @@ dependencies = [
     { name = "pytest" },
     { name = "pytest-json-report" },
     { name = "sciris" },
+    { name = "seaborn" },
     { name = "tinydb" },
     { name = "toml" },
 ]
@@ -818,6 +819,7 @@ requires-dist = [
     { name = "pytest", specifier = ">=8.3.4" },
     { name = "pytest-json-report", specifier = ">=1.5.0" },
     { name = "sciris", specifier = ">=3.2.0" },
+    { name = "seaborn", specifier = ">=0.13.2" },
     { name = "tinydb", specifier = ">=4.8.2" },
     { name = "toml", specifier = ">=0.10.2" },
 ]
@@ -1404,6 +1406,20 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/0b/f1/3012259660bd613a536dffb248b68e42e04b6ca656569e2b329a1d6baa3a/sciris-3.2.0.tar.gz", hash = "sha256:87cb9a03a079152e0b7cf0a5735f4cccb9ff7ebd6cb674e2b42531ee7f24d92c", size = 321219 }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/01/94/26b0943ee55d93c3433d659b70afd5aa4fcbb8acacb274ec900993ca1549/sciris-3.2.0-py3-none-any.whl", hash = "sha256:6826d1e8e0e2aa52ecb1bc88f2c45f2e38963b852d75c6cd93a71dac2209103e", size = 244255 },
+]
+
+[[package]]
+name = "seaborn"
+version = "0.13.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "matplotlib" },
+    { name = "numpy" },
+    { name = "pandas" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/86/59/a451d7420a77ab0b98f7affa3a1d78a313d2f7281a57afb1a34bae8ab412/seaborn-0.13.2.tar.gz", hash = "sha256:93e60a40988f4d65e9f4885df477e2fdaff6b73a9ded434c1ab356dd57eefff7", size = 1457696 }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/83/11/00d3c3dfc25ad54e731d91449895a79e4bf2384dc3ac01809010ba88f6d5/seaborn-0.13.2-py3-none-any.whl", hash = "sha256:636f8336facf092165e27924f223d3c62ca560b1f2bb5dff7ab7fad265361987", size = 294914 },
 ]
 
 [[package]]
