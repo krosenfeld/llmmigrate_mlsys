@@ -10,7 +10,9 @@ sns.set_theme(style='ticks')
 
 os.chdir(sc.thisdir())
 
-files = sc.getfilepaths('coverage', '*.json')
+# files = sc.getfilepaths('coverage', '*.json')
+files = sc.getfilepaths('coverage_choice', '*.json')
+
 print(files)
 
 df = defaultdict(list)
@@ -32,6 +34,6 @@ sns.swarmplot(data=df, x='method', y='coverage', hue='model', ax=ax)
 plt.legend(loc='center left', bbox_to_anchor=(1, 0.5))
 ax.set_ylim(0, 40)
 plt.tight_layout()
-plt.savefig('coverage.png')
+plt.savefig('coverage_choice.png')
 
 print('Done.')
