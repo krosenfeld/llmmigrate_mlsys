@@ -86,12 +86,12 @@ class histograms_by_age_sex_monitor(Monitor):
         self.nags  = None  # Number of age groups to record
         self.yearvec = None  # This monitor yearvec
         self.record = None
-+       self.agg_func = None
-+       self.sample = None
-+       self._apply = None
-+       self.stock_ntpts = None
-+       self.stocks = ss.Results(self.name)
-+        return
+        self.agg_func = None
+        self.sample = None
+        self._apply = None
+        self.stock_ntpts = None
+        self.stocks = ss.Results(self.name)
+        return
 
     def init_pre(self, sim):
         super().init_pre(sim)

@@ -313,6 +313,8 @@ class HistogramsByAgeSexMonitor(Monitor):
             fig_kw (dict): passed to ``plt.subplots()``
             plot_kw (dict): passed to ``plt.plot()``
         """
+        from scipy.stats import gaussian_kde
+        
         # Configuration
         flat = self.results.flatten()
         flat.pop('yearvec')

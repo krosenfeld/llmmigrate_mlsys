@@ -1,6 +1,3 @@
-Here is the refactored code, adapted for compatibility with the updated `starsim` library while maintaining the intended functionality and structure:
-
-```python
 """
 Define "passive" observation methods that do not interfere with the course
 of a disease or with a simulation.
@@ -315,9 +312,9 @@ class HistogramsByAgeSexMonitor(Monitor):
         df = pd.concat(dfs, axis=0)
         return df
 
-    def plot(self, key=None, t_index=None, fig=None, style='fancy', fig_kw=None, plot_kw=None):
-        """
-        Plot all results in the Sim object after the simulation has run
+    # def plot(self, key=None, t_index=None, fig=None, style='fancy', fig_kw=None, plot_kw=None):
+    #     """
+    #     Plot all results in the Sim object after the simulation has run
 
-        Args:
-            key
+    #     Args:
+    #         key

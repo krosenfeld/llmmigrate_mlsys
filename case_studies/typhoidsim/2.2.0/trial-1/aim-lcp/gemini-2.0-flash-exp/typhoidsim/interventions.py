@@ -1,4 +1,3 @@
-```python
 """
 Define Typhoid-specific treatments and diagnostics (interventions). It includes
 the intervention (eg, campaign that finds eligible people) and also products.
@@ -717,9 +716,9 @@ class vaccination_with_waning(ss.RoutineDelivery):
         return self.vaccinated.uids
 
 
-class blocking_vaccine(ss.Product):
-    """
-    An Acquisition Blocking vaccine that impacts the overall probability of infection after exposure,
-    by modifying the 'susceptibility level' state (typhoid.immunity). If the immunity level is 0, then
-    the agen can't acquire an infection, if the level is 1.0, it can acquire the infection -- also
+# class blocking_vaccine(ss.Product):
+#     """
+#     An Acquisition Blocking vaccine that impacts the overall probability of infection after exposure,
+#     by modifying the 'susceptibility level' state (typhoid.immunity). If the immunity level is 0, then
+#     the agen can't acquire an infection, if the level is 1.0, it can acquire the infection -- also
     

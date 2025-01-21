@@ -7,6 +7,9 @@ import numpy as np
 import sciris as sc
 import starsim as ss
 
+from . import utils_math as tyum # human
+
+
 # Interventions
 # Diagnostics
 __all__ = ['base_test']
