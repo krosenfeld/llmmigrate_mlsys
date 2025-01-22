@@ -43,7 +43,7 @@ for file in tqdm(files):
         for method in methods:
             for trial in range(num_trials):
                 # create the solution diff
-                sol_diff = project.Diff(root_dir / '1.0.3'/ file, root_dir / '2.2.0'/ f'trial-{trial}' / method / model / file)
+                sol_diff = project.Diff(root_dir / '1.0.3'/ file, root_dir / '2.2.0.choice'/ f'trial-{trial}' / method / model / file)
                 sol_lines = set()
                 for diff in sol_diff.diff_list:
                     sol_lines.update(range(diff['lines'][0], diff['lines'][1]+1))
@@ -79,7 +79,10 @@ nx = 3
 ny = num_models // nx + 1
 fig, axes = plt.subplots(ny, nx, figsize=(nx*5, ny*4), sharex=True, sharey=True)
 for i, model in enumerate(models):
-    ax = axes[i//nx, i%nx]
+    if ny > 1:
+        ax = axes[i//nx, i%nx]
+    else:
+        ax = axes[i]
     data = df.filter(pl.col('model') == model)
     sns.scatterplot(data=data, x='tpr', y='fpr', hue='method', ax=ax, hue_order=methods)
     ax.set_title(model)
