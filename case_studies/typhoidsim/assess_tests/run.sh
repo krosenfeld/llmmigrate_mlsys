@@ -13,8 +13,7 @@ num_trials=2
 methods=('aim-lc' 'aim-rc' 'aim-nc' 'aim-lcp')
 
 # List of models
-models=('gpt-4o' 'gpt-4o-mini' 'gemini-2.0-flash-exp' 'llama3-70b')
-models=('gpt-4o')
+models=('gpt-4o' 'gpt-4o-mini' 'gemini-2.0-flash-exp' 'llama3-70b', 'o1-mini')
 for method in "${methods[@]}"
 do
   for model in "${models[@]}"
