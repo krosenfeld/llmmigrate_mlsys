@@ -7,18 +7,18 @@ cwd=$(pwd)
 echo "Current directory: $cwd"
 
 # number of trials we nee do assess (minus-1)
-num_trials=2
+num_trials=9
 
 # List of methods
-methods=('aim-lc' 'aim-rc' 'aim-nc' 'aim-lcp')
+methods=('aim-lc' 'aim-rc' 'aim-nc')
 
 # List of models
-models=('gpt-4o' 'gpt-4o-mini' 'gemini-2.0-flash-exp' 'llama3-70b', 'o1-mini')
+models=('gpt-4o' 'gpt-4o-mini' 'o1')
 for method in "${methods[@]}"
 do
   for model in "${models[@]}"
   do
-    for i in $(seq 0 $num_trials)
+    for i in $(seq 3 $num_trials)
     do
         rm -rf sandbox
         mkdir sandbox
@@ -36,11 +36,11 @@ do
         cd sandbox/tests
 
         # run the tests
-        coverage run -m pytest test_*.py 
-        coverage run -a -m pytest dev_tests/test_*.py
+        coverage run -m pytest --json-report --json-report-file=${cwd}/reports/passing_${method}_${model}_trial-${i}.json test_*.py 
+        # coverage run -a -m pytest dev_tests/test_*.py
 
         # generate the coverage report
-        coverage json -o ${cwd}/coverage/coverage_${method}_${model}_trial-${i}.json
+        coverage json -o ${cwd}/reports/coverage_${method}_${model}_trial-${i}.json
 
         # print report to console
         coverage report
