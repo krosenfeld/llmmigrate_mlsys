@@ -1,0 +1,39 @@
+
+import os
+from langchain.embeddings import EmbeddingForGeneration, InstructEmbeddings
+from langchain.text_splitter import RecursiveTextSplitter
+
+import streamlit as st
+
+def create_and_save_local(file_path, model_name):
+    name = os.path.split(file_path)[1].split(".")[0]
+    embeddings = InstructEmbeddings(model_name=model_name)
+    doc = # your loading function here
+    splitter = RecursiveTextSplitter(chunk_size=500, chunk_overlap=50)
+    split_docs = splitter.split(doc)
+    processed_split_docs = [remove_special_tokens(text) for text in split_docs]
+    db = EmbeddingForGeneration.from_documents(processed_split_docs, embeddings)
+    db.save_local(folder_path="local_embeddings", index_name=name)
+
+
+def load_local_embeddings(file_path, model_name):
+    name = os.path.split(file_path)[1].split(".")[0]
+    embeddings = InstructEmbeddings(model_name=model_name)
+    db = EmbeddingForGeneration.load_local(folder_path="local_embeddings", index_name=name, embeddings=embeddings)
+    return db
+
+
+def load_db_from_file_and_create_if_not_exists_local(file_path, model_name):
+    with st.spinner("Loading chat embeddings..."):
+        try:
+            db = load_local_embeddings(file_path, model_name)
+            print("success")
+        except Exception as e:
+            print(f"not found: {e}")
+            create_and_save_local(file_path, model_name)
+            db = load_local_embeddings(file_path, model_name)
+    if db:
+        st.success("Loaded successfully! Start a chat below.")
+    else:
+        st.warning("Something went wrong... failed to load chat embeddings.")
+    return db
