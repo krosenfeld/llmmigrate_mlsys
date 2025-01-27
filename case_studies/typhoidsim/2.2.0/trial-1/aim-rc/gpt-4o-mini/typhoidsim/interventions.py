@@ -7,9 +7,6 @@ import numpy as np
 import sciris as sc
 import starsim as ss
 
-from . import utils_math as tyum # human
-
-
 # Interventions
 # Diagnostics
 __all__ = ['base_test']
@@ -18,10 +15,10 @@ __all__ += ['acute_treatment', 'infection_clearance', 'vaccination_with_waning']
 # Interventions applied to the environment or environmental transmission
 __all__ += ['shedding_reduction', 'environmental_cleanup', 'environmental_exposure_reduction',
             'environmental_seasonality', 'environmental_trapezoidal_modulation']
-# Interventions that are not treatments but change some of the agents' properties
+# Interventions that are not treatments but change some of the agent properties
 __all__ += ['behavioral_change']
 # Products
-__all__ += ['infectiousness_redux', 'infectiousness_clearance', 'blocking_vaccine',
+__all__ += ['infectiousness_reduction', 'infectiousness_clearance', 'blocking_vaccine',
             'typhoid_vaccine']
 
 
@@ -30,7 +27,7 @@ class acute_treatment(ss.Intervention):
     """
     Treat acute (symptomatic) subjects.
 
-    This is expected to use the "infectiousness_redux" product, which
+    This is expected to use the "infectiousness_reduction" product, which
     results in an effective reduction or blocking in shedding, by reducing
     an agent's infectiousness level.
 
@@ -78,7 +75,7 @@ class acute_treatment(ss.Intervention):
         and old patients.
         """
         acute_uids = (sim.people.typhoid.acute).uids
-        seeks_treatment = (sim.people.typhoid.ti_seek_trtmnt == sim.ti).uids
+        seeks_treatment = (sim.people.typhoid.ti_seek_treatment == sim.ti).uids
         new_candidates = acute_uids.intersect(seeks_treatment)
         return new_candidates
 
@@ -90,15 +87,15 @@ class infection_clearance(ss.Intervention):
 
     This is expected to use the "infectiousness_clearance" product, which
     results in an effective reduction or blocking in shedding, by reducing
-    an agent's infectiousness level at every timestep.
+    an agent's infectiousness level.
 
     The basic mechanics of this treatment are:
     - 0. Find candidate agents:
        - a. new candidates: infected agents
        - b. previous candidates: people under treatment continue to
             be under treatment until they are no longer infected.
-    - 2. Treat new candidates AND patients under treatment
-    - 3. Count how many people receive treatment today and how many NEW started treatment today
+    - 1. Treat new candidates AND patients under treatment
+    - 2. Count how many people receive treatment today and how many NEW started treatment today
     """
 
     def __init__(self, product=None, eligibility=None, **kwargs):
@@ -110,8 +107,10 @@ class infection_clearance(ss.Intervention):
 
     def init_pre(self, sim):
         super().init_pre(sim)
-        self.results += ss.Result(self.name, 'n_treated', sim.npts, dtype=int, label="Were treated")  # Count how many were treated today
-        self.results += ss.Result(self.name, 'n_started_tr', sim.npts, dtype=int, label="Started treatment")  # Count how many started treatment today
+        self.results += ss.Result(self.name, 'n_treated',
+                                  sim.npts, dtype=int, label="Were treated")  # Count how many were treated today
+        self.results += ss.Result(self.name, 'n_started_treatment',
+                                  sim.npts, dtype=int, label="Started treatment")  # Count how many started treatment today
         self.initialized = True
         return
 
@@ -127,7 +126,7 @@ class infection_clearance(ss.Intervention):
         if len(under_treatment):
             self.product.administer(sim, under_treatment)
 
-        self.results['n_started_tr'][sim.ti] = newly_treated
+        self.results['n_started_treatment'][sim.ti] = newly_treated
         self.results['n_treated'][sim.ti] = all_treated
 
         # Check if infectiousness was cleared in this timestep
@@ -144,13 +143,13 @@ class infection_clearance(ss.Intervention):
                 "subclinical",
                 "chronic",
             ]:
-                sim.people.typhoid.statesdict[state][cleared_uids] = False
+               sim.people.typhoid.statesdict[state][cleared_uids] = False
 
             # Reset time of death if this patient was supposed to die
             for state in [
                 "ti_prepatent",
                 "ti_acute",
-                "ti_seek_trtment",
+                "ti_seek_treatment",
                 "ti_subclinical",
                 "ti_chronic",
                 "ti_dead",
@@ -161,7 +160,6 @@ class infection_clearance(ss.Intervention):
             sim.people.typhoid.statesdict["recovered"][cleared_uids] = True
             sim.people.typhoid.statesdict["ti_recovered"][cleared_uids] = sim.ti
             sim.people.typhoid.statesdict["ti_susceptible"][cleared_uids] = sim.ti + 1
-
             # Count again
             sim.people.typhoid.update_results()
 
@@ -173,6 +171,8 @@ class infection_clearance(ss.Intervention):
         and old patients.
         """
         infected_uids = (sim.people.typhoid.infected).uids
+
+        # Those who are under treatment
         under_treatment = (sim.people.infection_clearance.treated).uids
         untreated = (~sim.people.infection_clearance.treated).uids
 
@@ -191,14 +191,15 @@ class base_test(ss.Intervention):
          prob_t         (float)     : probability of eligible people (chronic) being selected to receive a test
          prob_tp        (float)     : probability of tested people who are infected receiving a positive diagnosis (true positive)
          eligibility    (inds/callable) : indices OR callable that returns inds
-         eligibility_kwargs (dict)  : keyword arguments passed to eligibility() if eligibility is a function/callable
+         eligibility_kwargs (dict)  : keyword arguments passed to eligibility() if eligibility is a function/callable 
+                                        with the signature eligibility(sim, **eligibility_kwargs)
          kwargs         (dict)      : passed to Intervention()
     """
 
     def __init__(self, prob_t=1.0, prob_tp=1.0, eligibility=None, eligibility_kwargs=None, **kwargs):
         super().__init__(**kwargs)
         self.prob_t = sc.promotetoarray(prob_t)    # Probability of being tested
-        self.prob_tp = sc.promotetoarray(prob_tp)  # Probability of testing positive
+        self.prob_tp = sc.promotetoarray(prob_tp)  # Probability of testing positive (true positive)
         self.eligibility = eligibility
         self.eligibility_kwargs = eligibility_kwargs
         self.coverage_dist = ss.bernoulli(p=self.prob_t)
@@ -265,8 +266,10 @@ class WASH(ss.Intervention):
     An environmental intervention that targets one of three different
     factors in transmission. Interventions can impact:
      - shedding into the contagion population (affects transmission parameter people -> environment)
-     - CFU dose (applied to dose received by each person)
-     - and frequency of exposures (lambda in the poisson distribution that produces number of exposures).
+     - CFU dose (applied to dose received by each person, or the current CFU level of the environment)
+     - and frequency of exposures (lambda in the Poisson distribution that produces number of exposures).
+
+    Assumes the intervention is applied over an interval of (continuous) time.
     """
 
     def __init__(self, start_year=None, dur=None, efficacy=None, *args, **kwargs):
@@ -278,27 +281,61 @@ class WASH(ss.Intervention):
         self.end = None
         self.time = None
         self.ti = 0  # Time index relative to the start of the simulation
-        self.target_baseline = None  # Baseline value of the factor this intervention targets
+        self.target_baseline = None  # Baseline value of the factor this intervention targets at the start of the simulation
         self.target_attr_path = None
         self.target_attr = None
         return
 
     def init_pre(self, sim):
+        # starsim base time units are in years, but the base unit of typhoid is days
         if self.start is None:
             self.start = sim.pars['start']
         if self.dur is None:
             self.dur = sim.pars['end'] - sim.pars['start']
 
-        # This is the "time" variable that will be evaluated.
+        # This is the "time" vector or variable that will be evaluated.
         self.time = sc.inclusiverange(0, self.dur, sim.dt)
-        self.results += ss.Result(self.name, 'efficacy', sim.npts, dtype=float)  # Efficacy of the intervention
-        self.results += ss.Result(self.name, 'effective_value', sim.npts, dtype=float)  # The effective value of the parameter this intervention modulates.
+        self.results += ss.Result(self.name, 'efficacy', sim.npts,
+                                  dtype=float)  # The effective value of the parameter that this intervention modulates.
 
         if self.efficacy_pattern is None:
             raise ValueError('No efficacy value or pattern specified')
         if sc.isnumber(self.efficacy_pattern):
             self.efficacy_pattern = ss.Pattern("efficacy", pars={'efficacy': self.efficacy_pattern})
 
+        return
+
+    def _get_target_baseline(self, sim):
+        attr = sim
+        for attr_name in self.target_attr_path[:-1]:
+            attr = getattr(attr, attr_name)
+        target_attr = self.target_attr_path[-1]
+        val = getattr(attr, target_attr)
+        return val
+
+    def _get_target_val_arr(self, sim, idx):
+        """Get target value of an attribute that is an iterable"""
+        attr = sim
+        for attr_name in self.target_attr_path[:-1]:
+            attr = getattr(attr, attr_name)
+        target_attr = self.target_attr_path[-1]
+        val = getattr(attr, target_attr[idx])
+        return val
+
+    def _set_target_val_par(self, sim, val):
+        attr = sim
+        for attr_name in self.target_attr_path[:-1]:
+            attr = getattr(attr, attr_name)
+        target_attr = self.target_attr_path[-1]
+        setattr(attr, target_attr, val)
+        return
+
+    def _set_target_val_arr(self, sim, idx, val):
+        attr = sim
+        for attr_name in self.target_attr_path[:-1]:
+            attr = getattr(attr, attr_name)
+        target_attr = self.target_attr_path[-1]
+        target_attr[idx] = val
         return
 
     def apply(self, sim):
@@ -328,7 +365,7 @@ class shedding_reduction(WASH):
 
     def init_pre(self, sim):
         super().init_pre(sim)
-        self.target_attr_path = ['demographics', 'environmentalpool', 'pars', 'transmission', 'shedding_rate']
+        self.target_attr_path = ['demographics', 'environmental_pool', 'pars', 'transmission', 'shedding_rate']
         self.target_baseline = super()._get_target_baseline(sim)
         return
 
@@ -342,7 +379,10 @@ class environmental_exposure_reduction(WASH):
     Results in a reduction in frequency of exposure due to interventions such
     as dietary changes, crop irrigation, health inspections of food vendors.
 
-    Efficacy for this intervention is a multiplier on # exposures.
+    Efficacy for this intervention is a multiplier on # exposures. This means
+    that if we want to reduce the n_exposure rate by half throughout the
+    simulation, we have to apply the reduction at a single point in time, because
+    this intervention modifies the model/module parameter.
     """
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -370,7 +410,7 @@ class environmental_trapezoidal_modulation(WASH):
 
     def init_pre(self, sim):
         super().init_pre(sim)
-        self.target_attr_path = ['demographics', 'environmentalpool', 'pars', 'transmission', 'rel_trans']
+        self.target_attr_path = ['demographics', 'environmental_pool', 'pars', 'transmission', 'rel_trans']
         self.target_baseline = super()._get_target_baseline(sim)
         return
 
@@ -378,7 +418,7 @@ class environmental_trapezoidal_modulation(WASH):
         self.efficacy = 0.0
         self.results['effective_value'][sim.ti] = self.target_baseline
         if sim.year >= self.start and len(self.time):
-            time_days = sim.year * 365  # Assuming 365 days in a year
+            time_days = sim.year * 365  # Replace with appropriate days_per_year constant
             self.efficacy = self.efficacy_pattern(time_days)
             self.ti += 1
         self._set_target_val_par(sim, self.efficacy * self.target_baseline)
@@ -398,16 +438,16 @@ class environmental_cleanup(WASH):
 
     def init_pre(self, sim):
         super().init_pre(sim)
-        self.target_attr_path = ['demographics', 'environmentalpool', 'sv', 'cfu_conc']
+        self.target_attr_path = ['demographics', 'environmental_pool', 'sv', 'cfu_conc']
         return
 
     def apply(self, sim):
         if sim.year >= self.start and len(self.time):
             efficacy = self.efficacy_pattern(self.time[0])
             self.time = self.time[1:]
-            val = super()._get_target_val_arr(sim, sim.ti-1)
+            val = super()._get_target_val_arr(sim, sim.ti - 1)
             r_val = (1.0 - efficacy) * val
-            super()._set_target_val_arr(sim, sim.ti-1, r_val)
+            super()._set_target_val_arr(sim, sim.ti - 1, r_val)
             self.results['efficacy'][self.ti] = efficacy
             self.ti += 1
         return
@@ -419,6 +459,7 @@ class behavioral_change(WASH):
     changes (washing vegetables, handwashing). Efficacy for this intervention
     is a multiplier on the dose.
     """
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         return
@@ -434,7 +475,7 @@ class behavioral_change(WASH):
             self.time = self.time[1:]
             val = super()._get_target_baseline(sim)
             super()._set_target_val_par(sim, (1.0 - efficacy) * val)
-            self.results['efficacy'][self.ti] = efficacy
+            self.results['efficacy'][sim.ti] = efficacy
             self.ti += 1
         return
 
@@ -448,7 +489,7 @@ class environmental_seasonality(ss.Intervention):
         super().__init__(*args, **kwargs)
         self.start = start_year
         self.dur = dur
-        self.pattern = seasonal_pattern  # Pattern of seasonal CFU
+        self.pattern = seasonal_pattern  # Pattern of seasonal CFUs
         self.end_day = None
         self.time = None
         self.ti = 0
@@ -456,6 +497,7 @@ class environmental_seasonality(ss.Intervention):
         return
 
     def init_pre(self, sim):
+        # starsim base time units are in years, but the base unit of typhoid is days
         if self.start is None:
             self.start = sim.pars['start']
         if self.dur is None:
@@ -466,23 +508,22 @@ class environmental_seasonality(ss.Intervention):
         self.results += ss.Result(self.name, 'seasonal_cfu',
                                   len(self.time), dtype=float, label="Seasonal CFUs")  # Additional CFUs in the environment due to seasonality
         self.initialized = True
-
         return
 
     def apply(self, sim):
         if sim.year >= self.start and len(self.time):
             seasonal_cfu = self.pattern(self.time[0])
             self.time = self.time[1:]
-            val = (sim.demographics['environmentalpool'].sv.cfu_conc[sim.ti-1] *
-                   sim.demographics['environmentalpool'].pars.volume)
-            sim.demographics['environmentalpool'].sv.cfu_conc[sim.ti-1] = (val + seasonal_cfu) / sim.demographics['environmentalpool'].pars.volume
+            val = (sim.demographics['environmental_pool'].sv.cfu_conc[sim.ti - 1] *
+                   sim.demographics['environmental_pool'].pars.volume)
+            sim.demographics['environmental_pool'].sv.cfu_conc[sim.ti - 1] = (val + seasonal_cfu) / sim.demographics['environmental_pool'].pars.volume
             self.results['seasonal_cfu'][self.ti] = seasonal_cfu
             self.ti += 1
         return
 
 
 # -- Products
-class infectiousness_redux(ss.Product):
+class infectiousness_reduction(ss.Product):
     """
     Reduction in infectiousness. This product is applied to acute cases only
     and results in a reduction or blocking in shedding.
@@ -507,7 +548,7 @@ class infectiousness_clearance(ss.Product):
 
     def __init__(self, pars=None, *args, **kwargs):
         super().__init__()
-        self.default_pars(clearance_rate=0.2)  # in fraction of infectiousness CFUs per day that are cleared
+        self.default_pars(clearance_rate=0.2)  # In fraction of infectiousness CFUs per day that are cleared
         self.update_pars(pars, **kwargs)
         return
 
@@ -518,16 +559,15 @@ class infectiousness_clearance(ss.Product):
 
     def administer(self, sim, uids):
         # Estimate how many CFUs are cleared in one timestep
-        clearance = sim.people.typhoid.infectiousness[uids] * (self.pars.clearance_rate / 365) * sim.dt
+        clearance = sim.people.typhoid.infectiousness[uids] * (self.pars.clearance_rate / 365) * sim.dt  # Replace day2year with 365
         sim.people.typhoid.infectiousness[uids] -= clearance
         return
 
 
 class vaccination_with_waning(ss.RoutineDelivery):
     """
-    An intervention that handles vaccination with waning.
+    An intervention that handles a vaccination with waning.
     """
-
     def __init__(self, *args, booster_prob=0.0, dose_interval=None, label=None, age_pars=None, debug=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.label = label
@@ -560,8 +600,12 @@ class vaccination_with_waning(ss.RoutineDelivery):
         return is_eligible
 
     def update_acquired_immunity(self, sim, uids):
+        """
+        This is the immunity response to a vaccine. The acquired immunity wanes
+        over time.
+        """
         module = sim.diseases.typhoid
-        t_vaccinated = self.t_vaccinated[uids]  # Time when the individual received the vaccine
+        t_vaccinated = self.t_vaccinated[uids]  # Time of vaccination
         a_vaccinated = self.a_vaccinated[uids]
         max_immunity = module.imm_peak(a_vaccinated)
         fixed_immunity = module.imm_fixed_dur(a_vaccinated)
@@ -571,14 +615,15 @@ class vaccination_with_waning(ss.RoutineDelivery):
 
     def apply(self, sim):
         """
-        Deliver the diagnostics by finding who's eligible, and apply the product, only once.
+        Deliver the vaccination intervention.
         """
         vaccinated_uids = self.vaccinated.uids
         if sim.year >= self.start_year and sim.year <= self.end_year:
             self.t_to_booster[self.t_to_booster > 0.0] -= sim.dt
             ti = sc.findinds(self.timepoints, sim.ti)[0]
             prob = self.prob[ti]  # Get the proportion of people who will be vaccinated this timestep
-            is_eligible = self.check_eligibility(sim)  # Check eligibility by age for first dose
+            is_eligible = self.check_eligibility(sim)  # Check eligibility by age
+
             # Select never vaccinated
             is_eligible_not_vax = (is_eligible) & ~(self.vaccinated)
             self.coverage_dist.set(p=prob)
@@ -594,7 +639,7 @@ class vaccination_with_waning(ss.RoutineDelivery):
             # Select eligible for a booster
             booster_prob = self.booster_prob[ti]
             if booster_prob > 0.0:
-                is_eligible_booster = (self.vaccinated) & (self.n_doses == 1) & (self.t_to_booster <= 0.0)  # For boosters we do not filter by age
+                is_eligible_booster = (self.vaccinated) & (self.n_doses == 1) & (self.t_to_booster <= 0.0)  # For boosters, we do not filter by age
                 self.coverage_dist.set(p=booster_prob)
                 new_booster_uids = self.coverage_dist.filter(is_eligible_booster)
                 self.t_vaccinated[new_booster_uids] = sim.year
@@ -604,6 +649,8 @@ class vaccination_with_waning(ss.RoutineDelivery):
 
             vaccinated_uids = self.vaccinated.uids
         self.update_acquired_immunity(sim, vaccinated_uids)
+
+        # Update relative susceptibility
         sim.diseases.typhoid.rel_sus[vaccinated_uids] = 1.0 - sim.diseases.typhoid.immunity_acquired[vaccinated_uids]
 
         if self.debug:
@@ -614,7 +661,8 @@ class vaccination_with_waning(ss.RoutineDelivery):
 class blocking_vaccine(ss.Product):
     """
     An Acquisition Blocking vaccine that impacts the overall probability of infection after exposure,
-    by modifying the 'susceptibility level' state (typhoid.immunity).
+    by modifying the 'susceptibility level' state (typhoid.immunity). If the immunity level is 0, then
+    the agent can't acquire an infection; if the level is 1.0, it can acquire the infection.
     """
 
     def __init__(self, pars=None, *args, **kwargs):
@@ -635,15 +683,18 @@ class typhoid_vaccine(ss.RoutineDelivery):
 
     The vaccine can be either "leaky", in which everyone who receives the vaccine
     receives the same amount of protection (specified by the efficacy parameter)
-    each time they are exposed to an infection.
+    each time they are exposed to an infection. The alternative (leaky=False) is
+    that the efficacy is the probability that the vaccine "takes", in which case
+    that person is 100% protected (and the remaining people are 0% protected).
+
+    Args:
+        efficacy (float): efficacy of the vaccine (0<=efficacy<=1)
+        leaky (bool): see above
     """
 
     def __init__(self, pars=None, *args, **kwargs):
         super().__init__()
-        self.default_pars(
-            efficacy=0.9,
-            leaky=True
-        )
+        self.default_pars(efficacy=0.9, leaky=True)
         self.update_pars(pars, **kwargs)
         return
 

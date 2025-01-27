@@ -4,6 +4,7 @@ Typhoid model.
 """
 
 import numpy as np
+
 import sciris as sc
 import starsim as ss
 import typhoidsim
@@ -48,7 +49,7 @@ class Typhoid(ss.Disease):
             prep_dur_dpars=tyu.load_dataset("prepatent_dur_dist_pars"),   # CFU dose-dependent duration distribution parameters, in days. Stratified in 3 levels (low, medium and high)
             prep_dur_fun=tyum.double_sigmoid_tanh,                        # Function to represent the 3 levels of each prepatent duration distribution parameter as s continous function
             dur_prep_dist=ss.lognorm_ex(mean=self.prepatent_mean_dur_function,
-                                        stdev=self.prepatent_std_dur_function),
+                                        std=self.prepatent_std_dur_function),
 
             cfu_lo_me=5_050_000.0,   # Threshold CFU value to determine whether to use the 'low dose' (for cfu_dose <= cfu_lo_me) or 'medium dose'  (cfu_dose > cfu_lo_me) mean & std duration parameters for prepatent duration distribution.
             cfu_me_hi=55_000_000.0,  # Threshold CFU value to determine whether  to use the 'medium dose' (for cfu_dose <= cfu_me_hi) or 'high dose' (cfu_dose > cfu_lo_me) mean & std duration parameters for prepatent duration distribution.
@@ -70,8 +71,8 @@ class Typhoid(ss.Disease):
             inf_dur_mean_geq=1.172,  # Acute/subclinical duration mean if age >= age_threshold, in weeks.
             inf_dur_std_geq=0.788,   # Acute/subclinical duration std if age  >= age_threshold, in weeks.
             dur_inf_dist=ss.lognorm_ex(mean=self.inf_dur_mean,
-                                       stdev=self.inf_dur_std),     #  acute or subclinical duration, depends on age, expressed in weeks.
-            dur_wait2treatment=ss.lognorm_ex(mean=2.33219066, stdev=0.5430),  # (Relative to acute onset) day of treatment-seeking for acute cases, in days.
+                                       std=self.inf_dur_std),     #  acute or subclinical duration, depends on age, expressed in weeks.
+            dur_wait2treatment=ss.lognorm_ex(mean=2.33219066, std=0.5430),  # (Relative to acute onset) day of treatment-seeking for acute cases, in days.
 
             # Long-term stages
             # Chronic
@@ -247,7 +248,7 @@ class Typhoid(ss.Disease):
         if self.pars.init_prev is not None:
             initial_cases = self.pars.init_prev.filter((self.susceptible).uids)
             self.set_prognoses(initial_cases)
-            self.progress_to_prepatent(self.t.ti)  # Incubation period
+            self.progress_to_prepatent(self.ti)  # Incubation period
             self.n_initial_cases = len(initial_cases)
         return
 
@@ -290,47 +291,21 @@ class Typhoid(ss.Disease):
         Initialise Result objects
         """
         super().init_results()
-        kw = dict(shape=self.t.npts, timevec=self.t.timevec, dtype=int, scale=True)
         self.define_results(
             ss.Result("prevalence", dtype=float, scale=False, label="Prevalence"),
-            ss.Result("new_infections", **kw, label="New Infections"),
-            ss.Result("cum_infections", **kw, label="Cumulative Infections"),
-            ss.Result("new_susceptible", **kw, label="New Susceptible"),
-            ss.Result("new_prepatent", **kw, label="New Prepatent"),
-            ss.Result("new_acute", **kw, label="New Acute"),
-            ss.Result("cum_acute", **kw, label="Cumulative Acute"),
-            ss.Result("new_subclinical", **kw, label="New Subclinical"),
-            ss.Result("new_chronic", **kw, label="New Chronic"),
-            ss.Result("new_recovered", **kw, label="New Recovered"),
-            ss.Result("new_deaths", **kw, label="New Dead"),
-            ss.Result("cum_deaths", **kw, label="Cumulative Dead"),
+            ss.Result("new_infections", dtype=int, scale=True, label="New Infections"),
+            ss.Result("cum_infections", dtype=int, scale=True, label="Cumulative Infections"),
+            ss.Result("new_susceptible", dtype=int, scale=True, label="New Susceptible"),
+            ss.Result("new_prepatent", dtype=int, scale=True, label="New Prepatent"),
+            ss.Result("new_acute", dtype=int, scale=True, label="New Acute"),
+            ss.Result("cum_acute", dtype=int, scale=True, label="Cumulative Acute"),
+            ss.Result("new_subclinical", dtype=int, scale=True, label="New Subclinical"),
+            ss.Result("new_chronic", dtype=int, scale=True, label="New Chronic"),
+            ss.Result("new_recovered", dtype=int, scale=True, label="New Recovered"),
+            ss.Result("new_deaths", dtype=int, scale=True, label="New Dead"),
+            ss.Result("cum_deaths", dtype=int, scale=True, label="Cumulative Dead"),
         )
         return
-
-    def _check_betas(self):
-        """ Check that there's a network for each beta key """
-        # Ensure keys are lowercase
-        if isinstance(self.pars.beta, dict):  # TODO: check if needed
-            self.pars.beta = {k.lower(): v for k, v in self.pars.beta.items()}
-
-        # Create a mapping between beta and networks, and populate it
-        betapars = self.pars.beta
-        betamap = sc.objdict()
-        netkeys = list(self.sim.networks.keys())
-        if netkeys: # Skip if no networks
-            for bkey in betapars.keys():
-                orig_bkey = bkey[:]
-                if bkey in netkeys:  # TODO: CK: could tidy up logic
-                    betamap[bkey] = betapars[orig_bkey]
-                else:
-                    if 'net' not in bkey:
-                        bkey += 'net'  # Add 'net' suffix if not already there
-                    if bkey in netkeys:
-                        betamap[bkey] = betapars[orig_bkey]
-                    else:
-                        errormsg = f'No network for beta parameter "{bkey}"; your beta should match network keys:\n{sc.newlinejoin(netkeys)}'
-                        raise ValueError(errormsg)
-        return betamap
 
     def validate_environment(self):
         """
@@ -380,7 +355,7 @@ class Typhoid(ss.Disease):
         never_exposed = (self.unexposed).uids
         self.susceptible[never_exposed] = self.pars.p_unexp2sus.rvs(never_exposed)
         self.unexposed[never_exposed] = ~self.susceptible[never_exposed]
-        self.ti_susceptible[never_exposed] = self.t.ti  # Save the timing people became susceptible
+        self.ti_susceptible[never_exposed] = self.ti  # Save the timing people became susceptible
         return
 
     def step_die(self, uids):
@@ -407,7 +382,7 @@ class Typhoid(ss.Disease):
         the infection/disease is propagated via make_new_cases()
         """
 
-        ti = self.t.ti  # current timestep
+        ti = self.ti  # current timestep
 
         # If the population does not age, then over a long simulation, eventually all people aged 0-20 will transition to the susceptible state.
         self.make_susceptible()
@@ -632,7 +607,7 @@ class Typhoid(ss.Disease):
         slope = module.pars.unexp2sus_slope
         p2 = tyum.sigmoid(sim.people.age[uids], sat_age, slope)
         p1 = tyum.sigmoid(sim.people.age[uids] - sim.t.dt, sat_age, slope)
-        if sim.t.ti == 0:
+        if sim.ti == 0:
             p_sus = p2
         else:
             p_sus = ((p2 - p1) / (1.0 - p1))
@@ -680,7 +655,7 @@ class Typhoid(ss.Disease):
         interventions, or other diseases.
         """
         p = self.pars
-        ti = self.t.ti
+        ti = self.ti
         dt = self.t.dt
 
         # Set value of states associated to being infected, and record events
@@ -797,8 +772,10 @@ class Typhoid(ss.Disease):
         new_cases = []
         sources = []
         networks = []
-        betamap = self._check_betas()
+        betamap = self.validate_beta()
         dt = self.t.dt
+
+        rel_trans = self.rel_trans.asnew(self.infectious * self.rel_trans)
 
         for i, (nkey, net) in enumerate(self.sim.networks.items()):
             if not len(net):
@@ -806,9 +783,6 @@ class Typhoid(ss.Disease):
 
             nbetas = betamap[nkey]
             edges = net.edges
-
-            # Relative Transmissibility: Relevant for sources
-            rel_trans = self.rel_trans.asnew(self.infectious * self.rel_trans)
 
             p1p2b0 = [edges.p1, edges.p2, nbetas[0]]
             for src, trg, beta in [p1p2b0]:
@@ -853,7 +827,7 @@ class Typhoid(ss.Disease):
             # target agent receives has to be set to be a value larger than self.pars.cfu_me_hi
             self.cfu_dose[new_cases] = self.pars.cfu_me_hi + 0.1 * self.pars.cfu_me_hi
             self.set_prognoses(new_cases, source_uids=None)
-            self.progress_to_prepatent(self.t.ti)  # Incubation period
+            self.progress_to_prepatent(self.ti)  # Incubation period
             self.infc_origin[new_cases] = tyd.TransmissionRoute.CONTACT.value
 
         return new_cases, sources, networks
@@ -880,7 +854,7 @@ class Typhoid(ss.Disease):
         """
         if not self.pars.has_environment:
             return []
-        ti = self.t.ti
+        ti = self.ti
         dt = self.t.dt
         n_agents = np.count_nonzero(self.sim.people.alive) # current N, number of agents currently alive
         exposure_volume = 1.0 / n_agents  # CFUs in the environment need to be proportionally distributed among agents, so we don't have the case where number of CFUs received by agents > CFU's available in the environment
@@ -911,7 +885,7 @@ class Typhoid(ss.Disease):
             # Set the level of cfu_dose, as this is used to determine the parameters of the distribution that sets prepatent duration of new cases
             self.cfu_dose[new_cases] = self.cfu_dose_per_exposure[new_cases]
             self.set_prognoses(new_cases, source_uids=None)
-            self.progress_to_prepatent(self.t.ti)  # Incubation period
+            self.progress_to_prepatent(self.ti)  # Incubation period
             self.infc_origin[new_cases] = tyd.TransmissionRoute.ENVIRONMENT.value
 
 
@@ -1008,7 +982,7 @@ class Typhoid(ss.Disease):
     def update_results(self):
         super().update_results()
         res = self.results
-        ti = self.t.ti
+        ti = self.ti
         n = np.count_nonzero(self.sim.people.alive)
         res.prevalence[ti] = res.n_infected[ti] / n
         res.new_infections[ti] = np.count_nonzero(self.ti_prepatent == ti) + (np.array(self.n_initial_cases) if ti == 0 else np.array([0.0])) # Count initial cases that occur at ti=0 too

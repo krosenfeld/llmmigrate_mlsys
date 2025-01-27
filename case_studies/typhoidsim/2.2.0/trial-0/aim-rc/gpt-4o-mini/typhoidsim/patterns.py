@@ -8,6 +8,7 @@ can be based on a callable or on data.
 import numpy as np
 import numexpr as ne
 import matplotlib.pyplot as plt
+
 import sciris as sc
 import starsim as ss
 
@@ -25,24 +26,19 @@ class Pattern:
             as a function of var
         pattern_name (str): the name for this class of pattern (e.g. "temporal")
         name (str): the name for this particular pattern (e.g. "seasonal_modulation_exposure")
-        sim (Sim): usually determined on initialization; the sim to use as input to callable parameters
-        module (Module): usually determined on initialization; the module to use as input to callable parameters
+        sim (ss.Sim): usually determined on initialization; the sim to use as input to callable parameters
+        module (ss.Module): usually determined on initialization; the module to use as input to callable parameters
         kwargs (dict): parameters of the pattern
-
-    **Examples**::
-        pattern = Pattern("a + var * b",
-                          pars={'a': 2, 'b': 0})
-        res = pattern(var)
     """
 
     def __init__(
         self,
-        equation: str,
+        equation,
         pattern_name: str = None,
-        name: str = None,
-        sim: ss.Sim = None,
-        module: ss.Module = None,
-        debug: bool = False,
+        name=None,
+        sim=None,
+        module=None,
+        debug=False,
         **kwargs,
     ):
         self.equation = equation
@@ -69,7 +65,7 @@ class Pattern:
         if classname == "Pattern":
             if self.equation is not None:
                 pttrnstr = f"y={self.equation}, "
-        string = f"ss.{classname}({tracestr}, {pttrnstr}pars={dict(self.pars)})"
+        string = f"Pattern({tracestr}, {pttrnstr}pars={dict(self.pars)})"
         return string
 
     def __call__(self, var=None):
@@ -85,7 +81,11 @@ class Pattern:
 
     def show_state(self, output=False):
         """Show the state of the object"""
-        keys = ["pars", "equation", "ready"]
+        keys = [
+            "pars",
+            "equation",
+            "ready",
+        ]
         data = {key: getattr(self, key) for key in keys}
         s = f"{self}"
         for key, val in data.items():
@@ -98,14 +98,12 @@ class Pattern:
 
     def validate_equation(self):
         # TODO: perform some basic checks that the equation is well formed?
-        # See: https://github.com/pyparsing/pyparsing/blob/master/examples/fourFn.py
-        # Numexpr 2.8.5 added stricter checks on which operators can be used
-        # See: https://github.com/pydata/numexpr/issues/442
         pass
 
     def set(self, *args, equation=None, **kwargs):
         """
-        Set (change) the equation of this pattern, or one or more of its parameters
+        Set (change) the equation of this pattern, or one or more of its
+        parameters
         """
         if equation:
             self.equation = equation
@@ -125,8 +123,12 @@ class Pattern:
     def initialize(self, trace=None, module=None, sim=None, force=False):
         """Calculate the starting seed and create the RNG"""
 
-        if self.initialized is True and not force:  # Don't warn if we have a partially initialized class
-            msg = f"Pattern {self} is already initialized, use force=True if intentional"
+        if (
+            self.initialized is True and not force
+        ):  # Don't warn if we have a partially initialized class
+            msg = (
+                f"Pattern {self} is already initialized, use force=True if intentional"
+            )
             ss.warn(msg)
 
         # Handle the sim, module, and slots
@@ -154,9 +156,9 @@ class Pattern:
         represented by ``var``.
 
         The argument ``var`` can represent time, or age. It can be a
-        single number, a numpy.ndarray, or pandas series.
+        single number, a numpy.ndarray or pandas series.
         """
-        self._pars = sc.cp(self.pars)
+        self._pars = sc.cp(self.pars)  # Copy parameters
         self._pars['var'] = var
         return ne.evaluate(self.equation, local_dict=self._pars)
 
@@ -166,7 +168,7 @@ class Pattern:
         in the equation expression should be named var
         """
         if step is None:
-            step = float(vmax - vmin) / 100
+            step = float(vmax - vmin) / 100  # Default granularity
 
         var = np.arange(vmin, vmax + step, step)
         var = var[np.newaxis, :]
@@ -229,6 +231,45 @@ class StateVariable(np.ndarray):
             return super().__array_wrap__(obj, **kwargs)
 
     def to_df(self):
-        """ Convert the StateVariable to a DataFrame """
         return sc.dataframe({self.name: self})
 
+
+class StateVariables(ss.ndict):
+    """
+    A container for multiple state variables associated with a module.
+
+    Args:
+        module (str): the name of the module
+        strict (bool): whether to enforce strict type checking
+        *args, **kwargs: passed to ss.ndict
+    """
+
+    def __init__(self, module, strict=True, *args, **kwargs):
+        super().__init__(type=StateVariable, strict=strict)
+        if hasattr(module, 'name'):
+            module = module.name
+        self.setattribute('_module', module)
+        return
+
+    def append(self, arg, key=None):
+        if isinstance(arg, (list, tuple)):
+            state_variable = StateVariable(self._module, *arg)
+        elif isinstance(arg, dict):
+            state_variable = StateVariable(self._module, **arg)
+        else:
+            state_variable = arg
+
+        if state_variable.module != self._module:
+            state_variable.module = self._module
+
+        super().append(state_variable, key=key)
+        return
+
+    def to_df(self):
+        pass
+
+    def __repr__(self, *args, **kwargs):
+        return super().__repr__(*args, **kwargs)
+
+    def plot(self):
+        pass

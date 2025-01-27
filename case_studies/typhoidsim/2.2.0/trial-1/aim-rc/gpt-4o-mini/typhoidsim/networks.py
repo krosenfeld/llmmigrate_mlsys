@@ -17,7 +17,6 @@ __all__ = ["CommunityNet"]
 
 class CommunityNet(ss.DynamicNetwork):
     """ Create an age-assortative network based on a 2D age-mixing pattern."""
-    
     def __init__(self, pars=None, key_dict=None, **kwargs):
         super().__init__(key_dict=key_dict, **kwargs)
         self.default_pars(
@@ -44,7 +43,7 @@ class CommunityNet(ss.DynamicNetwork):
 
     def get_contact_rates(self):
         """
-        Get average number of total contacts per day, per age group
+        Get average number of total number of contacts per day, per age group
         (num age groups x 1), and a matrix of the average proportion of
         contacts per day of each age group (num age groups x num age groups).
         """
@@ -116,7 +115,7 @@ class CommunityNet(ss.DynamicNetwork):
         p1, p2 = self.get_contacts(born, n_contacts)
 
         beta = np.ones(len(p1), dtype=ss_float_)
-        dur = np.full(len(p1),  self.pars.dur)
+        dur = np.full(len(p1), self.pars.dur)
         self.append(p1=p1, p2=p2, beta=beta, dur=dur)
         return
 
@@ -127,7 +126,7 @@ class CommunityNet(ss.DynamicNetwork):
         return
 
     def estimate_age_mixing_density(self, to_plot=None):
-        """Perform a 2D KDE on either ages or age groups of p1 and p2"""
+        """Perform a 2d KDE on either ages or age groups of p1 and p2"""
 
         if to_plot in ['age', 'ages']:
             X, Y = np.mgrid[tyd.min_age:tyd.max_age, tyd.min_age:tyd.max_age]
@@ -188,7 +187,7 @@ class CommunityNet(ss.DynamicNetwork):
                        self.pars.age_mixing['age_group'][::-1],
                        rotation=30)
         cb = plt.colorbar(im)
-        plt.suptitle('Community Network Age Mixing Density (Single Time Step)')
-        ax.set_xlabel('Age of Individual (Years)')
-        ax.set_ylabel('Age of Contact (Years)')
+        plt.suptitle('Community Network age mixing density (single time step)')
+        ax.set_xlabel('Age of individual (years)')
+        ax.set_ylabel('Age of contact (years)')
         return fig

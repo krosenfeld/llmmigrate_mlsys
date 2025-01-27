@@ -3,7 +3,7 @@
 Define "passive" observation methods that do not interfere with the course
 of a disease or with a simulation.
 
-These classes are derived from starsim's Analyzers because they need
+These classes are derived from starsim's Analyzers anyway because they need
 to be executed in a specific part of the simulation workflow.
 
 This module exists to emphasize a functional distinction between classes
@@ -54,15 +54,15 @@ class histograms_by_age_sex_monitor(Monitor):
     Scaling is a number to adjust the number of cases for imperfect sampling/testing
     in the real-world.
 
-    For instance in the Pakistan simulations with EMOD a value of 0.6 * 0.75 *
-    reporting_rate (emod parameter) is used for 60% blood culture sensitivity
+    For instance, in the Pakistan simulations with EMOD a value of 0.6 * 0.75 *
+    reporting_rate (emod parameter) is used 60% blood culture sensitivity
     and 75% health care seeking. By default scaling=1.0, as if we had
     perfect sampling of the whole population.
     """
-    
     def __init__(self, age_bins=None, age_bin_labels=None, to_record=None, record_from=None,
                  record_until=None, aggregate_sex=False, aggregate_time=None, scaling=1.0,
-                 resampling_period=None, name=None):
+                 resampling_period=None,
+                 name=None):
         super().__init__()
         self.name = "monitor_by_age_sex" if name is None else name
         self.age_bins = sc.promotetoarray(age_bins)
@@ -89,7 +89,8 @@ class histograms_by_age_sex_monitor(Monitor):
         self._apply = None
         self.stock_ntpts = None
         self.stocks = ss.Results(self.name)
-        
+        return
+
     def init_pre(self, sim):
         super().init_pre(sim)
         self.set_observation_interval(sim)
@@ -101,8 +102,7 @@ class histograms_by_age_sex_monitor(Monitor):
             "sum": np.sum,
             "subsample": None
         }
-        
-        if self.aggregate_time in set(aggregation_functions):
+        if self.aggregate_time in aggregation_functions:
             self.monitor_step = round(self.resampling_period / sim.dt)
             self.monitor_period = self.resampling_period
             self.agg_func = aggregation_functions.get(self.aggregate_time)
@@ -158,7 +158,7 @@ class histograms_by_age_sex_monitor(Monitor):
                 self.attrname_to_stockname[attrname] = attrlbl
 
                 if self.aggregate_sex:
-                    sexes = ["b"]   # aggregate both sexes
+                    sexes = ["b"]  # aggregate both sexes
                 else:
                     sexes = ["f", "m"]
                 for sex in sexes:
@@ -171,10 +171,11 @@ class histograms_by_age_sex_monitor(Monitor):
                                   (self.ntpts, self.nags), dtype=res_dtype,
                                   scale=True, label=f"{sex}_{reslbl}"), ]
 
-        self.results += [ss.Result(self.name, f"yearvec", (self.ntpts, ),
-                                   dtype=float, scale=False, label=f"Calendar years (float representation)"), ]
+        self.results += [ss.Result(self.name, "yearvec", (self.ntpts,),
+                                   dtype=float, scale=False, label="Calendar years (float representation)"), ]
         # Configure the monitor
         self.configure_recording_functions()
+        return
 
     def configure_recording_functions(self):
         # Select which function should be used
@@ -184,6 +185,7 @@ class histograms_by_age_sex_monitor(Monitor):
         else:
             self.record = self._record_fm
             self._apply = self._apply_individual_sexes
+        return
 
     def set_observation_interval(self, sim):
         """ Set the correction endpoints of the observation period recorded by this monitor"""
@@ -202,13 +204,16 @@ class histograms_by_age_sex_monitor(Monitor):
         # Update
         self.record_from = start_year
         self.record_until = stop_year
+        return
 
     def _record_fm(self, f_vals, m_vals, stock_name):
         self.stocks[f"m_{stock_name}"][self.ti, :] = m_vals
         self.stocks[f"f_{stock_name}"][self.ti, :] = f_vals
+        return
 
     def _record_b(self, b_vals, stock_name):
         self.stocks[f"b_{stock_name}"][self.ti, :] = b_vals
+        return
 
     def _apply_individual_sexes(self, sim):
         ti = sim.ti
@@ -232,6 +237,7 @@ class histograms_by_age_sex_monitor(Monitor):
 
             stockname = self.attrname_to_stockname[attrname]
             self.record(f_vals, m_vals, stockname)
+        return
 
     def _apply_aggregated_sexes(self, sim):
         ti = sim.ti
@@ -248,16 +254,19 @@ class histograms_by_age_sex_monitor(Monitor):
                      np.histogram(sim.people.age[b_uids], bins=self.age_bins)[0]
             stockname = self.attrname_to_stockname[attrname]
             self.record(b_vals, stockname)
+        return
 
     def _default_sampling(self, sim):
         if sim.ti % self.monitor_step == 0:
             self._apply(sim)
             self.ti += 1
+        return
 
     def _aggregate_sampling(self, sim):
         # Stores everything, then aggregates at the end
         self._apply(sim)
         self.ti += 1
+        return
 
     def aggregate(self, vals):
         if self.aggregate_time is None:
@@ -276,15 +285,18 @@ class histograms_by_age_sex_monitor(Monitor):
     def apply(self, sim):
         if sim.year >= self.record_from and (sim.year <= self.record_until):
             self.sample(sim)
+        return
 
     def finalize_results(self):
         for stock_name in self.stocks:
             self.results[stock_name][:] = self.aggregate(self.stocks[stock_name][:]) if self.agg_func is not None else self.stocks[stock_name][:]
         self.results["yearvec"][:] = self.yearvec
         super().finalize_results()
+        return
 
     def to_df(self):
         """ Transform results to a pandas dataframe """
+        #TODO: export year bin information too, will be useful for calibration
         dfs = []
         for res_name, res_value in self.results.items():
             if res_name == "yearvec":
@@ -355,6 +367,7 @@ class histograms_by_age_sex_monitor(Monitor):
                 ax.legend()
 
         sc.figlayout(fig=fig)
+        return fig
 
     def plot_waterfall(self, key=None, max_timepoints=16, fig=None, style='fancy', fig_kw=None, plot_kw=None):
         """
@@ -372,7 +385,7 @@ class histograms_by_age_sex_monitor(Monitor):
         Returns:
             figure handle
 
-        The function generates uses kernel density estimation to visualize the data. If there's not data for the
+        The function generates uses kernel density estimation to visualize the data. If there's no data for the
         min max age specified, for a specific time step (i.e., there are no agents in that age group), it adds a
         textbox. This is an edge case that can happen for a simulation with very few agents, and a very narrow
         age group.
@@ -444,8 +457,8 @@ class histograms_by_age_sex_monitor(Monitor):
                 ax.set_ylabel('Year')
                 title = getattr(res, 'label', key)
                 ax.set_title(title)
-        
         sc.figlayout(fig=fig)
+        return fig
 
 
 class states_consistency_monitor(Monitor):
@@ -502,3 +515,4 @@ class states_consistency_monitor(Monitor):
             [mut_exc_1, mut_exc_2, mut_exc_3, mut_exc_4, coll_exh])
         if not checkall.all():
             self.success = False
+        return

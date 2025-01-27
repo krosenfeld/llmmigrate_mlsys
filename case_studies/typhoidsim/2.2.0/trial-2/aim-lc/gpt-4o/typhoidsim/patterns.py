@@ -3,6 +3,7 @@
 Classes that support introducing 'pre-defined'
 spatiotemporal profiles as parameters. These patterns
 can be based on a callable or on data.
+
 """
 
 import numpy as np
@@ -17,14 +18,14 @@ import typhoidsim.defaults as tyd
 __all__ = ["Pattern", "StateVariable"]
 
 
-class Pattern:
+class Pattern(ss.Base):
     """
     Base class for evaluating a function as a function of an independent
-    variable like age or time, or 'agent-space'. Based on starsim's Distribution class
+    variable like age or time, or 'agent-space'. Based on starsim's Base class,
     can be expanded in functionality.
 
     Args:
-        equation (str): required; a simple string the defines the pattern
+        equation (str): required; a simple string that defines the pattern
             as a function of var
         pattern_name (str): the name for this class of pattern (e.g. "temporal")
         name (str): the name for this particular pattern (e.g. "seasonal_modulation_exposure")
@@ -39,16 +40,14 @@ class Pattern:
     """
 
     def __init__(self, equation, pattern_name=None, name=None, sim=None, module=None, debug=False, **kwargs):
+        super().__init__(name=name)
         self.equation = equation
         self.pattern_name = pattern_name
-        self.name = name
         self.pars = sc.objdict(kwargs)  # The user-defined kwargs
         self.module = module
         self.sim = sim
         self.debug = debug
         self._pars = None  # Validated and transformed (if necessary) parameters
-
-        # History and random state
         self.trace = None  # The path of this object within the parent
         self.ready = True
         self.initialized = False
@@ -59,13 +58,19 @@ class Pattern:
         """Custom display to show state of object"""
         tracestr = "<no trace>" if self.trace is None else f"{self.trace}"
         classname = self.__class__.__name__
-        pttrnstr = f"y={self.equation}, " if self.equation is not None else ""
+        pttrnstr = ""
+        if classname == "Pattern":
+            if self.equation is not None:
+                pttrnstr = f"y={self.equation}, "
         string = f"typ.{classname}({tracestr}, {pttrnstr}pars={dict(self.pars)})"
         return string
 
     def __call__(self, var=None):
         """Alias to self.evaluate(var)"""
-        return self.evaluate(var) if var is not None else None
+        pattern = None
+        if var is not None:
+            pattern = self.evaluate(var)
+        return pattern
 
     def disp(self):
         """Return full display of object"""
@@ -73,7 +78,11 @@ class Pattern:
 
     def show_state(self, output=False):
         """Show the state of the object"""
-        keys = ["pars", "equation", "ready"]
+        keys = [
+            "pars",
+            "equation",
+            "ready",
+        ]
         data = {key: getattr(self, key) for key in keys}
         s = f"{self}"
         for key, val in data.items():
@@ -85,7 +94,10 @@ class Pattern:
             return
 
     def validate_equation(self):
-        # TODO: perform some basic checks that the equation is well-formed
+        # TODO: perform some basic checks that the equation is well-formed?
+        # See: https://github.com/pyparsing/pyparsing/blob/master/examples/fourFn.py
+        # Numexpr 2.8.5 added stricter checks on which operators can be used
+        # See: https://github.com/pydata/numexpr/issues/442
         pass
 
     def set(self, *args, equation=None, **kwargs):
@@ -109,9 +121,9 @@ class Pattern:
         return
 
     def init(self, trace=None, module=None, sim=None, force=False):
-        """Calculate the starting seed and create the RNG"""
+        """Perform initialization"""
 
-        if self.initialized and not force:
+        if self.initialized is True and not force:  # Don't warn if we have a partially initialized class
             msg = f"Pattern {self} is already initialized, use force=True if intentional"
             ss.warn(msg)
 
@@ -139,10 +151,10 @@ class Pattern:
         Generate a discretised representation of the equation for the domain
         represented by ``var``.
 
-        The argument ``var`` can represent time, or age. It can be be a
-        single number, a numpy.ndarray or pandas series
+        The argument ``var`` can represent time, or age. It can be a
+        single number, a numpy.ndarray or pandas series.
         """
-        self._pars = sc.cp(self.pars)
+        self._pars = sc.cp(self.pars['pars'])
         self._pars['var'] = var
         return ne.evaluate(self.equation, local_dict=self._pars)
 
@@ -173,22 +185,21 @@ class Pattern:
 
 class StateVariable(ss.BaseArr):
     """
-    This class is identical to Results, but named to something more generic,
+    This class is identical to Result, but named to something more generic,
     so it can be used in different parts of the code and still make sense
     from a code-readability perspective. The concept of Results
-    does not necessarily align with the internal-state of a model.
+    does not necessarily align with the internal state of a model.
     A results array may have outputs that are a transformed version of the
     internal 'state variables' and as such ideally we don't want them to be used
     directly. A Results array *can* also map one-to-one to one of the internal
     state variables, but this is not always guaranteed.
 
-    This is a structure that holds an internal state of our system (ie, module)
+    This is a structure that holds an internal state of our system (i.e., module)
     prior to any transformations for output.
     """
 
     def __init__(self, module=None, name=None, shape=None, dtype=None, scale=None):
-        super().__init__(values=np.zeros(shape=shape, dtype=dtype))
-        self.name = name
+        super().__init__(name=name, dtype=dtype, shape=shape)
         self.module = module
         self.scale = scale
         return
@@ -200,22 +211,8 @@ class StateVariable(ss.BaseArr):
         out = f"{cls_name}({modulestr}{self.name}):\narray{arrstr}"
         return out
 
-    def __array_finalize__(self, obj):
-        if obj is None:
-            return
-        self.name = getattr(obj, "name", None)
-        self.module = getattr(obj, "module", None)
-        self.scale = getattr(obj, "scale", None)
-        return
-
-    def __array_wrap__(self, obj, **kwargs):
-        if obj.shape == ():
-            return obj[()]
-        else:
-            return super().__array_wrap__(obj, **kwargs)
-
     def to_df(self):
-        return sc.dataframe({self.name: self})
+        return sc.dataframe({self.name: self.values})
 
 
 class StateVariables(ss.ndict):

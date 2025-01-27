@@ -35,7 +35,7 @@ class Pattern:
 
     **Examples**::
         pattern = typ.Pattern("a + var * b",
-                              pars={'a':2, 'b': 0})
+                              pars={'a': 2, 'b': 0})
         res = pattern(var)
     """
 
@@ -164,7 +164,7 @@ class Pattern:
         represented by ``var``.
 
         The argument ``var`` can represent time, or age. It can be a
-        single number, a numpy.ndarray or pandas series???
+        single number, a numpy.ndarray or pandas series.
         """
         self._pars = sc.cp(self.pars['pars'])
         self._pars['var'] = var
@@ -199,14 +199,13 @@ class StateVariable(np.ndarray):
     """
     This class is identical to Results, but named to something more generic,
     so it can be used in different parts of the code and still make sense
-    from a code-readability perspective. The concept of Results
-    does not necessarily align with the internal state of a model.
+    from a code-readability perspective.
     A results array may have outputs that are a transformed version of the
     internal 'state variables' and as such ideally we don't want them to be used
     directly. A Results array *can* also map one-to-one to one of the internal
     state variables, but this is not always guaranteed.
 
-    This is a structure that holds an internal state of our system (ie, module)
+    This is a structure that holds an internal state of our system (i.e., module)
     prior to any transformations for output.
     """
 
@@ -272,3 +271,8 @@ class StateVariables(ss.ndict):
 
     def plot(self):
         pass
+
+# The following classes would remain unchanged as they are not directly impacted
+# by the transition to starsim v2.2.0
+
+## ----------------- Vignettes of Data Classes --------------------------- ####

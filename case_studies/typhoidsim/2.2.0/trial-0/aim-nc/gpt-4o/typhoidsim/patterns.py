@@ -3,6 +3,7 @@
 Classes that support introducing 'pre-defined'
 spatiotemporal profiles as parameters. These patterns
 can be based on a callable or on data.
+
 """
 
 import numpy as np
@@ -15,7 +16,6 @@ import starsim as ss
 import typhoidsim.defaults as tyd
 
 __all__ = ["Pattern", "StateVariable"]
-
 
 class Pattern:
     """
@@ -51,7 +51,7 @@ class Pattern:
         self.equation = equation
         self.pattern_name = pattern_name
         self.name = name
-        self.pars = sc.objdict(kwargs)  # Changed from sc.dictobj to sc.objdict
+        self.pars = sc.objdict(kwargs)  # Use sc.objdict for better attribute access
         self.module = module
         self.sim = sim
         self.debug = debug
@@ -104,7 +104,7 @@ class Pattern:
             return
 
     def validate_equation(self):
-        # TODO: perform some basic checks that the equation is well formed?
+        # TODO: perform some basic checks that the equation is well-formed?
         pass
 
     def set(self, *args, equation=None, **kwargs):
@@ -159,13 +159,13 @@ class Pattern:
 
     def evaluate(self, var):
         """
-        Generate a discretised representation of the equation for the domain
+        Generate a discretized representation of the equation for the domain
         represented by ``var``.
 
         The argument ``var`` can represent time, or age. It can be be a
         single number, a numpy.ndarray or pandas series???
         """
-        self._pars = sc.dcp(self.pars)  # Changed from sc.cp to sc.dcp for deep copy
+        self._pars = sc.dcp(self.pars)
         self._pars['var'] = var
         return ne.evaluate(self.equation, local_dict=self._pars)
 
@@ -193,7 +193,6 @@ class Pattern:
         pl.ylabel(f"{self.equation}")
         return
 
-
 class StateVariable(np.ndarray):
     """
     This class is identical to Results, but named to something more generic,
@@ -202,7 +201,7 @@ class StateVariable(np.ndarray):
     does not necessarily align with the internal-state of a model.
     A results array may have outputs that are a transformed version of the
     internal 'state variables' and as such ideally we don't want them to be used
-    directly. A Results arrary *can* also map one-to-one to one of the internal
+    directly. A Results array *can* also map one-to-one to one of the internal
     state variables, but this is not always guaranteed.
 
     This is a structure that holds an internal state of our system (ie, module)
@@ -240,7 +239,6 @@ class StateVariable(np.ndarray):
     def to_df(self):
         return sc.dataframe({self.name: self})
 
-
 class StateVariables(ss.ndict):
 
     def __init__(self, module, strict=True, *args, **kwargs):
@@ -272,4 +270,58 @@ class StateVariables(ss.ndict):
     def plot(self):
         pass
 
-# Note: Ensure that any changes needed to accommodate new features or changes in starsim v2.2.0 are included here.
+## ----------------- Vignettes of  Data Classes --------------------------- ####
+# class Equation(DataClass):
+#     equation = Field(
+#         field_type=str,
+#         label="Equation as a string",
+#         doc=""" The equation in a format that can be interpreted by numexpr""",
+#     )
+#
+#     pars = Field(
+#         field_type=dict,
+#         label="Parameters for this equation passed in a dictionary.",
+#         default=lambda: {},
+#         doc="""Should be a list of the parameters and their meaning, Traits
+#                 should be able to take defaults and sensible ranges from any
+#                 traited information that was provided.""",
+#     )
+#
+#     def evaluate(self, var):
+#         """
+#         Generate a discrete representation of the equation for the domain
+#         represented by ``var`` (or x).
+#
+#         The argument ``var`` can represent time, or age. It can be be a
+#         single number, a numpy.ndarray or pandas series???
+#         """
+#         return ne.evaluate(self.equation, global_dict=self.pars)
+#
+#
+# class Linear(Equation):
+#     """
+#     A linear equation. The idea is that would be to use it as ss.Distributions
+#     are used. IE,
+#
+#     class MyModule:
+#     ...
+#     self.pars = {
+#     my_parameter=ss.Linear()
+#     }
+#
+#      my_parameter.evaluate(ti) or my_parameter(ti)
+#      my_parameter.evaluate(age) or my_parameter(age)
+#
+#     """
+#
+#     equation = Field(
+#         label="Linear Equation",
+#         default="a * var + b",
+#         doc=""":math:`result = a * x + b`""",
+#     )
+#
+#     pars = Field(
+#         field_type=dict,
+#         label="Parameters of a linear function",
+#         default=lambda: {"a": 1.0, "b": 0.0},
+#     )

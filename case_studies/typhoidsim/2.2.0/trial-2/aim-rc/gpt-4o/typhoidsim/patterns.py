@@ -8,70 +8,58 @@ can be based on a callable or on data.
 
 import numpy as np
 import numexpr as ne
-import matplotlib.pyplot as pl
+import matplotlib.pyplot as plt
 
 import sciris as sc
 import starsim as ss
 
-__all__ = ["Pattern", "StateVariable"]
+__all__ = ["Pattern", "StateVariable", "StateVariables"]
 
 
 class Pattern:
     """
     Base class for evaluating a function as a function of an independent
-    variable like age or time, or 'agent-space'. Based on starsim's Distribution class
+    variable like age or time, or 'agent-space'. Based on starsim's Distribution class,
     can be expanded in functionality.
 
     Args:
-        equation (str): required; a simple string the defines the pattern
+        equation (str): required; a simple string that defines the pattern
             as a function of var
         pattern_name (str): the name for this class of pattern (e.g. "temporal")
         name (str): the name for this particular pattern (e.g. "seasonal_modulation_exposure")
-        sim (Sim): usually determined on initialization; the sim to use as input to callable parameters
-        module (Module): usually determined on initialization; the module to use as input to callable parameters
+        sim (Sim): the sim to use as input to callable parameters
+        module (Module): the module to use as input to callable parameters
         kwargs (dict): parameters of the pattern
 
     **Examples**::
         pattern = Pattern("a + var * b",
-                          pars={'a': 2, 'b': 0})
+                          a=2, b=0)
         res = pattern(var)
     """
 
-    def __init__(
-        self,
-        equation,
-        pattern_name: str = None,
-        name=None,
-        sim=None,
-        module=None,
-        debug=False,
-        **kwargs,
-    ):
+    def __init__(self, equation, pattern_name=None, name=None, sim=None, module=None, debug=False, **kwargs):
         self.equation = equation
         self.pattern_name = pattern_name
         self.name = name
-        self.pars = sc.dictobj(kwargs)  # The user-defined kwargs
+        self.pars = sc.objdict(kwargs)  # The user-defined kwargs
         self.module = module
         self.sim = sim
         self.debug = debug
         self._pars = None  # Validated and transformed (if necessary) parameters
 
-        # History and random state
+        # History and state
         self.trace = None  # The path of this object within the parent
         self.ready = True
         self.initialized = False
-        self.initialize()
+        self.init()
         return
 
     def __repr__(self):
         """Custom display to show state of object"""
         tracestr = "<no trace>" if self.trace is None else f"{self.trace}"
         classname = self.__class__.__name__
-        pttrnstr = ""
-        if classname == "Pattern":
-            if self.equation is not None:
-                pttrnstr = f"y={self.equation}, "
-        string = f"{classname}({tracestr}, {pttrnstr}pars={dict(self.pars)})"
+        pttrnstr = f"y={self.equation}, " if self.equation else ""
+        string = f"ss.{classname}({tracestr}, {pttrnstr}pars={dict(self.pars)})"
         return string
 
     def __call__(self, var=None):
@@ -87,11 +75,7 @@ class Pattern:
 
     def show_state(self, output=False):
         """Show the state of the object"""
-        keys = [
-            "pars",
-            "equation",
-            "ready",
-        ]
+        keys = ["pars", "equation", "ready"]
         data = {key: getattr(self, key) for key in keys}
         s = f"{self}"
         for key, val in data.items():
@@ -103,7 +87,10 @@ class Pattern:
             return
 
     def validate_equation(self):
-        # TODO: perform some basic checks that the equation is well formed?
+        # TODO: perform some basic checks that the equation is well-formed?
+        # See: https://github.com/pyparsing/pyparsing/blob/master/examples/fourFn.py
+        # Numexpr 2.8.5 added stricter checks on which operators can be used
+        # See: https://github.com/pydata/numexpr/issues/442
         pass
 
     def set(self, *args, equation=None, **kwargs):
@@ -126,15 +113,11 @@ class Pattern:
             self.pars.update(kwargs)
         return
 
-    def initialize(self, trace=None, module=None, sim=None, force=False):
-        """Calculate the starting seed and create the RNG"""
+    def init(self, trace=None, module=None, sim=None, force=False):
+        """Initialize the pattern"""
 
-        if (
-            self.initialized is True and not force
-        ):  # Don't warn if we have a partially initialized class
-            msg = (
-                f"Pattern {self} is already initialized, use force=True if intentional"
-            )
+        if self.initialized and not force:  # Don't warn if we have a partially initialized class
+            msg = f"Pattern {self} is already initialized, use force=True if intentional"
             ss.warn(msg)
 
         # Handle the sim, module, and slots
@@ -145,36 +128,41 @@ class Pattern:
         return self
 
     def link_sim(self, sim=None, overwrite=False):
-        """Shortcut for linking the sim, only overwriting an existing one if overwrite=True"""
+        """Link the sim, only overwriting an existing one if overwrite=True"""
         if (not self.sim or overwrite) and sim is not None:
             self.sim = sim
         return
 
     def link_module(self, module=None, overwrite=False):
-        """Shortcut for linking the module"""
+        """Link the module"""
         if (not self.module or overwrite) and module is not None:
             self.module = module
         return
 
     def evaluate(self, var):
         """
-        Generate a discretised representation of the equation for the domain
+        Generate a discretized representation of the equation for the domain
         represented by ``var``.
 
-        The argument ``var`` can represent time, or age. It can be be a
-        single number, a numpy.ndarray or pandas series???
+        The argument ``var`` can represent time, or age. It can be a
+        single number, a numpy.ndarray or pandas series
         """
-        self._pars = sc.cp(self.pars['pars'])
+        self._pars = sc.cp(self.pars)
         self._pars['var'] = var
         return ne.evaluate(self.equation, local_dict=self._pars)
 
-    def generate_data(self, vmin=0, vmax=128, step=None):
+    def generate_data(self, vmin=0, vmax=128, step=None, granularity=100):
         """
-        NOTE: The variable name of the actual independent variable
-        in the equation expression should be named var
+        Generate x and y data for plotting the pattern.
+
+        Args:
+            vmin (float): minimum value of var
+            vmax (float): maximum value of var
+            step (float): step size for var
+            granularity (int): number of data points if step is not provided
         """
         if step is None:
-            step = float(vmax - vmin) / 100  # Default granularity
+            step = float(vmax - vmin) / granularity
 
         var = np.arange(vmin, vmax + step, step)
         var = var[np.newaxis, :]
@@ -184,24 +172,23 @@ class Pattern:
 
     def plot(self, data_kw=None, fig_kw=None, var_name=None):
         """Plot the pattern"""
-        pl.figure(**sc.mergedicts(fig_kw))
+        plt.figure(**sc.mergedicts(fig_kw))
         x, y = self.generate_data(**sc.mergedicts(data_kw))
-        pl.plot(x, y)
-        pl.title(str(self))
-        pl.xlabel(var_name or "var")
-        pl.ylabel(f"{self.equation}")
+        plt.plot(x, y)
+        plt.title(str(self))
+        plt.xlabel(var_name or "var")
+        plt.ylabel(f"{self.equation}")
         return
 
 
 class StateVariable(ss.BaseArr):
     """
-    This class is used to represent internal states of a system.
-    It extends BaseArr to align with the starsim library.
+    This class is for holding an internal state of a system (ie, module)
+    prior to any transformations for output.
     """
 
     def __init__(self, module=None, name=None, shape=None, dtype=None, scale=None):
-        values = np.zeros(shape=shape, dtype=dtype)
-        super().__init__(values)
+        super().__init__(values=np.zeros(shape=shape, dtype=dtype))
         self.name = name
         self.module = module
         self.scale = scale
@@ -219,9 +206,7 @@ class StateVariable(ss.BaseArr):
 
 
 class StateVariables(ss.ndict):
-    """
-    A container for storing state variables, similar to Results in starsim.
-    """
+    """Container for storing state variables"""
 
     def __init__(self, module, strict=True, *args, **kwargs):
         super().__init__(type=StateVariable, strict=strict)
@@ -231,10 +216,11 @@ class StateVariables(ss.ndict):
         return
 
     def append(self, arg, key=None):
+        """Append a state variable"""
         if isinstance(arg, (list, tuple)):
-            state_variable = StateVariable(self._module, *arg)
+            state_variable = StateVariable(module=self._module, *arg)
         elif isinstance(arg, dict):
-            state_variable = StateVariable(self._module, **arg)
+            state_variable = StateVariable(module=self._module, **arg)
         else:
             state_variable = arg
         if state_variable.module != self._module:
@@ -244,10 +230,16 @@ class StateVariables(ss.ndict):
         return
 
     def to_df(self):
-        pass
+        """Convert state variables to a dataframe"""
+        return sc.dataframe({sv.name: sv.values for sv in self.values()})
 
     def __repr__(self, *args, **kwargs):
         return super().__repr__(*args, **kwargs)
 
     def plot(self):
-        pass
+        """Plot state variables"""
+        fig, ax = plt.subplots()
+        for sv in self.values():
+            ax.plot(sv.values, label=sv.name)
+        ax.legend()
+        plt.show()

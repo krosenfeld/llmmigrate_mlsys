@@ -14,7 +14,7 @@ if [ ! -d "$TEMPLATE_DIR" ]; then
 fi
 
 # Number of trials we need to assess (minus-1)
-num_trials=2
+num_trials=9
 
 # List of methods
 methods=('aim-lc' 'aim-rc' 'aim-nc' 'aim-lcp')
@@ -26,10 +26,9 @@ for file in "${files[@]}"
 do
   echo "Running analysis for $file"
 done
-files=('typhoidsim/typhoid.py')
 
 # List of models
-models=('gpt-4o' 'llama3-70b' 'o1-mini' 'gemini-2.0-flash-exp' 'gpt-4o-mini')
+models=('gpt-4o' 'o1-mini' 'gemini-2.0-flash-exp' 'gpt-4o-mini')
 
 # Make sandbox
 rm -rf sandbox
@@ -39,7 +38,7 @@ cp -r "$TEMPLATE_DIR"/* sandbox
 # Change to sandbox directory
 cd sandbox/tests || exit 1
 
-for i in $(seq 0 $num_trials)
+for i in $(seq 3 $num_trials)
 do
   echo "Trial $i"
   for method in "${methods[@]}"

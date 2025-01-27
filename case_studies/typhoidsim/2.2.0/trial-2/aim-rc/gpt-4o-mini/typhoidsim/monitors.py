@@ -3,7 +3,7 @@
 Define "passive" observation methods that do not interfere with the course
 of a disease or with a simulation.
 
-These classes are derived from starsim's Analyzers because they need
+These classes are derived from starsim's Analyzers since they need
 to be executed in a specific part of the simulation workflow.
 
 This module exists to emphasize a functional distinction between classes
@@ -15,6 +15,7 @@ an optimization process.
 
 import numpy as np
 import pandas as pd
+
 import sciris as sc
 import starsim as ss
 
@@ -24,6 +25,9 @@ __all__ = ["StatesConsistencyMonitor", "HistogramsByAgeSexMonitor"]
 class Monitor(ss.Analyzer):
     """
     Base class for passive measurements / observation processes.
+
+    Args:
+        period (int): The period at which to perform observations.
     """
 
     def __init__(self, period=None, **kwargs):
@@ -36,10 +40,10 @@ class Monitor(ss.Analyzer):
         return
 
     def plot(self):
-        raise NotImplementedError("Plotting not implemented.")
+        raise NotImplementedError("Plotting method not implemented.")
 
     def to_df(self):
-        raise NotImplementedError("Dataframe conversion not implemented.")
+        raise NotImplementedError("Dataframe conversion method not implemented.")
 
 
 class HistogramsByAgeSexMonitor(Monitor):
@@ -50,10 +54,23 @@ class HistogramsByAgeSexMonitor(Monitor):
     in the real world.
 
     For instance, in the Pakistan simulations with EMOD, a value of 0.6 * 0.75 *
-    reporting_rate (EMOD parameter) is used for 60% blood culture sensitivity
-    and 75% health care seeking. By default, scaling=1.0, as if we had
+    reporting_rate (emod parameter) is used for 60% blood culture sensitivity
+    and 75% health care seeking. By default scaling=1.0, as if we had
     perfect sampling of the whole population.
+    
+    Args:
+        age_bins (array): Age bin edges.
+        age_bin_labels (list): Labels for age bins.
+        to_record (dict): States to record.
+        record_from (int): The starting time to record from.
+        record_until (int): The ending time to record until.
+        aggregate_sex (bool): Whether to aggregate by sex.
+        aggregate_time (str): Time aggregation method.
+        scaling (float): Scaling factor for counts.
+        resampling_period (int): Time period for resampling.
+        name (str): Name of the monitor.
     """
+
     def __init__(self, age_bins=None, age_bin_labels=None, to_record=None, record_from=None,
                  record_until=None, aggregate_sex=False, aggregate_time=None, scaling=1.0,
                  resampling_period=None, name=None):
@@ -71,8 +88,7 @@ class HistogramsByAgeSexMonitor(Monitor):
         self.aggregate_time = aggregate_time
         self.resampling_period = resampling_period
         self.ti = 0
-        # Attributes that will be set later
-        self.monitor_step = None  # Number of "dt" that fit in one resampling period
+        self.monitor_step = None  # number of "dt" that fit in one resampling period
         self.monitor_period = None
         self.ntpts = None  # Number of timepoints to record
         self.nags = None  # Number of age groups to record
@@ -104,7 +120,6 @@ class HistogramsByAgeSexMonitor(Monitor):
             self.monitor_step = 1.0
             self.monitor_period = sim.dt
 
-        # Output year vector
         self.yearvec = sc.inclusiverange(self.record_from, self.record_until, self.monitor_period)
 
         if self.aggregate_time is None or self.aggregate_time == "subsample":
@@ -113,15 +128,14 @@ class HistogramsByAgeSexMonitor(Monitor):
             self.stock_ntpts = len(self.yearvec)
         else:
             self.sample = self._aggregate_sampling
-            self.ntpts = len(self.yearvec)  # Number of time points in the final result arrays
-            self.stock_ntpts = len(sc.inclusiverange(self.record_from, self.record_until, sim.dt))  # Number of time points for the internal stock arrays
+            self.ntpts = len(self.yearvec)  # number of time points in the final result arrays
+            self.stock_ntpts = len(sc.inclusiverange(self.record_from, self.record_until, sim.dt))  # number of time points for the internal stock arrays
 
         self.nags = len(self.age_bins) - 1  # Number of age groups
 
         if self.age_bin_labels is None:
             self.age_bin_labels = self.generate_age_bin_labels(self.age_bins)
 
-        # Save a mapping between human-readable age bin label and column index in the results array
         self.age_bin_lbl_to_idx = {lbl: idx for idx, lbl in enumerate(self.age_bin_labels)}
         self.age_bin_centers = (self.age_bins[0:-1] + self.age_bins[1:]) / 2.0
 
@@ -139,7 +153,7 @@ class HistogramsByAgeSexMonitor(Monitor):
         for attrname, specs in self.to_record.items():
             if "path" not in specs:
                 raise ValueError(f"Will not be able to record {attrname} because 'path' is "
-                                 f"missing the `to_record` configuration dictionary.")
+                                 f"missing from the `to_record` configuration dictionary.")
 
             else:
                 res_dtype = specs["path"] if "dtype" in specs else float
@@ -152,7 +166,7 @@ class HistogramsByAgeSexMonitor(Monitor):
                 self.attrname_to_stockname[attrname] = attrlbl
 
                 if self.aggregate_sex:
-                    sexes = ["b"]  # Aggregate both sexes
+                    sexes = ["b"]   # aggregate both sexes
                 else:
                     sexes = ["f", "m"]
                 for sex in sexes:
@@ -167,12 +181,11 @@ class HistogramsByAgeSexMonitor(Monitor):
 
         self.results += [ss.Result(self.name, f"yearvec", (self.ntpts,),
                                    dtype=float, scale=False, label=f"Calendar years (float representation)"), ]
-        # Configure the monitor
+
         self.configure_recording_functions()
         return
 
     def configure_recording_functions(self):
-        # Select which function should be used
         if self.aggregate_sex:
             self.record = self._record_b
             self._apply = self._apply_aggregated_sexes
@@ -182,20 +195,19 @@ class HistogramsByAgeSexMonitor(Monitor):
         return
 
     def set_observation_interval(self, sim):
-        """ Set the correction endpoints of the observation period recorded by this monitor"""
         if self.record_from is None and self.record_until is None:
             start_year = sim.pars.start
-            stop_year = sim.pars.end
+            stop_year = sim.pars.stop
         elif self.record_from is not None and self.record_until is None:
             start_year = self.record_from if not self.record_from < sim.pars.start else sim.pars.start
-            stop_year = sim.pars.end
+            stop_year = sim.pars.stop
         elif self.record_from is None and self.record_until is not None:
             start_year = sim.pars.start
-            stop_year = self.record_until if not self.record_until > sim.pars.end else sim.pars.end
+            stop_year = self.record_until if not self.record_until > sim.pars.stop else sim.pars.stop
         else:
             start_year = self.record_from
             stop_year = self.record_until
-        # Update
+
         self.record_from = start_year
         self.record_until = stop_year
         return
@@ -257,7 +269,6 @@ class HistogramsByAgeSexMonitor(Monitor):
         return
 
     def _aggregate_sampling(self, sim):
-        # Stores everything, then aggregates at the end
         self._apply(sim)
         self.ti += 1
         return
@@ -277,7 +288,7 @@ class HistogramsByAgeSexMonitor(Monitor):
             return self.agg_func(reshaped_data, axis=1)
 
     def apply(self, sim):
-        if sim.year >= self.record_from and (sim.year <= self.record_until):
+        if sim.t.year >= self.record_from and (sim.t.year <= self.record_until):
             self.sample(sim)
         return
 
@@ -290,7 +301,6 @@ class HistogramsByAgeSexMonitor(Monitor):
 
     def to_df(self):
         """ Transform results to a pandas dataframe """
-        # TODO: export year bin information too; will be useful for calibration
         dfs = []
         for res_name, res_value in self.results.items():
             if res_name == "yearvec":
@@ -334,6 +344,7 @@ class HistogramsByAgeSexMonitor(Monitor):
 
         if t_index is None:
             t_index = np.random.choice(len(yearvec) - 2, 5, replace=False)  # Pick five time points to plot
+
         # Do the plotting
         with sc.options.with_style(style):
             if key is not None:
@@ -351,20 +362,36 @@ class HistogramsByAgeSexMonitor(Monitor):
 
             # Do the plotting
             for ax, (key, res) in zip(axs, flat.items()):
-                for tidx in sorted(t_index):
-                    ax.bar(np.arange(0, len(self.age_bin_centers)), res[tidx, :], **plot_kw, label=f"t={yearvec[tidx]:.4f}", alpha=0.2)
-                    ax.set_xticks(np.arange(0, len(self.age_bin_centers)), self.age_bin_labels)
+                # Loop through the selected time points and create kernel density estimates
+                for idx in sorted(t_index):
+                    data_ti = res[idx, :]
+                    try:
+                        resamples = np.random.choice(self.age_bin_centers, size=self.nags * 100,
+                                                     p=data_ti / data_ti.sum())
+                        kde = gaussian_kde(resamples)
+                        kde_data = kde(self.age_bin_centers)
+                        kde_data = kde_data / kde_data.max() + 0.1 * idx
+                        data_ti = data_ti / data_ti.max()
+                        ax.fill_between(self.age_bin_centers, 0.1 * idx, kde_data, color='#2f72de', alpha=0.3)
+                        ax.bar(self.age_bin_centers, data_ti, bottom=0.1 * idx, color='#2f72de', alpha=0.3, edgecolor="white")
+                        ax.plot(self.age_bin_centers, kde_data, color='black', alpha=0.7)
+                    except:
+                        pass
 
-                title = getattr(res, 'label', key)
-                ax.set_title(title)
+                # Labels and annotations
+                ax.set_xlim([self.age_bins[0], self.age_bins[-1]])
                 ax.set_xlabel('Age (years)')
-                ax.legend()
+                ax.set_yticks(0.1 * np.arange(len(t_index)))
+                ax.set_yticklabels(yearvec[t_index])
+                ax.set_ylabel('Year')
+                ax.set_title(getattr(res, 'label', key))
 
         sc.figlayout(fig=fig)
         return fig
 
+
 class StatesConsistencyMonitor(Monitor):
-    """ Analyzer to track everything -- use for debug purposes """
+    """ Analyzer to track consistency of states across the simulation """
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -383,39 +410,31 @@ class StatesConsistencyMonitor(Monitor):
 
         # Mutually exclusive states
         mut_exc_1 = ~(typ.unexposed & typ.susceptible & typ.prepatent & typ.acute &
-                      typ.subclinical & typ.chronic & typ.recovered
-                      ).any()
+                      typ.subclinical & typ.chronic & typ.recovered).any()
         mut_exc_2 = ~(typ.asymptomatic & typ.symptomatic).any()
         mut_exc_3 = ~(typ.susceptible & typ.infected).any()
         mut_exc_4 = ~(typ.unexposed & typ.infected).any()
 
         if not mut_exc_1:
-            raise ValueError(
-                'Individual Boolean States should be mutually exclusive but are not.')
+            raise ValueError('Individual Boolean States should be mutually exclusive but are not.')
 
         if not mut_exc_2:
-            raise ValueError(
-                'States Symptomatic and Asymptomatic should be mutually exclusive but are not.')
+            raise ValueError('States Symptomatic and Asymptomatic should be mutually exclusive but are not.')
 
         if not mut_exc_3:
-            raise ValueError(
-                'States Susceptible and Infected should be mutually exclusive but are not.')
+            raise ValueError('States Susceptible and Infected should be mutually exclusive but are not.')
 
         if not mut_exc_4:
-            raise ValueError(
-                'States Immune and Infected should be mutually exclusive but are not.')
+            raise ValueError('States Immune and Infected should be mutually exclusive but are not.')
 
         # Collectively exhaustive
         coll_exh = (typ.unexposed | typ.susceptible | typ.prepatent | typ.acute |
-                    typ.subclinical | typ.chronic | typ.recovered | sim.people.dead
-                    ).all()
+                    typ.subclinical | typ.chronic | typ.recovered | sim.people.dead).all()
 
         if not coll_exh:
-            raise ValueError(
-                'Individual Boolean States should be collectively exhaustive but are not.')
+            raise ValueError('Individual Boolean States should be collectively exhaustive but are not.')
 
-        checkall = np.array(
-            [mut_exc_1, mut_exc_2, mut_exc_3, mut_exc_4, coll_exh])
+        checkall = np.array([mut_exc_1, mut_exc_2, mut_exc_3, mut_exc_4, coll_exh])
         if not checkall.all():
             self.success = False
         return

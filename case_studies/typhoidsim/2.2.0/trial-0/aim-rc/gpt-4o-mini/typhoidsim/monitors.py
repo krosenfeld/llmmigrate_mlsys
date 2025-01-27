@@ -3,13 +3,13 @@
 Define "passive" observation methods that do not interfere with the course
 of a disease or with a simulation.
 
-These classes are derived from starsim's Analyzers anyway because they need
+These classes are derived from starsim's Analyzers because they need
 to be executed in a specific part of the simulation workflow.
 
 This module exists to emphasize a functional distinction between classes
 that only subsample and/or aggregate simulated data (monitors), and
-classes that can optionally take as input empirical data and
-perform additional calculations and be used as "components" or "steps" in
+classes that can optionally take empirical data as input and
+perform additional calculations to be used as "components" or "steps" in
 an optimization process.
 """
 
@@ -20,6 +20,7 @@ import sciris as sc
 import starsim as ss
 
 __all__ = ["StatesConsistencyMonitor", "HistogramsByAgeSexMonitor"]
+
 
 class Monitor(ss.Analyzer):
     """
@@ -38,10 +39,10 @@ class Monitor(ss.Analyzer):
         return
 
     def plot(self):
-        raise NotImplementedError("Plotting not implemented for Monitor.")
+        raise NotImplementedError("Plotting functionality is not implemented.")
 
     def to_df(self):
-        raise NotImplementedError("DataFrame conversion not implemented for Monitor.")
+        raise NotImplementedError("DataFrame conversion is not implemented.")
 
 
 class HistogramsByAgeSexMonitor(Monitor):
@@ -51,8 +52,8 @@ class HistogramsByAgeSexMonitor(Monitor):
     Scaling is a number to adjust the number of cases for imperfect sampling/testing
     in the real-world.
 
-    For instance in the Pakistan simulations with EMOD a value of 0.6 * 0.75 *
-    reporting_rate (emod parameter) is used 60% blood culture sensitivity
+    For instance, in the Pakistan simulations with EMOD a value of 0.6 * 0.75 *
+    reporting_rate (EMOD parameter) is used for 60% blood culture sensitivity
     and 75% health care seeking. By default scaling=1.0, as if we had
     perfect sampling of the whole population.
     """
@@ -77,12 +78,11 @@ class HistogramsByAgeSexMonitor(Monitor):
         self.monitor_step = None  # number of "dt" that fit in one resampling period
         self.monitor_period = None
         self.ntpts = None  # Number of timepoints to record
-        self.nags  = None  # Number of age groups to record
+        self.nags = None  # Number of age groups to record
         self.yearvec = None  # This monitor yearvec
         self.record = None
         self.agg_func = None
         self.sample = None
-        self._apply = None
         self.stock_ntpts = None
         self.stocks = ss.Results(self.name)
         return
@@ -121,7 +121,7 @@ class HistogramsByAgeSexMonitor(Monitor):
         self.nags = len(self.age_bins) - 1  # Number of age groups
 
         if self.age_bin_labels is None:
-            self.age_bin_labels = self._generate_age_bin_labels(self.age_bins)
+            self.age_bin_labels = self.generate_age_bin_labels(self.age_bins)
 
         # Save a mapping between human readable age bin label and column index in the results array
         self.age_bin_lbl_to_idx = {lbl: idx for idx, lbl in enumerate(self.age_bin_labels)}
@@ -141,7 +141,7 @@ class HistogramsByAgeSexMonitor(Monitor):
         for attrname, specs in self.to_record.items():
             if "path" not in specs:
                 raise ValueError(f"Will not be able to record {attrname} because 'path' is "
-                                 f"missing the `to_record` configuration dictionary.")
+                                 f"missing from the `to_record` configuration dictionary.")
 
             else:
                 res_dtype = specs["path"] if "dtype" in specs else float
@@ -219,7 +219,7 @@ class HistogramsByAgeSexMonitor(Monitor):
 
         for attrname, specs in sorted(self.to_record.items()):
             attrpath = specs["path"]
-            vals = self._get_attr_vals(sim, attrpath, attrname)
+            vals = self.get_attr_vals(sim, attrpath, attrname)
             if attrname.startswith("ti_"):
                 f_uids = ((vals == ti) & living_females).uids
                 m_uids = ((vals == ti) & living_males).uids
@@ -241,7 +241,7 @@ class HistogramsByAgeSexMonitor(Monitor):
 
         for attrname, specs in sorted(self.to_record.items()):
             attrpath = specs["path"]
-            vals = self._get_attr_vals(sim, attrpath, attrname)
+            vals = self.get_attr_vals(sim, attrpath, attrname)
             if attrname.startswith("ti_"):
                 b_uids = ((vals == ti) & living_folks).uids
             else:
@@ -368,7 +368,7 @@ class HistogramsByAgeSexMonitor(Monitor):
     def plot_waterfall(self, key=None, max_timepoints=16, fig=None, style='fancy', fig_kw=None, plot_kw=None):
         """
         Plot a waterfall plot showing the evolution of the distribution of
-        a given metric (ie, number of new acute cases) with respect to age.
+        a given metric (i.e., number of new acute cases) with respect to age.
 
         Args:
             key (str): the results key to plot (by default, all)
@@ -382,7 +382,7 @@ class HistogramsByAgeSexMonitor(Monitor):
             figure handle
 
         The function generates uses kernel density estimation to visualize the data. If there's not data for the
-        min max age specified, for a specific time step (ie, there are no agents in that age group), it adds a
+        min max age specified, for a specific time step (i.e., there are no agents in that age group), it adds a
         textbox. This is an edge case that can happen for a simulation with very few agents, and a very narrow
         age group.
         """
@@ -398,7 +398,7 @@ class HistogramsByAgeSexMonitor(Monitor):
                                  1.5)  # Scale the default figure size based on the number of rows and columns
         figsize = default_figsize * figsize_factor
         fig_kw = sc.mergedicts({'figsize': figsize}, fig_kw)
-        plot_kw = sc.mergedicts({'lw': 2, 'y_scaling': 0.9}, plot_kw)
+        plot_kw = sc.mergedicts({'lw': 2}, plot_kw)
 
         if self.ntpts < max_timepoints:
             ntpts = self.ntpts
@@ -441,8 +441,7 @@ class HistogramsByAgeSexMonitor(Monitor):
                         ax.fill_between(self.age_bin_centers, y_scaling * idx, kde_data, color='#2f72de', alpha=0.3)
                         ax.bar(self.age_bin_centers, data_ti, bottom=y_scaling * idx, color='#2f72de', alpha=0.3, edgecolor="white")
                         ax.plot(self.age_bin_centers, kde_data, color='black', alpha=0.7)
-                    except Exception as e:
-                        print(f"Error in estimating KDE: {e}")
+                    except:
                         pass
 
                 # Labels and annotations
@@ -458,27 +457,27 @@ class HistogramsByAgeSexMonitor(Monitor):
         sc.figlayout(fig=fig)
         return fig
 
-class StatesConsistencyMonitor(Monitor):
-    """ Analyzer to track everything -- use for debug purposes """
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.name = 'states_consistency'
-        self.success = True
+    def apply(self, sim):
+        if sim.year >= self.record_from and (sim.year <= self.record_until):
+            self.sample(sim)
         return
 
-    def update_results(self, sim):
-        return self.apply(sim)
+    def finalize_results(self):
+        for stock_name in self.stocks:
+            self.results[stock_name][:] = self.aggregate(self.stocks[stock_name][:]) if self.agg_func is not None else self.stocks[stock_name][:]
+        self.results["yearvec"][:] = self.yearvec
+        super().finalize_results()
+        return
 
-    def apply(self, sim):
-        """
-        Checks states that should be mutually exclusive and collectively exhaustive
-        """
+    def check_states(self, sim):
+        """ Check states for consistency """
+
         typ = sim.diseases.typhoid
 
         # Mutually exclusive states
         mut_exc_1 = ~(typ.unexposed & typ.susceptible & typ.prepatent & typ.acute &
-                      typ.subclinical & typ.chronic & typ.recovered).any()
+                      typ.subclinical & typ.chronic & typ.recovered
+                      ).any()
         mut_exc_2 = ~(typ.asymptomatic & typ.symptomatic).any()
         mut_exc_3 = ~(typ.susceptible & typ.infected).any()
         mut_exc_4 = ~(typ.unexposed & typ.infected).any()
@@ -493,16 +492,14 @@ class StatesConsistencyMonitor(Monitor):
             raise ValueError('States Susceptible and Infected should be mutually exclusive but are not.')
 
         if not mut_exc_4:
-            raise ValueError('States Unexposed and Infected should be mutually exclusive but are not.')
+            raise ValueError('States Immune and Infected should be mutually exclusive but are not.')
 
         # Collectively exhaustive
         coll_exh = (typ.unexposed | typ.susceptible | typ.prepatent | typ.acute |
-                    typ.subclinical | typ.chronic | typ.recovered | sim.people.dead).all()
+                    typ.subclinical | typ.chronic | typ.recovered | sim.people.dead
+                    ).all()
 
         if not coll_exh:
             raise ValueError('Individual Boolean States should be collectively exhaustive but are not.')
 
-        checkall = np.array([mut_exc_1, mut_exc_2, mut_exc_3, mut_exc_4, coll_exh])
-        if not checkall.all():
-            self.success = False
         return

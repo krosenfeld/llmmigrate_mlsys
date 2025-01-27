@@ -3,14 +3,14 @@
 Define "passive" observation methods that do not interfere with the course
 of a disease or with a simulation.
 
-These classes are derived from starsim's Analyzers anyway because they need
+These classes are derived from starsim's Analyzers because they need
 to be executed in a specific part of the simulation workflow.
 
-This module exists to emphasise a functional distinction between classes
+This module exists to emphasize a functional distinction between classes
 that only subsample and/or aggregate simulated data (monitors), and
 classes that can optionally take as input empirical data and
 perform additional calculations and be used as "components" or "steps" in
-an optimisation process.
+an optimization process.
 """
 
 import numpy as np
@@ -83,7 +83,7 @@ class histograms_by_age_sex_monitor(Monitor):
         self.monitor_step = None  # number of "dt" that fit in one resampling period
         self.monitor_period = None
         self.ntpts = None  # Number of timepoints to record
-        self.nags  = None  # Number of age groups to record
+        self.nags = None  # Number of age groups to record
         self.yearvec = None  # This monitor yearvec
         self.record = None
         self.agg_func = None
@@ -104,8 +104,8 @@ class histograms_by_age_sex_monitor(Monitor):
             "sum": np.sum,
             "subsample": None
         }
-        if self.aggregate_time in set(aggregation_functions):
-            self.monitor_step = round(self.resampling_period/sim.dt)
+        if self.aggregate_time in aggregation_functions:
+            self.monitor_step = round(self.resampling_period / sim.dt)
             self.monitor_period = self.resampling_period
             self.agg_func = aggregation_functions.get(self.aggregate_time)
         else:
@@ -121,7 +121,7 @@ class histograms_by_age_sex_monitor(Monitor):
             self.stock_ntpts = len(self.yearvec)
         else:
             self.sample = self._aggregate_sampling
-            self.ntpts = len(self.yearvec) # number of time points in the final result arrays
+            self.ntpts = len(self.yearvec)  # number of time points in the final result arrays
             self.stock_ntpts = len(sc.inclusiverange(self.record_from, self.record_until, sim.dt))  # number of time points for the internal stock arrays
 
         self.nags = len(self.age_bins) - 1  # Number of age groups
@@ -129,9 +129,9 @@ class histograms_by_age_sex_monitor(Monitor):
         if self.age_bin_labels is None:
             self.age_bin_labels = tyu.generate_age_bin_labels(self.age_bins)
 
-        # Save a mapping between human readable age bin label and column index in the results array
+        # Save a mapping between human-readable age bin label and column index in the results array
         self.age_bin_lbl_to_idx = {lbl: idx for idx, lbl in enumerate(self.age_bin_labels)}
-        self.age_bin_centers = (self.age_bins[0:-1] + self.age_bins[1:])/2.0
+        self.age_bin_centers = (self.age_bins[0:-1] + self.age_bins[1:]) / 2.0
 
         if self.to_record is None:
             states_of_interest = ["ti_infected", "infected",
@@ -147,7 +147,7 @@ class histograms_by_age_sex_monitor(Monitor):
         for attrname, specs in self.to_record.items():
             if "path" not in specs:
                 raise ValueError(f"Will not be able to record {attrname} because 'path' is "
-                                 f"missing the `to_record` configuration dictionary.")
+                                 f"missing in the `to_record` configuration dictionary.")
 
             else:
                 res_dtype = specs["path"] if "dtype" in specs else float
@@ -156,25 +156,21 @@ class histograms_by_age_sex_monitor(Monitor):
                 else:
                     attrlbl = f"n_{attrname}"
 
-                reslbl = specs["label"] if "label" in specs else attrlbl
+                reslbl = specs.get("label", attrlbl)
                 self.attrname_to_stockname[attrname] = attrlbl
 
-                if self.aggregate_sex:
-                    sexes = ["b"]   # aggregate both sexes
-                else:
-                    sexes = ["f", "m"]
+                sexes = ["b"] if self.aggregate_sex else ["f", "m"]
                 for sex in sexes:
                     self.stocks += [ss.Result(self.name, f"{sex}_{attrlbl}",
                                                (self.stock_ntpts, self.nags), dtype=res_dtype,
-                                               scale=False, label=f"{sex}_{reslbl}"),]
-
+                                               scale=False, label=f"{sex}_{reslbl}")]
                     self.results += [
                         ss.Result(self.name, f"{sex}_{attrlbl}",
                                   (self.ntpts, self.nags), dtype=res_dtype,
-                                  scale=True, label=f"{sex}_{reslbl}"), ]
+                                  scale=True, label=f"{sex}_{reslbl}")]
 
-        self.results += [ss.Result(self.name, f"yearvec", (self.ntpts, ),
-                                   dtype=float, scale=False, label=f"Calendar years (float representation)"), ]
+        self.results += [ss.Result(self.name, "yearvec", (self.ntpts,),
+                                   dtype=float, scale=False, label="Calendar years (float representation)")]
         # Configure the monitor
         self.configure_recording_functions()
         return
@@ -195,11 +191,11 @@ class histograms_by_age_sex_monitor(Monitor):
             start_year = sim.pars.start
             stop_year = sim.pars.end
         elif self.record_from is not None and self.record_until is None:
-            start_year = self.record_from if not self.record_from < sim.pars.start else sim.pars.start
+            start_year = max(self.record_from, sim.pars.start)
             stop_year = sim.pars.end
         elif self.record_from is None and self.record_until is not None:
             start_year = sim.pars.start
-            stop_year = self.record_until if not self.record_until > sim.pars.end else sim.pars.end
+            stop_year = min(self.record_until, sim.pars.end)
         else:
             start_year = self.record_from
             stop_year = self.record_until
@@ -232,10 +228,8 @@ class histograms_by_age_sex_monitor(Monitor):
             else:
                 f_uids = (vals & living_females).uids
                 m_uids = (vals & living_males).uids
-            f_vals = self.scaling * \
-                     np.histogram(sim.people.age[f_uids], bins=self.age_bins)[0]
-            m_vals = self.scaling * \
-                     np.histogram(sim.people.age[m_uids], bins=self.age_bins)[0]
+            f_vals = self.scaling * np.histogram(sim.people.age[f_uids], bins=self.age_bins)[0]
+            m_vals = self.scaling * np.histogram(sim.people.age[m_uids], bins=self.age_bins)[0]
 
             stockname = self.attrname_to_stockname[attrname]
             self.record(f_vals, m_vals, stockname)
@@ -252,8 +246,7 @@ class histograms_by_age_sex_monitor(Monitor):
                 b_uids = ((vals == ti) & living_folks).uids
             else:
                 b_uids = (vals & living_folks).uids
-            b_vals = self.scaling * \
-                     np.histogram(sim.people.age[b_uids], bins=self.age_bins)[0]
+            b_vals = self.scaling * np.histogram(sim.people.age[b_uids], bins=self.age_bins)[0]
             stockname = self.attrname_to_stockname[attrname]
             self.record(b_vals, stockname)
         return
@@ -285,7 +278,7 @@ class histograms_by_age_sex_monitor(Monitor):
             return self.agg_func(reshaped_data, axis=1)
 
     def apply(self, sim):
-        if sim.year >= self.record_from and (sim.year <= self.record_until):
+        if self.record_from <= sim.year <= self.record_until:
             self.sample(sim)
         return
 
@@ -298,7 +291,7 @@ class histograms_by_age_sex_monitor(Monitor):
 
     def to_df(self):
         """ Transform results to a pandas dataframe """
-        # TODO: export year bin information too, will be useful for calibration
+        #TODO: export year bin information too, will be useful for calibration
         dfs = []
         for res_name, res_value in self.results.items():
             if res_name == "yearvec":
@@ -307,7 +300,7 @@ class histograms_by_age_sex_monitor(Monitor):
                 data = {"label": res_name,
                         "x": res_value[:, ab_idx],
                         "age_bin_lb": self.age_bins[ab_idx],    # Lower bound
-                        "age_bin_ub": self.age_bins[ab_idx + 1],  # Upper bound
+                        "age_bin_ub": self.age_bins[ab_idx+1],  # Upper bound
                         "age_bin_label": self.age_bin_labels[ab_idx],
                         "year": self.yearvec}
                 dfs.append(pd.DataFrame(data))
@@ -331,8 +324,7 @@ class histograms_by_age_sex_monitor(Monitor):
         flat.pop('yearvec')
         n_cols = np.ceil(np.sqrt(len(flat)))  # Number of columns of axes
         default_figsize = np.array([8, 6])
-        figsize_factor = np.clip((n_cols - 3) / 6 + 1, 1,
-                                 1.5)  # Scale the default figure size based on the number of rows and columns
+        figsize_factor = np.clip((n_cols - 3) / 6 + 1, 1, 1.5)  # Scale the default figure size based on the number of rows and columns
         figsize = default_figsize * figsize_factor
         fig_kw = sc.mergedicts({'figsize': figsize}, fig_kw)
         plot_kw = sc.mergedicts({'lw': 2}, plot_kw)
@@ -374,7 +366,7 @@ class histograms_by_age_sex_monitor(Monitor):
     def plot_waterfall(self, key=None, max_timepoints=16, fig=None, style='fancy', fig_kw=None, plot_kw=None):
         """
         Plot a waterfall plot showing the evolution of the distribution of
-        a given metric (ie, number of new acute cases) with respect to age.
+        a given metric (i.e., number of new acute cases) with respect to age.
 
         Args:
             key (str): the results key to plot (by default, all)
@@ -387,8 +379,8 @@ class histograms_by_age_sex_monitor(Monitor):
         Returns:
             figure handle
 
-        The function generates uses kernel density estimation to visualize the data. If there's not data for the
-        min max age specified, for a specific time step (ie, there are no agents in that age group), it adds a
+        The function generates uses kernel density estimation to visualize the data. If there's no data for the
+        min max age specified, for a specific time step (i.e., there are no agents in that age group), it adds a
         textbox. This is an edge case that can happen for a simulation with very few agents, and a very narrow
         age group.
         """
@@ -400,16 +392,12 @@ class histograms_by_age_sex_monitor(Monitor):
 
         n_cols = np.ceil(np.sqrt(len(flat)))  # Number of columns of axes
         default_figsize = np.array([8, 6])
-        figsize_factor = np.clip((n_cols - 3) / 6 + 1, 1,
-                                 1.5)  # Scale the default figure size based on the number of rows and columns
+        figsize_factor = np.clip((n_cols - 3) / 6 + 1, 1, 1.5)  # Scale the default figure size based on the number of rows and columns
         figsize = default_figsize * figsize_factor
         fig_kw = sc.mergedicts({'figsize': figsize}, fig_kw)
         plot_kw = sc.mergedicts({'lw': 2, 'y_scaling': 0.9}, plot_kw)
 
-        if self.ntpts < max_timepoints:
-            ntpts = self.ntpts
-        else:
-            ntpts = max_timepoints
+        ntpts = min(self.ntpts, max_timepoints)
         t_indices = np.linspace(0, ntpts - 1, ntpts, dtype=int)
 
         # Time vector
@@ -419,8 +407,7 @@ class histograms_by_age_sex_monitor(Monitor):
         # Do the plotting
         with sc.options.with_style(style):
             if key is not None:
-                flat = {k: v for k, v in flat.items() if
-                        k.startswith(key) and k.name != "yearvec"}
+                flat = {k: v for k, v in flat.items() if k.startswith(key) and k.name != "yearvec"}
 
             # Get the figure
             if fig is None:
@@ -439,7 +426,7 @@ class histograms_by_age_sex_monitor(Monitor):
                     data_ti = res[ti, :]
                     try:
                         resamples = np.random.choice(self.age_bin_centers, size=self.nags * 100,
-                                                     p=data_ti/data_ti.sum())
+                                                     p=data_ti / data_ti.sum())
                         kde = gaussian_kde(resamples)
                         kde_data = kde(self.age_bin_centers)
                         kde_data = kde_data / kde_data.max() + y_scaling * idx
@@ -453,7 +440,6 @@ class histograms_by_age_sex_monitor(Monitor):
                 # Labels and annotations
                 ax.set_xlim([self.age_bins[0], self.age_bins[-1]])
                 ax.set_xlabel('Age (years)')
-                # Set the y-axis (time) labels
                 ax.set_yticks(y_scaling * np.arange(len(t_indices)))
                 ax.set_yticklabels(yearvec[t_indices])
                 ax.set_ylabel('Year')
@@ -484,39 +470,31 @@ class states_consistency_monitor(Monitor):
 
         # Mutually exclusive states
         mut_exc_1 = ~(typ.unexposed & typ.susceptible & typ.prepatent & typ.acute &
-                      typ.subclinical & typ.chronic & typ.recovered
-                      ).any()
+                      typ.subclinical & typ.chronic & typ.recovered).any()
         mut_exc_2 = ~(typ.asymptomatic & typ.symptomatic).any()
         mut_exc_3 = ~(typ.susceptible & typ.infected).any()
         mut_exc_4 = ~(typ.unexposed & typ.infected).any()
 
         if not mut_exc_1:
-            raise ValueError(
-                'Individual Boolean States should be mutually exclusive but are not.')
+            raise ValueError('Individual Boolean States should be mutually exclusive but are not.')
 
         if not mut_exc_2:
-            raise ValueError(
-                'States Symptomatic and Asymptomatic should be mutually exclusive but are not.')
+            raise ValueError('States Symptomatic and Asymptomatic should be mutually exclusive but are not.')
 
         if not mut_exc_3:
-            raise ValueError(
-                'States Susceptible and Infected should be mutually exclusive but are not.')
+            raise ValueError('States Susceptible and Infected should be mutually exclusive but are not.')
 
         if not mut_exc_4:
-            raise ValueError(
-                'States Immune and Infected should be mutually exclusive but are not.')
+            raise ValueError('States Immune and Infected should be mutually exclusive but are not.')
 
         # Collectively exhaustive
         coll_exh = (typ.unexposed | typ.susceptible | typ.prepatent | typ.acute |
-                    typ.subclinical | typ.chronic | typ.recovered | sim.people.dead
-                    ).all()
+                    typ.subclinical | typ.chronic | typ.recovered | sim.people.dead).all()
 
         if not coll_exh:
-            raise ValueError(
-                'Individual Boolean States should be collectively exhaustive but are not.')
+            raise ValueError('Individual Boolean States should be collectively exhaustive but are not.')
 
-        checkall = np.array(
-            [mut_exc_1, mut_exc_2, mut_exc_3, mut_exc_4, coll_exh])
+        checkall = np.array([mut_exc_1, mut_exc_2, mut_exc_3, mut_exc_4, coll_exh])
         if not checkall.all():
             self.success = False
         return

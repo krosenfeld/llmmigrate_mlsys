@@ -10,8 +10,8 @@ sns.set_theme(style='ticks')
 
 os.chdir(sc.thisdir())
 
-# files = sc.getfilepaths('coverage', '*.json')
-files = sc.getfilepaths('coverage_choice', '*.json')
+files = sc.getfilepaths('coverage', '*.json')
+# files = sc.getfilepaths('coverage_choice', '*.json')
 
 print(files)
 

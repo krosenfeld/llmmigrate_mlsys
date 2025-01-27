@@ -2,12 +2,13 @@
 import numpy as np
 import numba as nb
 import scipy.stats as spst
+
 import sciris as sc
 import starsim as ss
 
-from . import defaults as tyd # human
-from . import ingest as tyi # human
-from . import utils as tyu # human
+from . import defaults as tyd
+from . import ingest as tyi
+from . import utils as tyu
 
 ss_float_ = ss.dtypes.float
 ss_int_ = ss.dtypes.int
@@ -38,6 +39,7 @@ class CommunityNet(ss.DynamicNetwork):
         )
         # Store the size of each age group
         self.age_group_size = None
+
         return
 
     def get_contact_rates(self):
@@ -55,14 +57,10 @@ class CommunityNet(ss.DynamicNetwork):
         contact_rate_num = sc.randround(contact_rate_matrix.sum(axis=1))
         return contact_rate_num, contact_rate_probs
 
-    def init_pre(self, sim):
-        super().init_pre(sim)
-        return
-
-    def init_post(self, add_pairs=True):
+    def init_post(self):
+        super().init_post()
         self.get_age_groups()
-        if add_pairs:
-            self.add_pairs()
+        self.add_pairs()
         return
 
     def get_age_groups(self):
@@ -114,7 +112,7 @@ class CommunityNet(ss.DynamicNetwork):
         p1, p2 = self.get_contacts(born, n_contacts)
 
         beta = np.ones(len(p1), dtype=ss_float_)
-        dur = np.full(len(p1),  self.pars.dur)
+        dur = np.full(len(p1), self.pars.dur)
         self.append(p1=p1, p2=p2, beta=beta, dur=dur)
         return
 
@@ -207,7 +205,7 @@ class HouseholdNet(ss.DynamicNetwork):
             dur=20, # average duration of a household in years
         )
         self.update_pars(pars, **kwargs)
-        self.dist = ss.Dist(name='HouseholdNet')  # Default RNG
+        self.dist = ss.Dist(distname='HouseholdNet')  # Default RNG
         return
 
     def init_post(self):
@@ -251,7 +249,7 @@ class HouseholdNet(ss.DynamicNetwork):
         """
         source = self.get_source(inds, n_contacts)
         target = self.dist.rng.permutation(source)
-        self.dist.jump()  # Reset the RNG manually # TODO, think if there's a better way
+        self.dist.jump()  # Reset the RNG manually
         return source, target
 
     def step(self):
@@ -285,7 +283,7 @@ class HouseholdNet(ss.DynamicNetwork):
     def make_households(self):
        # we have n_households, n_households by size
        # we know who is a household reference
-       # we need to generate_household_head_by_size_distribution() based on current distribution
+       # we need to generate_household_head_by_size_distribution() based on current distibution
        # Then for every household size:
        # we have to find size-1 contacts for the household heads
        # make adjustments as needed.

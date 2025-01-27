@@ -1,4 +1,3 @@
-```python
 """
 Typhoid model.
 """

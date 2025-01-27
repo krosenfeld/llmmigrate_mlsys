@@ -20,3 +20,5 @@ coverage json
 ```
 
 This is captured in `run.sh`.
+
+NB: Currently running with basic test set (no dev_tests).

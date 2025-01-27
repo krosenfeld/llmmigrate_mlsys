@@ -19,7 +19,6 @@ import pandas as pd
 import sciris as sc
 import starsim as ss
 
-
 __all__ = ["StatesConsistencyMonitor", "HistogramsByAgeSexMonitor"]
 
 
@@ -38,10 +37,10 @@ class Monitor(ss.Analyzer):
         return
 
     def plot(self):
-        raise NotImplementedError("Plotting feature not implemented.")
+        raise NotImplementedError("Plotting functionality is not implemented.")
 
     def to_df(self):
-        raise NotImplementedError("Dataframe conversion not implemented.")
+        raise NotImplementedError("Conversion to DataFrame is not implemented.")
 
 
 class HistogramsByAgeSexMonitor(Monitor):
@@ -51,11 +50,12 @@ class HistogramsByAgeSexMonitor(Monitor):
     Scaling is a number to adjust the number of cases for imperfect sampling/testing
     in the real-world.
 
-    For instance, in the Pakistan simulations with EMOD a value of 0.6 * 0.75 *
-    reporting_rate (emod parameter) is used for 60% blood culture sensitivity
+    For instance, in the Pakistan simulations with EMOD, a value of 0.6 * 0.75 *
+    reporting_rate (EMOD parameter) is used for 60% blood culture sensitivity
     and 75% health care seeking. By default scaling=1.0, as if we had
     perfect sampling of the whole population.
     """
+
     def __init__(self, age_bins=None, age_bin_labels=None, to_record=None, record_from=None,
                  record_until=None, aggregate_sex=False, aggregate_time=None, scaling=1.0,
                  resampling_period=None, name=None):
@@ -77,7 +77,7 @@ class HistogramsByAgeSexMonitor(Monitor):
         self.monitor_step = None  # Number of "dt" that fit in one resampling period
         self.monitor_period = None
         self.ntpts = None  # Number of timepoints to record
-        self.nags = None  # Number of age groups to record
+        self.nags  = None  # Number of age groups to record
         self.yearvec = None  # This monitor yearvec
         self.record = None
         self.agg_func = None
@@ -90,6 +90,7 @@ class HistogramsByAgeSexMonitor(Monitor):
     def init_pre(self, sim):
         super().init_pre(sim)
         self.set_observation_interval(sim)
+
         aggregation_functions = {
             "mean": np.mean,
             "min": np.min,
@@ -98,6 +99,7 @@ class HistogramsByAgeSexMonitor(Monitor):
             "sum": np.sum,
             "subsample": None
         }
+
         if self.aggregate_time in set(aggregation_functions):
             self.monitor_step = round(self.resampling_period / sim.dt)
             self.monitor_period = self.resampling_period
@@ -116,7 +118,7 @@ class HistogramsByAgeSexMonitor(Monitor):
         else:
             self.sample = self._aggregate_sampling
             self.ntpts = len(self.yearvec)  # Number of time points in the final result arrays
-            self.stock_ntpts = len(sc.inclusiverange(self.record_from, self.record_until, sim.dt))  # Number of time points for the internal stock arrays
+            self.stock_ntpts = len(sc.inclusiverange(self.record_from, self.record_until, sim.dt))
 
         self.nags = len(self.age_bins) - 1  # Number of age groups
 
@@ -140,8 +142,7 @@ class HistogramsByAgeSexMonitor(Monitor):
         self.attrname_to_stockname = dict()
         for attrname, specs in self.to_record.items():
             if "path" not in specs:
-                raise ValueError(f"Will not be able to record {attrname} because 'path' is "
-                                 f"missing from the `to_record` configuration dictionary.")
+                raise ValueError(f"Will not be able to record {attrname} because 'path' is missing the `to_record` configuration dictionary.")
 
             else:
                 res_dtype = specs["path"] if "dtype" in specs else float
@@ -154,14 +155,14 @@ class HistogramsByAgeSexMonitor(Monitor):
                 self.attrname_to_stockname[attrname] = attrlbl
 
                 if self.aggregate_sex:
-                    sexes = ["b"]  # Aggregate both sexes
+                    sexes = ["b"]   # Aggregate both sexes
                 else:
                     sexes = ["f", "m"]
 
                 for sex in sexes:
                     self.stocks += [ss.Result(self.name, f"{sex}_{attrlbl}",
                                                (self.stock_ntpts, self.nags), dtype=res_dtype,
-                                               scale=False, label=f"{sex}_{reslbl}"), ]
+                                               scale=False, label=f"{sex}_{reslbl}"),]
 
                     self.results += [
                         ss.Result(self.name, f"{sex}_{attrlbl}",
@@ -188,16 +189,17 @@ class HistogramsByAgeSexMonitor(Monitor):
         """ Set the correction endpoints of the observation period recorded by this monitor"""
         if self.record_from is None and self.record_until is None:
             start_year = sim.pars.start
-            stop_year = sim.pars.end
+            stop_year = sim.pars.stop
         elif self.record_from is not None and self.record_until is None:
             start_year = self.record_from if not self.record_from < sim.pars.start else sim.pars.start
-            stop_year = sim.pars.end
+            stop_year = sim.pars.stop
         elif self.record_from is None and self.record_until is not None:
             start_year = sim.pars.start
-            stop_year = self.record_until if not self.record_until > sim.pars.end else sim.pars.end
+            stop_year = self.record_until if not self.record_until > sim.pars.stop else sim.pars.stop
         else:
             start_year = self.record_from
             stop_year = self.record_until
+            
         # Update
         self.record_from = start_year
         self.record_until = stop_year
@@ -227,10 +229,9 @@ class HistogramsByAgeSexMonitor(Monitor):
             else:
                 f_uids = (vals & living_females).uids
                 m_uids = (vals & living_males).uids
-            f_vals = self.scaling * \
-                     np.histogram(sim.people.age[f_uids], bins=self.age_bins)[0]
-            m_vals = self.scaling * \
-                     np.histogram(sim.people.age[m_uids], bins=self.age_bins)[0]
+
+            f_vals = self.scaling * np.histogram(sim.people.age[f_uids], bins=self.age_bins)[0]
+            m_vals = self.scaling * np.histogram(sim.people.age[m_uids], bins=self.age_bins)[0]
 
             stockname = self.attrname_to_stockname[attrname]
             self.record(f_vals, m_vals, stockname)
@@ -247,8 +248,8 @@ class HistogramsByAgeSexMonitor(Monitor):
                 b_uids = ((vals == ti) & living_folks).uids
             else:
                 b_uids = (vals & living_folks).uids
-            b_vals = self.scaling * \
-                     np.histogram(sim.people.age[b_uids], bins=self.age_bins)[0]
+
+            b_vals = self.scaling * np.histogram(sim.people.age[b_uids], bins=self.age_bins)[0]
             stockname = self.attrname_to_stockname[attrname]
             self.record(b_vals, stockname)
         return
@@ -268,6 +269,7 @@ class HistogramsByAgeSexMonitor(Monitor):
     def aggregate(self, vals):
         if self.aggregate_time is None:
             return vals
+
         remainder = self.stock_ntpts % self.monitor_step
         reshaped_data = vals[:self.stock_ntpts - remainder].reshape(-1, self.monitor_step, self.nags)
         if remainder != 0:
@@ -293,7 +295,7 @@ class HistogramsByAgeSexMonitor(Monitor):
 
     def to_df(self):
         """ Transform results to a pandas dataframe """
-        # TODO: export year bin information too, will be useful for calibration
+        #TODO: export year bin information too, will be useful for calibration
         dfs = []
         for res_name, res_value in self.results.items():
             if res_name == "yearvec":
@@ -326,8 +328,7 @@ class HistogramsByAgeSexMonitor(Monitor):
         flat.pop('yearvec')
         n_cols = np.ceil(np.sqrt(len(flat)))  # Number of columns of axes
         default_figsize = np.array([8, 6])
-        figsize_factor = np.clip((n_cols - 3) / 6 + 1, 1,
-                                 1.5)  # Scale the default figure size based on the number of rows and columns
+        figsize_factor = np.clip((n_cols - 3) / 6 + 1, 1, 1.5)  # Scale the default figure size based on the number of rows and columns
         figsize = default_figsize * figsize_factor
         fig_kw = sc.mergedicts({'figsize': figsize}, fig_kw)
         plot_kw = sc.mergedicts({'lw': 2}, plot_kw)
@@ -366,93 +367,6 @@ class HistogramsByAgeSexMonitor(Monitor):
         sc.figlayout(fig=fig)
         return fig
 
-    def plot_waterfall(self, key=None, max_timepoints=16, fig=None, style='fancy', fig_kw=None, plot_kw=None):
-        """
-        Plot a waterfall plot showing the evolution of the distribution of
-        a given metric (ie, number of new acute cases) with respect to age.
-
-        Args:
-            key (str): the results key to plot (by default, all)
-            max_timepoints (int, optional): The maximum number of timepoints to plot, defaults to 16.
-            fig (Figure): if provided, plot results into an existing figure
-            style (str): the plotting style to use (default "fancy"; other options are "simple", None, or any Matplotlib style)
-            fig_kw (dict): passed to ``plt.subplots()``
-            plot_kw (dict): passed to ``plt.plot()``
-
-        Returns:
-            figure handle
-        """
-        from scipy.stats import gaussian_kde
-
-        # Configuration
-        flat = self.results.flatten()
-        flat.pop('yearvec')
-
-        n_cols = np.ceil(np.sqrt(len(flat)))  # Number of columns of axes
-        default_figsize = np.array([8, 6])
-        figsize_factor = np.clip((n_cols - 3) / 6 + 1, 1,
-                                 1.5)  # Scale the default figure size based on the number of rows and columns
-        figsize = default_figsize * figsize_factor
-        fig_kw = sc.mergedicts({'figsize': figsize}, fig_kw)
-        plot_kw = sc.mergedicts({'lw': 2, 'y_scaling': 0.9}, plot_kw)
-
-        if self.ntpts < max_timepoints:
-            ntpts = self.ntpts
-        else:
-            ntpts = max_timepoints
-        t_indices = np.linspace(0, ntpts - 1, ntpts, dtype=int)
-
-        # Time vector
-        yearvec = self.yearvec
-        y_scaling = plot_kw['y_scaling']
-
-        # Do the plotting
-        with sc.options.with_style(style):
-            if key is not None:
-                flat = {k: v for k, v in flat.items() if
-                        k.startswith(key) and k.name != "yearvec"}
-
-            # Get the figure
-            if fig is None:
-                fig, axs = sc.getrowscols(n=len(flat), nrows=1, make=True, **fig_kw)
-                if isinstance(axs, np.ndarray):
-                    axs = axs.flatten()
-            else:
-                axs = fig.axes
-            if not sc.isiterable(axs):
-                axs = [axs]
-
-            # Do the plotting
-            for ax, (key, res) in zip(axs, flat.items()):
-                # Loop through the selected time points and create kernel density estimates
-                for idx, ti in enumerate(t_indices):
-                    data_ti = res[ti, :]
-                    try:
-                        resamples = np.random.choice(self.age_bin_centers, size=self.nags * 100,
-                                                     p=data_ti / data_ti.sum())
-                        kde = gaussian_kde(resamples)
-                        kde_data = kde(self.age_bin_centers)
-                        kde_data = kde_data / kde_data.max() + y_scaling * idx
-                        data_ti = data_ti / data_ti.max()
-                        ax.fill_between(self.age_bin_centers, y_scaling * idx, kde_data, color='#2f72de', alpha=0.3)
-                        ax.bar(self.age_bin_centers, data_ti, bottom=y_scaling * idx, color='#2f72de', alpha=0.3, edgecolor="white")
-                        ax.plot(self.age_bin_centers, kde_data, color='black', alpha=0.7)
-                    except:
-                        pass
-
-                # Labels and annotations
-                ax.set_xlim([self.age_bins[0], self.age_bins[-1]])
-                ax.set_xlabel('Age (years)')
-                # Set the y-axis (time) labels
-                ax.set_yticks(y_scaling * np.arange(len(t_indices)))
-                ax.set_yticklabels(yearvec[t_indices])
-                ax.set_ylabel('Year')
-                title = getattr(res, 'label', key)
-                ax.set_title(title)
-
-        sc.figlayout(fig=fig)
-        return fig
-
 
 class StatesConsistencyMonitor(Monitor):
     """ Analyzer to track everything -- use for debug purposes """
@@ -468,7 +382,7 @@ class StatesConsistencyMonitor(Monitor):
 
     def apply(self, sim):
         """
-        Checks states that should be mutually exclusive and collectively exhaustive.
+        Checks states that should be mutually exclusive and collectively exhaustive
         """
         typ = sim.diseases.typhoid
 

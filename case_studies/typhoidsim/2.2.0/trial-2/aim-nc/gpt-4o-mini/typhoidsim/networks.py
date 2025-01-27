@@ -10,10 +10,11 @@ from . import defaults as tyd
 from . import ingest as tyi
 from . import utils as tyu
 
-ss_float_ = ss.dtypes.float64
-ss_int_ = ss.dtypes.int32
+ss_float_ = ss.dtypes.float
+ss_int_ = ss.dtypes.int
 
-__all__ = ["CommunityNet"]
+__all__ = ["CommunityNet", "HouseholdNet"]
+
 
 class CommunityNet(ss.DynamicNetwork):
     """ Create an age-assortative network based on a 2D age-mixing pattern."""
@@ -34,12 +35,10 @@ class CommunityNet(ss.DynamicNetwork):
         self.num_age_groups = len(self.pars.age_mixing['age_lb'])
 
         self.add_states(
-            ss.Arr('age_group', default=0, dtype=ss_int_, label='Age group')
+            ss.Array('age_group', default=0, dtype=ss_int_, label='Age group')
         )
         # Store the size of each age group
         self.age_group_size = None
-
-        return
 
     def get_contact_rates(self):
         """
@@ -58,13 +57,11 @@ class CommunityNet(ss.DynamicNetwork):
 
     def init_pre(self, sim):
         super().init_pre(sim)
-        return
 
     def init_post(self, add_pairs=True):
         self.get_age_groups()
         if add_pairs:
             self.add_pairs()
-        return
 
     def get_age_groups(self):
         """ Find the age group each person belongs to, and the size of each group"""
@@ -78,7 +75,6 @@ class CommunityNet(ss.DynamicNetwork):
         # Size in fraction of total population size
         self.age_group_size = np.bincount(self.age_group[born.uids],
                                           weights=np.ones(len(born.uids))/len(born.uids))
-        return
 
     def get_contacts(self, born, n_contacts):
         """ Generate contacts based on age mixing"""
@@ -115,18 +111,16 @@ class CommunityNet(ss.DynamicNetwork):
         p1, p2 = self.get_contacts(born, n_contacts)
 
         beta = np.ones(len(p1), dtype=ss_float_)
-        dur = np.full(len(p1),  self.pars.dur)
+        dur = np.full(len(p1), self.pars.dur)
         self.append(p1=p1, p2=p2, beta=beta, dur=dur)
-        return
 
     def update(self):
         self.end_pairs()
         self.get_age_groups()
         self.add_pairs()
-        return
 
     def estimate_age_mixing_density(self, to_plot=None):
-        """Perform a 2D KDE on either ages or age groups of p1 and p2"""
+        """Perform a 2d KDE on either ages or age groups of p1 and p2"""
 
         if to_plot in ['age', 'ages']:
             X, Y = np.mgrid[tyd.min_age:tyd.max_age, tyd.min_age:tyd.max_age]
@@ -209,11 +203,9 @@ class HouseholdNet(ss.DynamicNetwork):
         )
         self.update_pars(pars, **kwargs)
         self.dist = ss.Dist(distname='HouseholdNet')  # Default RNG
-        return
 
     def init_post(self):
         self.add_pairs()
-        return
 
     @staticmethod
     @nb.njit(cache=True)
@@ -252,20 +244,20 @@ class HouseholdNet(ss.DynamicNetwork):
         """
         source = self.get_source(inds, n_contacts)
         target = self.dist.rng.permutation(source)
-        self.dist.jump()  # Reset the RNG manually # TODO, think if there's a better way
+        self.dist.jump()  # Reset the RNG manually
         return source, target
 
     def update(self):
         self.end_pairs()
         self.add_pairs()
-        return
 
     def add_pairs(self):
         """ Generate contacts """
         people = self.sim.people
         born = people.alive & (people.age > 0)
         if isinstance(self.pars.n_contacts, ss.Dist):
-            number_of_contacts = self.pars.n_contacts.rvs(born.uids)  # or people.uid?
+            number_of_contacts = self.pars.n_contacts.rvs(
+                born.uids)
         else:
             number_of_contacts = np.full(len(people), self.pars.n_contacts)
 
@@ -280,12 +272,11 @@ class HouseholdNet(ss.DynamicNetwork):
             dur = np.full(len(p1), self.pars.dur)
 
         self.append(p1=p1, p2=p2, beta=beta, dur=dur)
-        return
 
     def make_households(self):
        # we have n_households, n_households by size
        # we know who is a household reference
-       # we need to generate_household_head_by_size_distribution() based on current distribution
+       # we need to generate_household_head_by_size_distribution() based on current distibution
        # Then for every household size:
        # we have to find size-1 contacts for the household heads
        # make adjustments as needed.
@@ -340,10 +331,6 @@ class HouseholdNet(ss.DynamicNetwork):
         return n_households_by_size
 
     def select_household_heads(self, nhh_by_hs):
-        # TODO: make this a function that returns probabilities, so it can be
-        # used by household_head_dist = ss.bernoulli(), to determine whether
-        # someone is a household head or not
-
         if self.pars.location is not None:
             hh_head_age_dist = tyi.get_household_head_age_distribution(self.pars.location)
         else:
@@ -373,7 +360,7 @@ def adjust_households(delta_agents, nhh_by_hs, delta_hh_size):
     Args:
         delta_agents (int): Number of agents to be added or removed. If
         negative, people are added. If is positive, people are removed.
-        nhh_by_hs (np.array): number of household of a given size (current distribution/count) .
+        nhh_by_hs (np.array): number of household of a given size (current distribution/count).
         delta_hh_size (int): The size of the household to be added or removed.
 
     Returns:
@@ -382,14 +369,14 @@ def adjust_households(delta_agents, nhh_by_hs, delta_hh_size):
     """
     sign = -np.sign(delta_agents)
     delta_agents = delta_agents + sign * delta_hh_size
-    nhh_by_hs[delta_hh_size - 1] = nhh_by_hs[delta_hh_size - 1] + sign
+    nhh_by_hs[delta_hh_size - 1] += sign
     return delta_agents, nhh_by_hs
 
 
 def generate_household_head_by_size_distribution(nhh_by_hs, hh_head_age_dist):
     """
     Args:
-        nhh_by_hs (np.array): number of household of a given size (current distribution/count) .
+        nhh_by_hs (np.array): number of household of a given size (current distribution/count).
         hh_head_age_dist (int): current distribution of household head ages.
 
     Returns:
@@ -403,6 +390,6 @@ def generate_household_head_by_size_distribution(nhh_by_hs, hh_head_age_dist):
 
     # Counts of unique combinations of household heads of a given age and household size
     df = pd.DataFrame(np.outer(hh_size_dist, hh_head_age_dist[:, 1]) * n_households,
-                      columns=hh_head_age_dist[:, 0], index=hh_size_dist.index)
+                      columns=hh_head_age_dist[:, 0], index=hh_size_dist[:, 0])
 
     return df

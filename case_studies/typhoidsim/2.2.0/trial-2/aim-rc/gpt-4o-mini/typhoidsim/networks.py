@@ -2,22 +2,16 @@
 import numpy as np
 import numba as nb
 import scipy.stats as spst
-
 import sciris as sc
 import starsim as ss
 
-from . import defaults as tyd
-from . import ingest as tyi
-from . import utils as tyu
+__all__ = ["CommunityNet"]
 
 ss_float_ = ss.dtypes.float
 ss_int_ = ss.dtypes.int
 
-__all__ = ["CommunityNet"]
-
 class CommunityNet(ss.DynamicNetwork):
     """ Create an age-assortative network based on a 2D age-mixing pattern."""
-    
     def __init__(self, pars=None, key_dict=None, **kwargs):
         super().__init__(key_dict=key_dict, **kwargs)
         self.default_pars(
@@ -28,7 +22,7 @@ class CommunityNet(ss.DynamicNetwork):
         self.update_pars(pars, **kwargs)
 
         if self.pars.age_mixing is None:
-            self.pars.age_mixing = tyi.get_age_mix_distribution(self.pars.location)
+            self.pars.age_mixing = self.get_age_mix_distribution(self.pars.location)
 
         # Get and track some useful variables
         self.contact_rate_num_by_ag_gr, self.age_mix_matrix_probs = self.get_contact_rates()
@@ -62,21 +56,19 @@ class CommunityNet(ss.DynamicNetwork):
         self.get_age_groups()
         if add_pairs:
             self.add_pairs()
-        return
 
     def get_age_groups(self):
         """ Find the age group each person belongs to, and the size of each group"""
-        self.age_group[:] = tyu.digitize_ages(self.sim.people.age[:],
-                                               np.concatenate([self.pars.age_mixing['age_lb'],
-                                                               self.pars.age_mixing['age_ub'][-1:]]))
+        self.age_group[:] = np.digitize(self.sim.people.age[:],
+                                         np.concatenate([self.pars.age_mixing['age_lb'],
+                                                         self.pars.age_mixing['age_ub'][-1:]]))
 
         people = self.sim.people
         born = people.alive & (people.age > 0)
 
         # Size in fraction of total population size
         self.age_group_size = np.bincount(self.age_group[born.uids],
-                                           weights=np.ones(len(born.uids))/len(born.uids))
-        return
+                                           weights=np.ones(len(born.uids)) / len(born.uids))
 
     def get_contacts(self, born, n_contacts):
         """ Generate contacts based on age mixing"""
@@ -105,9 +97,12 @@ class CommunityNet(ss.DynamicNetwork):
         born_age_group = self.age_group[born.uids]
 
         # Total (integer) number of average contacts **per day** for each available age group
+        # TODO: this does not have to be stochastic, could be fixed
         n_contacts_by_age_grp = sc.randround(self.contact_rate_num_by_ag_gr)
 
         # Get the total number of contacts each person will have in one time step (1 day)
+        # TODO: There could be a dispersion parameter, such that each person within one age group
+        # could have a slightly different number of contacts
         n_contacts = n_contacts_by_age_grp[born_age_group]
 
         p1, p2 = self.get_contacts(born, n_contacts)
@@ -115,13 +110,11 @@ class CommunityNet(ss.DynamicNetwork):
         beta = np.ones(len(p1), dtype=ss_float_)
         dur = np.full(len(p1), self.pars.dur)
         self.append(p1=p1, p2=p2, beta=beta, dur=dur)
-        return
 
     def update(self):
         self.end_pairs()
         self.get_age_groups()
         self.add_pairs()
-        return
 
     def estimate_age_mixing_density(self, to_plot=None):
         """Perform a 2D KDE on either ages or age groups of p1 and p2"""
@@ -172,12 +165,12 @@ class CommunityNet(ss.DynamicNetwork):
             ymin, ymax = p2a.min(), p2a.max()
             # Plot density
             im = ax.imshow(np.rot90(kde), cmap=plt.cm.Blues,
-                           extent=[xmin, xmax, ymin, ymax],
-                           vmin=vmin, vmax=vmax)
+                      extent=[xmin, xmax, ymin, ymax],
+                      vmin=vmin, vmax=vmax)
 
         if to_plot in ['age_group', 'age_groups', 'age_bins']:
             im = ax.imshow(np.rot90(kde), cmap=plt.cm.Blues,
-                           vmin=vmin, vmax=vmax)
+                      vmin=vmin, vmax=vmax)
             plt.xticks(np.arange(self.num_age_groups),
                        self.pars.age_mixing['age_group'],
                        rotation=30)

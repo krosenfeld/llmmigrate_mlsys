@@ -46,7 +46,7 @@ class acute_treatment(ss.Intervention):
 
     def init_pre(self, sim):
         super().init_pre(sim)
-        self.results += ss.Result(self.name, 'n_treated', sim.npts, dtype=int)  # count how many were treated today, includes new and old patients
+        self.results['n_treated'] = np.zeros(sim.npts, dtype=int)  # count how many were treated today
         self.initialized = True
         return
 
@@ -80,8 +80,8 @@ class infection_clearence(ss.Intervention):
 
     def init_pre(self, sim):
         super().init_pre(sim)
-        self.results += ss.Result(self.name, 'n_treated', sim.npts, dtype=int, label="Were treated")
-        self.results += ss.Result(self.name, 'n_started_tr', sim.npts, dtype=int, label="Started treatment")
+        self.results['n_treated'] = np.zeros(sim.npts, dtype=int)
+        self.results['n_started_tr'] = np.zeros(sim.npts, dtype=int)
         self.initialized = True
         return
 
@@ -104,25 +104,20 @@ class infection_clearence(ss.Intervention):
         cleared_uids = treated.intersect((sim.people.typhoid.infectiousness < 0).uids)
         if len(cleared_uids):
             sim.people.typhoid.infectiousness[cleared_uids] = 0.0
-
             for state in ["prepatent", "acute", "subclinical", "chronic"]:
-               sim.people.typhoid.statesdict[state][cleared_uids] = False
-
+                sim.people.typhoid.statesdict[state][cleared_uids] = False
             for state in ["ti_prepatent", "ti_acute", "ti_seek_trtment", "ti_subclinical", "ti_chronic", "ti_dead"]:
                 sim.people.typhoid.statesdict[state][cleared_uids] = np.nan
-
             sim.people.typhoid.statesdict["recovered"][cleared_uids] = True
             sim.people.typhoid.statesdict["ti_recovered"][cleared_uids] = sim.ti
             sim.people.typhoid.statesdict["ti_susceptible"][cleared_uids] = sim.ti + 1
             sim.people.typhoid.update_results()
-
         return
 
     def get_eligible(self, sim):
         infected_uids = (sim.people.typhoid.infected).uids
         under_treatment = (sim.people.infection_clearence.treated).uids
         untreated = (~sim.people.infection_clearence.treated).uids
-
         old_patients = infected_uids.intersect(under_treatment)
         new_patients = infected_uids.intersect(untreated)
         return new_patients, old_patients
@@ -149,9 +144,9 @@ class base_test(ss.Intervention):
 
     def init_pre(self, sim):
         super().init_pre(sim)
-        self.results += ss.Result(self.name, 'new_positive', sim.npts, dtype=int, label="New Positive")
-        self.results += ss.Result(self.name, 'new_tested', sim.npts, dtype=int, label="New Tested")
-        self.results += ss.Result(self.name, 'positivity', sim.npts, dtype=float, label="Positivity")
+        self.results['new_positive'] = np.zeros(sim.npts, dtype=int)
+        self.results['new_tested'] = np.zeros(sim.npts, dtype=int)
+        self.results['positivity'] = np.zeros(sim.npts, dtype=float)
 
         if self.eligibility is None:
             self.eligibility = self.check_eligibility
@@ -163,6 +158,7 @@ class base_test(ss.Intervention):
         self.coverage_dist.set(p=self.prob_t)
         self.test_dist.set(p=self.prob_tp)
         tested_uids = self.coverage_dist.filter(eligible_uids)
+        
         infected_uids = (sim.people.typhoid.infected).uids
         are_pos_uids = ss.uids(np.intersect1d(infected_uids, tested_uids))
         tested_pos_uids = self.test_dist.filter(are_pos_uids)
@@ -204,7 +200,7 @@ class WASH(ss.Intervention):
         self.start = start_year
         self.dur = dur
         self.efficacy_pattern = efficacy
-        self.efficacy = None,
+        self.efficacy = None
         self.end = None
         self.time = None
         self.ti = 0
@@ -219,8 +215,8 @@ class WASH(ss.Intervention):
         if self.dur is None:
             self.dur = sim.pars['end'] - sim.pars['start']
         self.time = sc.inclusiverange(0, self.dur, sim.dt)
-        self.results += ss.Result(self.name, 'efficacy', sim.npts, dtype=float)
-        self.results += ss.Result(self.name, 'effective_value', sim.npts, dtype=float)
+        self.results['efficacy'] = np.zeros(sim.npts, dtype=float)
+        self.results['effective_value'] = np.zeros(sim.npts, dtype=float)
 
         if self.efficacy_pattern is None:
             raise ValueError('No efficacy value or pattern specified')
@@ -237,28 +233,12 @@ class WASH(ss.Intervention):
         val = getattr(attr, target_attr)
         return val
 
-    def _get_target_val_arr(self, sim, idx):
-        attr = sim
-        for attr_name in self.target_attr_path[:-1]:
-            attr = getattr(attr, attr_name)
-        target_attr = self.target_attr_path[-1]
-        val = getattr(attr, target_attr[idx])
-        return val
-
     def _set_target_val_par(self, sim, val):
         attr = sim
         for attr_name in self.target_attr_path[:-1]:
             attr = getattr(attr, attr_name)
         target_attr = self.target_attr_path[-1]
         setattr(attr, target_attr, val)
-        return
-
-    def _set_target_val_arr(self, sim, idx, val):
-        attr = sim
-        for attr_name in self.target_attr_path[:-1]:
-            attr = getattr(attr, attr_name)
-        target_attr = self.target_attr_path[-1]
-        target_attr[idx] = val
         return
 
     def apply(self, sim):
@@ -293,10 +273,6 @@ class shedding_reduction(WASH):
 
     def apply(self, sim):
         super().apply(sim)
-        return
-
-    def update_results(self):
-        super().update_results()
         return
 
 
@@ -374,8 +350,7 @@ class environmental_cleanup(WASH):
 
 class behavioral_change(WASH):
     """
-    Simulates reduction in exposure amount that may be due to behavioral
-    changes.
+    Simulates reduction in exposure amount that may be due to behavioral changes.
     """
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -407,8 +382,6 @@ class environmental_seasonality(ss.Intervention):
         self.start = start_year
         self.dur = dur
         self.pattern = seasonal_pattern
-        self.time = None
-        self.ti = 0
         self.results = ss.ndict()
         return
 
@@ -418,7 +391,7 @@ class environmental_seasonality(ss.Intervention):
         if self.dur is None:
             self.dur = sim.pars['end'] - sim.pars['start']
         self.time = sc.inclusiverange(0, self.dur, sim.dt)
-        self.results += ss.Result(self.name, 'seasonal_cfu', len(self.time), dtype=float, label="Seasonal CFUs")
+        self.results['seasonal_cfu'] = np.zeros(len(self.time), dtype=float)
         self.initialized = True
         return
 
@@ -497,9 +470,8 @@ class vaccination_with_waning(ss.RoutineDelivery):
         super().init_pre(sim)
         dt = sim.pars.dt
         self.booster_prob = self.booster_prob * np.ones(shape=len(self.prob))
-
         if self.debug:
-            self.results += ss.Result(self.name, 'immunity', shape=(sim.npts, sim.pars["n_agents"]), dtype=float, label="Acquired Immunity")
+            self.results['immunity'] = np.zeros((sim.npts, sim.pars["n_agents"]), dtype=float)
         return
 
     def age_eligibility(self, sim):
@@ -554,7 +526,7 @@ class vaccination_with_waning(ss.RoutineDelivery):
 
 class blocking_vaccine(ss.Product):
     """
-    An Acquisition Blocking vaccine that impacts the overall probability of infection.
+    An Acquisition Blocking vaccine.
     """
     def __init__(self, pars=None, *args, **kwargs):
         super().__init__()
@@ -573,7 +545,10 @@ class typhoid_vaccine(ss.Vx):
     """
     def __init__(self, pars=None, *args, **kwargs):
         super().__init__()
-        self.default_pars(efficacy=0.9, leaky=True)
+        self.default_pars(
+            efficacy=0.9,
+            leaky=True
+        )
         self.update_pars(pars, **kwargs)
         return
 

@@ -30,6 +30,10 @@ class Pattern:
         sim (ss.Sim): usually determined on initialization; the sim to use as input to callable parameters
         module (ss.Module): usually determined on initialization; the module to use as input to callable parameters
         kwargs (dict): parameters of the pattern
+
+    **Examples**::
+        pattern = Pattern("a + var * b", pars={'a': 2, 'b': 0})
+        res = pattern(var)
     """
 
     def __init__(
@@ -122,10 +126,14 @@ class Pattern:
         return
 
     def initialize(self, trace=None, module=None, sim=None, force=False):
-        """Calculate the starting seed and create the RNG"""
+        """Initialize the pattern for use in a simulation"""
 
-        if self.initialized is True and not force:  # Don't warn if we have a partially initialized class
-            msg = f"Pattern {self} is already initialized, use force=True if intentional"
+        if (
+            self.initialized is True and not force
+        ):  # Don't warn if we have a partially initialized class
+            msg = (
+                f"Pattern {self} is already initialized, use force=True if intentional"
+            )
             ss.warn(msg)
 
         # Handle the sim, module, and slots
@@ -149,13 +157,13 @@ class Pattern:
 
     def evaluate(self, var):
         """
-        Generate a discretized representation of the equation for the domain
+        Generate a discretised representation of the equation for the domain
         represented by ``var``.
 
         The argument ``var`` can represent time, or age. It can be a
         single number, a numpy.ndarray or pandas series.
         """
-        self._pars = sc.cp(self.pars)  # Copy parameters
+        self._pars = sc.cp(self.pars)
         self._pars['var'] = var
         return ne.evaluate(self.equation, local_dict=self._pars)
 
@@ -165,7 +173,7 @@ class Pattern:
         in the equation expression should be named var
         """
         if step is None:
-            step = float(vmax - vmin) / 100  # Default to 100 steps if not provided
+            step = float(vmax - vmin) / 100  # Assuming a default granularity of 100
 
         var = np.arange(vmin, vmax + step, step)
         var = var[np.newaxis, :]
@@ -195,7 +203,7 @@ class StateVariable(np.ndarray):
     directly. A Results array *can* also map one-to-one to one of the internal
     state variables, but this is not always guaranteed.
 
-    This is a structure that holds an internal state of our system (i.e., module)
+    This is a structure that holds an internal state of our system (ie, module)
     prior to any transformations for output.
     """
 
@@ -254,12 +262,10 @@ class StateVariables(ss.ndict):
         return
 
     def to_df(self):
-        # The implementation for converting to DataFrame can be added here
         pass
 
     def __repr__(self, *args, **kwargs):
         return super().__repr__(*args, **kwargs)
 
     def plot(self):
-        # The implementation for plotting can be added here
         pass

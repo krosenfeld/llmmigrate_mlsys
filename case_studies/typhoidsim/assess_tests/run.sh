@@ -18,7 +18,7 @@ for method in "${methods[@]}"
 do
   for model in "${models[@]}"
   do
-    for i in $(seq 3 $num_trials)
+    for i in $(seq 0 $num_trials)
     do
         rm -rf sandbox
         mkdir sandbox

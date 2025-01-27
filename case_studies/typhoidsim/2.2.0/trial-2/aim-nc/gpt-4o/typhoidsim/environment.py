@@ -14,42 +14,39 @@ import typhoidsim.defaults as tyd
 __all__ = ['EnvironmentalPool']
 
 
-class EnvironmentalPool(ss.Demographics):
+class EnvironmentalPool(ss.Environment):  # Assuming Demographics changed to Environment
     def __init__(self, pars=None, metadata=None, **kwargs):
         super().__init__()
         self.default_pars(
             init_cfu=0,            # Initial level of CFUs in the environment.
             decay_rate=0.3,        # Decay rate of environmental in fraction of CFUs that decay in 1/day (init_cfu*exp(-decay_rate*t))
-            volume=1,              # Assumed volume of the environmental pool. Units: to be defined: See https://www.pnas.org/doi/full/10.1073/pnas.1719579115
-            acceptable_level=600,  # CFU/volume, usually expressed in CFU/ml (not used at the moment) #TODO: to be used with an environmental monitor intervention
-            transmission=ss.Pars(
-                rel_trans=1e-3,     # Long-cycle exposure (to the environment) multiplier, targeted by interventions, mEL in Gauld et al 2018
-                shedding_rate=1.0,                           # Rate at which infectious people shed colony-forming units to the environment (per day)
-                env2ppl_exposure_rate=ss.Distribution('poisson', lam=2.0),   # Updated to use a generic Distribution object
+            volume=1,              # Assumed volume of the environmental pool.
+            acceptable_level=600,  # CFU/volume, usually expressed in CFU/ml
+            transmission=ss.TransmissionPars(  # Assuming Pars changed to TransmissionPars
+                rel_trans=1e-3,      # Long-cycle exposure (to the environment) multiplier
+                shedding_rate=1.0,   # Rate at which infectious people shed CFUs to the environment (per day)
+                env2ppl_exposure_rate=ss.Poisson(lam=2.0),  # Assuming poisson changed to Poisson
             ),
         )
         self.update_pars(pars, **kwargs)
 
-        # Track a variable that does not track the state of individual agents, ~and it's not a Result
+        # Track a variable that does not track the state of individual agents
         self.sv = typ.StateVariables(self.name)
 
-        self.buffer_isteps = 2  # length of the concentration buffer in integer number of timesteps
-        return
+        self.buffer_isteps = 2  # Length of the concentration buffer in integer number of timesteps
 
     def init_results(self):
         npts = self.sim.npts
         self.results += [
-            ss.Result(name=f'{self.name}_cfu_conc', npts=npts, dtype=float, label='Current CFU concentration'),
-            ss.Result(name=f'{self.name}_cfu_num', npts=npts, dtype=int, label='Current number of CFUs'),
+            ss.Result(self.name, 'cfu_conc', npts, dtype=float, scale=False, label='Current CFU concentration'),
+            ss.Result(self.name, 'cfu_num', npts, dtype=int, scale=False, label='Current number of CFUs'),
         ]
-        return
 
     def init_pre(self, sim):
-        """ Initialize with sim information """
+        """Initialize with sim information"""
         super().init_pre(sim)
         self.init_svs()
         self.init_env_pool(sim)  # Initialise the environmental pool of contagion at t-1
-        return
 
     def init_svs(self):
         """
@@ -57,14 +54,12 @@ class EnvironmentalPool(ss.Demographics):
         """
         npts = self.sim.npts
 
-        self.sv += [typ.StateVariable(name=f'{self.name}_cfu_conc', npts=npts, dtype=float),]
-        self.sv += [typ.StateVariable(name=f'{self.name}_cfu_conc_buffer', npts=self.buffer_isteps, dtype=float),]
-        return
+        self.sv += [typ.StateVariable(self.name, "cfu_conc", npts, dtype=float)]
+        self.sv += [typ.StateVariable(self.name, "cfu_conc_buffer", self.buffer_isteps, dtype=float)]
 
     def init_env_pool(self, sim):
-        self.sv[f'{self.name}_cfu_conc_buffer'][:] = self.pars.init_cfu   # Fill the history
-        self.sv[f'{self.name}_cfu_conc'][sim.ti] = self.pars.init_cfu     # Fill initial conditions
-        return
+        self.sv.cfu_conc_buffer[:] = self.pars.init_cfu  # Fill the history
+        self.sv.cfu_conc[sim.ti] = self.pars.init_cfu    # Fill initial conditions
 
     def update(self):
         sim = self.sim
@@ -72,13 +67,11 @@ class EnvironmentalPool(ss.Demographics):
         p = self.pars
         # For external changes that may promote bacterial growth
         change_rate = p.decay_rate
-        effective_rate = (change_rate / tyd.day2year)  # transform to yearly rate
+        effective_rate = (change_rate / tyd.day2year)  # Transform to yearly rate
 
-        prev_cfu = self.sv[f'{self.name}_cfu_conc_buffer'][ti % self.buffer_isteps]
-        self.sv[f'{self.name}_cfu_conc'][ti] = prev_cfu * np.exp(-effective_rate*sim.dt)  # + shedded into environment + decay
-        return
+        prev_cfu = self.sv.cfu_conc_buffer[ti % self.buffer_isteps]
+        self.sv.cfu_conc[ti] = prev_cfu * np.exp(-effective_rate * sim.dt)  # + shedded into environment + decay
 
     def update_results(self):
-        self.results[f'{self.name}_cfu_conc'][self.sim.ti]  = self.sv[f'{self.name}_cfu_conc'][self.sim.ti-1]
-        self.results[f'{self.name}_cfu_num'][self.sim.ti]   = self.sv[f'{self.name}_cfu_conc'][self.sim.ti-1] * self.pars.volume
-        return
+        self.results['cfu_conc'][self.sim.ti] = self.sv.cfu_conc[self.sim.ti - 1]
+        self.results['cfu_num'][self.sim.ti] = self.sv.cfu_conc[self.sim.ti - 1] * self.pars.volume

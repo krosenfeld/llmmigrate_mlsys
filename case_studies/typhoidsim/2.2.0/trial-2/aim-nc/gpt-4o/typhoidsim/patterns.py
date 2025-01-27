@@ -3,17 +3,19 @@
 Classes that support introducing 'pre-defined'
 spatiotemporal profiles as parameters. These patterns
 can be based on a callable or on data.
-
 """
 
 import numpy as np
 import numexpr as ne
 import matplotlib.pyplot as pl
+
 import sciris as sc
-import starsim as ss  # Assuming starsim v2.2.0 is available
+import starsim as ss
+
 import typhoidsim.defaults as tyd
 
 __all__ = ["Pattern", "StateVariable"]
+
 
 class Pattern:
     """
@@ -22,7 +24,7 @@ class Pattern:
     can be expanded in functionality.
 
     Args:
-        equation (str): required; a simple string the defines the pattern
+        equation (str): required; a simple string that defines the pattern
             as a function of var
         pattern_name (str): the name for this class of pattern (e.g. "temporal")
         name (str): the name for this particular pattern (e.g. "seasonal_modulation_exposure")
@@ -102,7 +104,7 @@ class Pattern:
             return
 
     def validate_equation(self):
-        # TODO: perform some basic checks that the equation is well formed?
+        # TODO: perform some basic checks that the equation is well-formed?
         # See: https://github.com/pyparsing/pyparsing/blob/master/examples/fourFn.py
         # Numexpr 2.8.5 added stricter checks on which operators can be used
         # See: https://github.com/pydata/numexpr/issues/442
@@ -126,7 +128,6 @@ class Pattern:
                     kwargs[parkeys[i]] = arg
         if kwargs:
             self.pars.update(kwargs)
-            # self.process_pars(call=False)
         return
 
     def initialize(self, trace=None, module=None, sim=None, force=False):
@@ -143,7 +144,6 @@ class Pattern:
         # Handle the sim, module, and slots
         self.link_sim(sim)
         self.link_module(module)
-        # self.process_pars(call=False)
         self.ready = True
         self.initialized = True
         return self
@@ -162,13 +162,13 @@ class Pattern:
 
     def evaluate(self, var):
         """
-        Generate a discretised representation of the equation for the domain
+        Generate a discretized representation of the equation for the domain
         represented by ``var``.
 
-        The argument ``var`` can represent time, or age. It can be be a
-        single number, a numpy.ndarray or pandas series???
+        The argument ``var`` can represent time, or age. It can be a
+        single number, a numpy.ndarray, or pandas series???
         """
-        self._pars = sc.dcp(self.pars)  # Updated to use deep copy from sciris
+        self._pars = sc.cp(self.pars['pars'])
         self._pars['var'] = var
         return ne.evaluate(self.equation, local_dict=self._pars)
 
@@ -196,18 +196,19 @@ class Pattern:
         pl.ylabel(f"{self.equation}")
         return
 
+
 class StateVariable(np.ndarray):
     """
     This class is identical to Results, but named to something more generic,
     so it can be used in different parts of the code and still make sense
     from a code-readability perspective. The concept of Results
-    does not necessarily align with the internal-state of a model.
+    does not necessarily align with the internal state of a model.
     A results array may have outputs that are a transformed version of the
     internal 'state variables' and as such ideally we don't want them to be used
     directly. A Results array *can* also map one-to-one to one of the internal
     state variables, but this is not always guaranteed.
 
-    This is a structure that holds an internal state of our system (ie, module)
+    This is a structure that holds an internal state of our system (i.e., module)
     prior to any transformations for output.
     """
 
@@ -242,7 +243,9 @@ class StateVariable(np.ndarray):
     def to_df(self):
         return sc.dataframe({self.name: self})
 
+
 class StateVariables(ss.ndict):
+
     def __init__(self, module, strict=True, *args, **kwargs):
         super().__init__(type=StateVariable, strict=strict)
         if hasattr(module, 'name'):

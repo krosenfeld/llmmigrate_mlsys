@@ -2,72 +2,50 @@
 
 export SCIRIS_BACKEND='agg' # Don't open up figures
 
-# Save current directory
+# save current directory
 cwd=$(pwd)
 echo "Current directory: $cwd"
 
-# Define absolute path to template directory
-TEMPLATE_DIR="$cwd/template"
-if [ ! -d "$TEMPLATE_DIR" ]; then
-    echo "Error: 'template/' directory does not exist at $TEMPLATE_DIR"
-    exit 1
-fi
-
-# Number of trials we need to assess (minus-1)
-num_trials=2
+# number of trials we nee do assess (minus-1)
+num_trials=9
 
 # List of methods
-methods=('aim-lc' 'aim-rc' 'aim-nc' 'aim-lcp')
-
-# List of files
-TOML_FILE="../migrate/migrate.toml"
-readarray -t files < <(python3 parse_toml.py "$TOML_FILE")
-for file in "${files[@]}"
-do
-  echo "Running analysis for $file"
-done
+methods=('aim-lc' 'aim-rc' 'aim-nc')
 
 # List of models
-models=('gpt-4o' 'llama3-70b' 'o1-mini' 'gemini-2.0-flash-exp' 'gpt-4o-mini')
-
-# Make sandbox
-rm -rf sandbox
-mkdir sandbox
-cp -r "$TEMPLATE_DIR"/* sandbox
-
-# Change to sandbox directory
-cd sandbox/tests || exit 1
-
-for i in $(seq 0 $num_trials)
+models=('gpt-4o' 'gpt-4o-mini' 'o1')
+for method in "${methods[@]}"
 do
-  echo "Trial $i"
-  for method in "${methods[@]}"
+  for model in "${models[@]}"
   do
-    for model in "${models[@]}"
+    for i in $(seq 3 $num_trials)
     do
-      for file in "${files[@]}"
-      do
-          # Refresh the sandbox (TEMPLATE_DIR is an absolute path)
-          cp -r "$TEMPLATE_DIR"/* ..
+        rm -rf sandbox
+        mkdir sandbox
+        cp -r template/* sandbox
 
-          src_dir="$cwd/../2.2.0/trial-$i/$method/$model"
-          echo "Assessing $file in $src_dir (trial $i)"
-          cp ${src_dir}/${file} ../${file}
+        src_dir="../2.2.0/trial-$i/$method/$model"
+        echo "Assessing $src_dir"
+        cp -r ${src_dir}/* sandbox
 
-          # Run the tests
-          coverage run -a -m pytest test_*.py 
-          # coverage run -a -m pytest dev_tests/test_*.py
+        # use previous utils
+        echo "Copying utils.py"
+        cp template/typhoidsim/utils.py sandbox/typhoidsim
 
-          # print report
-          coverage report
-      done
+        # change to sandbox directory
+        cd sandbox/tests
 
-      # generate the coverage report
-      coverage json -o ${cwd}/coverage2/coverage_tests_${method}_${model}_trial-${i}.json
+        # run the tests
+        coverage run -m pytest --json-report --json-report-file=${cwd}/reports2/passing_${method}_${model}_trial-${i}.json test_*.py 
+        coverage run -a -m pytest dev_tests/test_*.py
 
-      # clear coverage
-      rm .coverage
+        # generate the coverage report
+        coverage json -o ${cwd}/reports2/coverage_${method}_${model}_trial-${i}.json
 
+        # print report to console
+        coverage report
+
+        cd $cwd
     done
   done
 done

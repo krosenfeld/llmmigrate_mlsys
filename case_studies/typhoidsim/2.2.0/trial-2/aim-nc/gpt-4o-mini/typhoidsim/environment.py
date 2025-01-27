@@ -17,7 +17,7 @@ __all__ = ['EnvironmentalPool']
 
 class EnvironmentalPool(ss.Demographics):
     def __init__(self, pars=None, metadata=None, **kwargs):
-        super().__init__()
+        super().__init__(**kwargs)
         self.default_pars(
             init_cfu=0,            # Initial level of CFUs in the environment.
             decay_rate=0.3,        # Decay rate of environmental in fraction of CFUs that decay in 1/day (init_cfu*exp(-decay_rate*t))
@@ -27,12 +27,11 @@ class EnvironmentalPool(ss.Demographics):
                 rel_trans=1e-3,     # Long-cycle exposure (to the environment) multiplier, targeted by interventions, mEL in Gauld et al 2018
                 shedding_rate=1.0,                           # Rate at which infectious people shed colony-forming units to the environment (per day)
                 env2ppl_exposure_rate=ss.poisson(lam=2.0),   # Poisson rate determining the daily amount of exposures for environment route (num exposures * volume)/day -- lam is equivalent to typhoid_environmental_exposure_rate
-
             ),
         )
         self.update_pars(pars, **kwargs)
 
-        # Track a variable that does not track the state of individual agents, ~and it's not a Result
+        # Track a variable that does not track the state of individual agents
         self.sv = typ.StateVariables(self.name)
 
         self.buffer_isteps = 2  # length of the concentration buffer in integer number of timesteps
@@ -59,8 +58,8 @@ class EnvironmentalPool(ss.Demographics):
         """
         npts = self.sim.npts
 
-        self.sv += [typ.StateVariable(self.name, "cfu_conc",    npts, dtype=float),]
-        self.sv += [typ.StateVariable(self.name, "cfu_conc_buffer",   self.buffer_isteps, dtype=float),]
+        self.sv += [typ.StateVariable(self.name, "cfu_conc", npts, dtype=float),]
+        self.sv += [typ.StateVariable(self.name, "cfu_conc_buffer", self.buffer_isteps, dtype=float),]
         return
 
     def init_env_pool(self, sim):
@@ -81,6 +80,6 @@ class EnvironmentalPool(ss.Demographics):
         return
 
     def update_results(self):
-        self.results['cfu_conc'][self.sim.ti]  = self.sv.cfu_conc[self.sim.ti-1]
-        self.results['cfu_num'][self.sim.ti]   = self.sv.cfu_conc[self.sim.ti-1] * self.pars.volume
+        self.results['cfu_conc'][self.sim.ti]  = self.sv.cfu_conc[self.sim.ti - 1]
+        self.results['cfu_num'][self.sim.ti]   = self.sv.cfu_conc[self.sim.ti - 1] * self.pars.volume
         return

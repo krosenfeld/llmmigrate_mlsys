@@ -9,17 +9,17 @@ can be based on a callable or on data.
 import numpy as np
 import numexpr as ne
 import matplotlib.pyplot as plt
-
 import sciris as sc
 import starsim as ss
 
 __all__ = ["Pattern", "StateVariable"]
 
 
-class Pattern:
+class Pattern(ss.Base):
     """
     Base class for evaluating a function as a function of an independent
-    variable like age or time, or 'agent-space'.
+    variable like age or time, or 'agent-space'. Based on starsim's Base class
+    and can be expanded in functionality.
 
     Args:
         equation (str): required; a simple string that defines the pattern
@@ -31,7 +31,8 @@ class Pattern:
         kwargs (dict): parameters of the pattern
 
     **Examples**::
-        pattern = Pattern("a + var * b", pars={'a':2, 'b': 0})
+        pattern = Pattern("a + var * b",
+                          pars={'a':2, 'b': 0})
         res = pattern(var)
     """
 
@@ -45,27 +46,25 @@ class Pattern:
         debug=False,
         **kwargs,
     ):
+        super().__init__()
         self.equation = equation
         self.pattern_name = pattern_name
         self.name = name
-        self.pars = sc.objdict(kwargs)  # The user-defined kwargs
+        self.pars = sc.dictobj(kwargs)  # The user-defined kwargs
         self.module = module
         self.sim = sim
         self.debug = debug
-        self.trace = None  # The path of this object within the parent
+        self._pars = None  # Validated and transformed (if necessary) parameters
         self.ready = True
         self.initialized = False
-        self.initialize()
+        self.init()
         return
 
     def __repr__(self):
         """Custom display to show state of object"""
         tracestr = "<no trace>" if self.trace is None else f"{self.trace}"
         classname = self.__class__.__name__
-        pttrnstr = ""
-        if classname == "Pattern":
-            if self.equation is not None:
-                pttrnstr = f"y={self.equation}, "
+        pttrnstr = f"y={self.equation}, " if self.equation is not None else ""
         string = f"ss.{classname}({tracestr}, {pttrnstr}pars={dict(self.pars)})"
         return string
 
@@ -124,7 +123,7 @@ class Pattern:
             self.pars.update(kwargs)
         return
 
-    def initialize(self, trace=None, module=None, sim=None, force=False):
+    def init(self, trace=None, module=None, sim=None, force=False):
         """Initialize the pattern"""
 
         if (
@@ -135,7 +134,7 @@ class Pattern:
             )
             ss.warn(msg)
 
-        # Handle the sim and module
+        # Handle the sim, module, and slots
         self.link_sim(sim)
         self.link_module(module)
         self.ready = True
@@ -159,7 +158,7 @@ class Pattern:
         Generate a discretized representation of the equation for the domain
         represented by ``var``.
 
-        The argument ``var`` can represent time, or age. It can be be a
+        The argument ``var`` can represent time, or age. It can be a
         single number, a numpy.ndarray or pandas series
         """
         self._pars = sc.cp(self.pars)
@@ -191,16 +190,26 @@ class Pattern:
         return
 
 
-class StateVariable(ss.Result):
+class StateVariable(ss.BaseArr):
     """
     This class is identical to Results, but named to something more generic,
     so it can be used in different parts of the code and still make sense
     from a code-readability perspective. The concept of Results
     does not necessarily align with the internal-state of a model.
+    A results array may have outputs that are a transformed version of the
+    internal 'state variables' and as such ideally we don't want them to be used
+    directly. A Results array *can* also map one-to-one to one of the internal
+    state variables, but this is not always guaranteed.
+
+    This is a structure that holds an internal state of our system (ie, module)
+    prior to any transformations for output.
     """
 
     def __new__(cls, module=None, name=None, shape=None, dtype=None, scale=None):
-        arr = ss.Result(module=module, name=name, shape=shape, dtype=dtype, scale=scale)
+        arr = np.zeros(shape=shape, dtype=dtype).view(cls)
+        arr.name = name
+        arr.module = module
+        arr.scale = scale
         return arr
 
     def __repr__(self):
@@ -209,6 +218,20 @@ class StateVariable(ss.Result):
         arrstr = super().__repr__().removeprefix(cls_name)
         out = f"{cls_name}({modulestr}{self.name}):\narray{arrstr}"
         return out
+
+    def __array_finalize__(self, obj):
+        if obj is None:
+            return
+        self.name = getattr(obj, "name", None)
+        self.module = getattr(obj, "module", None)
+        self.scale = getattr(obj, "scale", None)
+        return
+
+    def __array_wrap__(self, obj, **kwargs):
+        if obj.shape == ():
+            return obj[()]
+        else:
+            return super().__array_wrap__(obj, **kwargs)
 
     def to_df(self):
         return sc.dataframe({self.name: self})
