@@ -1,11 +1,13 @@
 
- # # Analytical advection
+# Analytical advection
 
 from parcels import FieldSet, ParticleSet, ScipyParticle, JITParticle, Variable
 from parcels import AdvectionAnalytical, AdvectionRK4
 import numpy as np
 from datetime import timedelta as delta
 import matplotlib.pyplot as plt
+import math
+
 
 # ## Radial rotation example
 
@@ -45,6 +47,7 @@ def radialrotation_fieldset(xdim=201, ydim=201):
 
 fieldsetRR = radialrotation_fieldset()
 
+
 # Now simulate a set of particles on this fieldset, using the `AdvectionAnalytical` kernel. Keep track of how the radius of the Particle trajectory changes during the run.
 
 
@@ -60,7 +63,7 @@ class MyParticle(ScipyParticle):
 
 pset = ParticleSet(fieldsetRR, pclass=MyParticle, lon=0, lat=4e3, time=0)
 for p in pset:
-    p.radius_start = fieldsetRR.R[0, 0, p.lat, p.lon]
+    p.radius_start = fieldsetRR.R[0, 0, int(p.lat / (fieldsetRR.lat[1] - fieldsetRR.lat[0])), int(p.lon / (fieldsetRR.lon[1] - fieldsetRR.lon[0]))]
 
 output = pset.ParticleFile(name="radialAnalytical.zarr", outputdt=delta(hours=1))
 pset.execute(

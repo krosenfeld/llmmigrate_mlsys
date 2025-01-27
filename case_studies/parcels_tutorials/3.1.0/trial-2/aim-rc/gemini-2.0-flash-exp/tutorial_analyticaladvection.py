@@ -1,12 +1,12 @@
 
- # # Analytical advection
+# Analytical advection
 
 from parcels import FieldSet, ParticleSet, ScipyParticle, JITParticle, Variable
 from parcels import AdvectionAnalytical, AdvectionRK4
 import numpy as np
-from datetime import timedelta as delta
+from datetime import timedelta
 import matplotlib.pyplot as plt
-
+import math
 
 # ## Radial rotation example
 
@@ -26,7 +26,7 @@ def radialrotation_fieldset(xdim=201, ydim=201):
     def calc_r_phi(ln, lt):
         return np.sqrt(ln**2 + lt**2), np.arctan2(ln, lt)
 
-    omega = 2 * np.pi / delta(days=1).total_seconds()
+    omega = 2 * np.pi / timedelta(days=1).total_seconds()
     for i in range(lon.size):
         for j in range(lat.size):
             r, phi = calc_r_phi(lon[i], lat[j])
@@ -46,7 +46,6 @@ def radialrotation_fieldset(xdim=201, ydim=201):
 
 fieldsetRR = radialrotation_fieldset()
 
-
 # Now simulate a set of particles on this fieldset, using the `AdvectionAnalytical` kernel. Keep track of how the radius of the Particle trajectory changes during the run.
 
 
@@ -60,15 +59,14 @@ class MyParticle(ScipyParticle):
     radius_start = Variable("radius_start", dtype=np.float32, initial=0.0)
 
 
-for p in ParticleSet(fieldsetRR, pclass=MyParticle, lon=0, lat=4e3, time=0):
-    p.radius_start = fieldsetRR.R[0, p.depth, p.lat, p.lon]
-
 pset = ParticleSet(fieldsetRR, pclass=MyParticle, lon=0, lat=4e3, time=0)
+for p in pset:
+    p.radius_start = fieldsetRR.R[0, 0, p.lat, p.lon]
 
-output = pset.ParticleFile(name="radialAnalytical.zarr", outputdt=delta(hours=1))
+output = pset.ParticleFile(name="radialAnalytical.zarr", outputdt=timedelta(hours=1))
 pset.execute(
     pset.Kernel(UpdateR) + AdvectionAnalytical,
-    runtime=delta(hours=24),
+    runtime=timedelta(hours=24),
     dt=np.inf,  # needs to be set to np.inf for Analytical Advection
     output_file=output,
 )
@@ -247,11 +245,11 @@ X, Y = np.meshgrid(np.arange(0, 19900, 100), np.arange(-100, 100, 100))
 
 psetAA = ParticleSet(fieldsetBJ, pclass=ScipyParticle, lon=X, lat=Y, time=0)
 
-output = psetAA.ParticleFile(name="bickleyjetAA.zarr", outputdt=delta(hours=1))
+output = psetAA.ParticleFile(name="bickleyjetAA.zarr", outputdt=timedelta(hours=1))
 psetAA.execute(
     AdvectionAnalytical + psetAA.Kernel(ZonalBC),
     dt=np.inf,
-    runtime=delta(days=1),
+    runtime=timedelta(days=1),
     output_file=output,
 )
 
@@ -260,7 +258,7 @@ psetAA.execute(
 # %%
 psetRK4 = ParticleSet(fieldsetBJ, pclass=JITParticle, lon=X, lat=Y)
 psetRK4.execute(
-    AdvectionRK4 + psetRK4.Kernel(ZonalBC), dt=delta(minutes=5), runtime=delta(days=1)
+    AdvectionRK4 + psetRK4.Kernel(ZonalBC), dt=timedelta(minutes=5), runtime=timedelta(days=1)
 )
 
 # And finally, we can again compare the end locations from the `AdvectionRK4` and `AdvectionAnalytical` simulations

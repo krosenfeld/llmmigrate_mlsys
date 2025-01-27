@@ -1,33 +1,37 @@
 
-# # Nemo 3D tutorial
+# Nemo 3D tutorial
 from parcels import (
     FieldSet,
     ParticleSet,
     JITParticle,
     AdvectionRK4_3D,
     download_example_dataset,
+    Field,
     logger,
     XarrayDecodedFilter,
 )
 from glob import glob
 from datetime import timedelta as delta
 import matplotlib.pyplot as plt
-from parcels import Field
 
-logger.addFilter(XarrayDecodedFilter())  # Add a filter for the xarray decoding warning
+# Configure logger to suppress xarray decoding warnings
+logger.addFilter(XarrayDecodedFilter())
 
+# Download and prepare the example dataset
 example_dataset_folder = download_example_dataset("NemoNorthSeaORCA025-N006_data")
 ufiles = sorted(glob(f"{example_dataset_folder}/ORCA*U.nc"))
 vfiles = sorted(glob(f"{example_dataset_folder}/ORCA*V.nc"))
 wfiles = sorted(glob(f"{example_dataset_folder}/ORCA*W.nc"))
 mesh_mask = f"{example_dataset_folder}/coordinates.nc"
 
+# Define file paths for U, V, W components
 filenames = {
     "U": {"lon": mesh_mask, "lat": mesh_mask, "depth": wfiles[0], "data": ufiles},
     "V": {"lon": mesh_mask, "lat": mesh_mask, "depth": wfiles[0], "data": vfiles},
     "W": {"lon": mesh_mask, "lat": mesh_mask, "depth": wfiles[0], "data": wfiles},
 }
 
+# Define variables and dimensions for the dataset
 variables = {"U": "uo", "V": "vo", "W": "wo"}
 dimensions = {
     "U": {"lon": "glamf", "lat": "gphif", "depth": "depthw", "time": "time_counter"},
@@ -35,8 +39,10 @@ dimensions = {
     "W": {"lon": "glamf", "lat": "gphif", "depth": "depthw", "time": "time_counter"},
 }
 
+# Create a FieldSet from the NEMO data
 fieldset = FieldSet.from_nemo(filenames, variables, dimensions)
 
+# Initialize a ParticleSet from a line
 pset = ParticleSet.from_line(
     fieldset=fieldset,
     pclass=JITParticle,
@@ -46,9 +52,11 @@ pset = ParticleSet.from_line(
     depth=1,
 )
 
+# Define and execute the kernel
 kernels = pset.Kernel(AdvectionRK4_3D)
 pset.execute(kernels, runtime=delta(days=4), dt=delta(hours=6))
 
+# Plot the resulting particle trajectories
 depth_level = 8
 print(
     f"Level[{int(depth_level)}] depth is: [{fieldset.W.grid.depth[depth_level]:g} {fieldset.W.grid.depth[depth_level + 1]:g}]"
@@ -61,10 +69,11 @@ pset.show(
 )
 plt.savefig("../figures/tutorial_nemo_3D.png")
 
-# ## Adding other fields like cell edges
-# It is quite straightforward to add other gridded data, on the same curvilinear or any other type of grid, to the fieldset. Because it is good practice to make no changes to a `FieldSet` once a `ParticleSet` has been defined in it, we redefine the fieldset and add the fields with the cell edges from the coordinates file using `FieldSet.add_field()`.
-
+# Adding other fields like cell edges
+# Re-create the FieldSet and add cell edge fields
 fieldset = FieldSet.from_nemo(filenames, variables, dimensions)
+
+# Define fields for cell edges
 e1u = Field.from_netcdf(
     filenames=mesh_mask,
     variable="e1u",
@@ -89,6 +98,8 @@ e2v = Field.from_netcdf(
     dimensions={"lon": "glamv", "lat": "gphiv"},
     interp_method="nearest",
 )
+
+# Add fields to the fieldset
 fieldset.add_field(e1u)
 fieldset.add_field(e2u)
 fieldset.add_field(e1v)

@@ -1,5 +1,5 @@
 
- # # Field Sampling
+# # Field Sampling
 
 # The particle trajectories allow us to study fields like temperature, plastic concentration or chlorophyll from a Lagrangian perspective.
 #
@@ -130,7 +130,8 @@ def SampleVel_wrong(particle, fieldset, time):
 
 
 pset = ParticleSet(fieldset=fieldset, pclass=JITParticle, lon=lon, lat=lat, time=time)
-pset.execute(SampleVel_wrong)
+with pytest.warns(UserWarning, match="Use fieldset.UV"):
+    pset.execute(SampleVel_wrong)
 
 # Instead, you should use the code `u, v = fieldset.UV[...]`. With this code, the sampling is consistent with the actual velocity fields used in the advection Kernels. The difference is that on a curvilinear grid, `fieldset.U[..]` returns the velocity in the `i`-direction (the columns on the grid), while `fieldset.UV[...]` returns the velocities in the longitude and latitude direction. Furthermore, only `fieldset.UV[...]` sampling can correctly deal with boundary conditions such as `freeslip` and `partialslip` ([documentation_unstuck_Agrid](https://docs.oceanparcels.org/en/latest/examples/documentation_unstuck_Agrid.html#3.-Slip-boundary-conditions))
 

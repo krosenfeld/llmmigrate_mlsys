@@ -1,5 +1,5 @@
 
- # # Field Sampling
+# # Field Sampling
 
 # The particle trajectories allow us to study fields like temperature, plastic concentration or chlorophyll from a Lagrangian perspective.
 #
@@ -45,7 +45,7 @@ fieldset = FieldSet.from_parcels(
 
 # Particle locations and initial time
 npart = 10  # number of particles to be released
-lon = 3e3 * np.ones(npart)
+lon = 3e3 * np.ones(npart, dtype=np.float32)
 lat = np.linspace(3e3, 45e3, npart, dtype=np.float32)
 time = (
     np.arange(0, npart) * delta(hours=2).total_seconds()
@@ -66,7 +66,7 @@ plt.savefig("../figures/tutorial_sampling_field.png")
 # To sample the temperature field, we need to create a new class of particles where temperature is a `Variable`. As an argument for the `Variable` class, we need to provide the initial values for the particles.
 class SampleParticleInitZero(JITParticle):  # Define a new particle class
     temperature = Variable(
-        "temperature", initial=0
+        "temperature", initial=0.0
     )  # Variable 'temperature' initially zero
 
 
@@ -130,8 +130,8 @@ def SampleVel_wrong(particle, fieldset, time):
 
 
 pset = ParticleSet(fieldset=fieldset, pclass=JITParticle, lon=lon, lat=lat, time=time)
-pset.execute(SampleVel_wrong)
-
+with pytest.warns(UserWarning, match="Sampling field U or V is not recommended"):
+    pset.execute(SampleVel_wrong, dt=0)
 
 # Instead, you should use the code `u, v = fieldset.UV[...]`. With this code, the sampling is consistent with the actual velocity fields used in the advection Kernels. The difference is that on a curvilinear grid, `fieldset.U[..]` returns the velocity in the `i`-direction (the columns on the grid), while `fieldset.UV[...]` returns the velocities in the longitude and latitude direction. Furthermore, only `fieldset.UV[...]` sampling can correctly deal with boundary conditions such as `freeslip` and `partialslip` ([documentation_unstuck_Agrid](https://docs.oceanparcels.org/en/latest/examples/documentation_unstuck_Agrid.html#3.-Slip-boundary-conditions))
 
@@ -141,8 +141,7 @@ def SampleVel_correct(particle, fieldset, time):
 
 
 pset = ParticleSet(fieldset=fieldset, pclass=JITParticle, lon=lon, lat=lat, time=time)
-pset.execute(SampleVel_correct)
-
+pset.execute(SampleVel_correct, dt=0)
 
 # ## Sampling initial values
 
@@ -151,20 +150,13 @@ pset.execute(SampleVel_correct)
 
 class SampleParticleOnce(JITParticle):  # Define a new particle class
     temperature = Variable(
-        "temperature", initial=0, to_write="once"
+        "temperature", initial=0.0, to_write="once"
     )  # Variable 'temperature'
 
 
 pset = ParticleSet(
     fieldset=fieldset, pclass=SampleParticleOnce, lon=lon, lat=lat, time=time
 )
-
-
-def SampleT(particle, fieldset, time):
-    particle.temperature = fieldset.T[time, particle.depth, particle.lat, particle.lon]
-
-
-sample_kernel = pset.Kernel(SampleT)  # Casting the SampleT function to a kernel.
 
 pset.execute(
     sample_kernel, dt=0

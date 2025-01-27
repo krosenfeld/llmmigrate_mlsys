@@ -8,31 +8,29 @@ from parcels import (
     download_example_dataset,
     Field,
     logger,
+    XarrayDecodedFilter,
 )
 from glob import glob
 from datetime import timedelta as delta
 import matplotlib.pyplot as plt
 
-# Import the filter for xarray decoding warnings from parcels' tools.warnings module
-from parcels.tools.warnings import XarrayDecodedFilter
+logger.addFilter(XarrayDecodedFilter())  # Add a filter for the xarray decoding warning
 
-# Add a filter for the xarray decoding warning
-logger.addFilter(XarrayDecodedFilter())
-
-# Download the example dataset
+# Download and sort example dataset files
 example_dataset_folder = download_example_dataset("NemoNorthSeaORCA025-N006_data")
 ufiles = sorted(glob(f"{example_dataset_folder}/ORCA*U.nc"))
 vfiles = sorted(glob(f"{example_dataset_folder}/ORCA*V.nc"))
 wfiles = sorted(glob(f"{example_dataset_folder}/ORCA*W.nc"))
 mesh_mask = f"{example_dataset_folder}/coordinates.nc"
 
-# Define filenames, variables, and dimensions for the fieldset
+# Define filenames for the dataset
 filenames = {
     "U": {"lon": mesh_mask, "lat": mesh_mask, "depth": wfiles[0], "data": ufiles},
     "V": {"lon": mesh_mask, "lat": mesh_mask, "depth": wfiles[0], "data": vfiles},
     "W": {"lon": mesh_mask, "lat": mesh_mask, "depth": wfiles[0], "data": wfiles},
 }
 
+# Define variables and dimensions
 variables = {"U": "uo", "V": "vo", "W": "wo"}
 dimensions = {
     "U": {"lon": "glamf", "lat": "gphif", "depth": "depthw", "time": "time_counter"},
@@ -40,10 +38,10 @@ dimensions = {
     "W": {"lon": "glamf", "lat": "gphif", "depth": "depthw", "time": "time_counter"},
 }
 
-# Initialize the fieldset from the NEMO dataset
+# Create fieldset
 fieldset = FieldSet.from_nemo(filenames, variables, dimensions)
 
-# Create a ParticleSet from a line
+# Create a particle set
 pset = ParticleSet.from_line(
     fieldset=fieldset,
     pclass=JITParticle,
@@ -53,18 +51,15 @@ pset = ParticleSet.from_line(
     depth=1,
 )
 
-# Define the kernels for particle advection
+# Define and execute kernel
 kernels = pset.Kernel(AdvectionRK4_3D)
-# Execute the kernels for a runtime of 4 days with a timestep of 6 hours
 pset.execute(kernels, runtime=delta(days=4), dt=delta(hours=6))
 
-# Print the depth levels
+# Plotting
 depth_level = 8
 print(
     f"Level[{int(depth_level)}] depth is: [{fieldset.W.grid.depth[depth_level]:g} {fieldset.W.grid.depth[depth_level + 1]:g}]"
 )
-
-# Plot the particle set
 plt.figure()
 pset.show(
     field=fieldset.W,
@@ -73,7 +68,8 @@ pset.show(
 )
 plt.savefig("../figures/tutorial_nemo_3D.png")
 
-# Redefine the fieldset and add fields for cell edges
+# Adding other fields like cell edges
+# Redefine the fieldset and add fields with cell edges
 fieldset = FieldSet.from_nemo(filenames, variables, dimensions)
 e1u = Field.from_netcdf(
     filenames=mesh_mask,

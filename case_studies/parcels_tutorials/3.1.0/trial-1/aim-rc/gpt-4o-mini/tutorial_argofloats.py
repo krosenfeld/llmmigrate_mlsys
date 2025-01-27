@@ -77,10 +77,9 @@ fieldset.mindepth = fieldset.U.depth[0]  # uppermost layer in the hydrodynamic d
 # Define a new Particle type including extra Variables
 class ArgoParticle(JITParticle):
     # Phase of cycle: init_descend=0, drift=1, profile_descend=2, profile_ascend=3, transmit=4
-    cycle_phase = Variable("cycle_phase", dtype=np.int32, initial=0)
+    cycle_phase = Variable("cycle_phase", dtype=np.int32, initial=0.0)
     cycle_age = Variable("cycle_age", dtype=np.float32, initial=0.0)
     drift_age = Variable("drift_age", dtype=np.float32, initial=0.0)
-    # temp = Variable('temp', dtype=np.float32, initial=np.nan)  # if fieldset has temperature
 
 
 # Initiate one Argo float in the Agulhas Current
@@ -106,7 +105,7 @@ pset.execute(
 ds = xr.open_zarr("argo_float.zarr")
 x = ds["lon"][:].squeeze()
 y = ds["lat"][:].squeeze()
-z = ds["depth"][:].squeeze()
+z = ds["depth"][:].squeeze()  # Changed from 'z' to 'depth' for clarity
 ds.close()
 
 fig = plt.figure(figsize=(13, 10))

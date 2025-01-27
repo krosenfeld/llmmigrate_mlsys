@@ -1,20 +1,19 @@
 
- # # Nemo 3D tutorial
 from parcels import (
     FieldSet,
     ParticleSet,
     JITParticle,
     AdvectionRK4_3D,
     download_example_dataset,
+    Field,
+    logger,
+    XarrayDecodedFilter,
 )
 from glob import glob
-from datetime import timedelta as delta
+from datetime import timedelta
 import matplotlib.pyplot as plt
-from parcels import Field
 
-from parcels import logger, XarrayDecodedFilter
-
-logger.addFilter(XarrayDecodedFilter())  # Add a filter for the xarray decoding warning
+logger.addFilter(XarrayDecodedFilter())
 
 example_dataset_folder = download_example_dataset("NemoNorthSeaORCA025-N006_data")
 ufiles = sorted(glob(f"{example_dataset_folder}/ORCA*U.nc"))
@@ -47,8 +46,7 @@ pset = ParticleSet.from_line(
 )
 
 kernels = pset.Kernel(AdvectionRK4_3D)
-pset.execute(kernels, runtime=delta(days=4), dt=delta(hours=6))
-
+pset.execute(kernels, runtime=timedelta(days=4), dt=timedelta(hours=6))
 
 depth_level = 8
 print(
@@ -61,10 +59,6 @@ pset.show(
     depth_level=depth_level,
 )
 plt.savefig("../figures/tutorial_nemo_3D.png")
-
-# ## Adding other fields like cell edges
-# It is quite straightforward to add other gridded data, on the same curvilinear or any other type of grid, to the fieldset. Because it is good practice to make no changes to a `FieldSet` once a `ParticleSet` has been defined in it, we redefine the fieldset and add the fields with the cell edges from the coordinates file using `FieldSet.add_field()`.
-
 
 fieldset = FieldSet.from_nemo(filenames, variables, dimensions)
 e1u = Field.from_netcdf(

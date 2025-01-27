@@ -1,14 +1,15 @@
 
 # Field Sampling
 
-# The particle trajectories allow us to study fields like temperature, plastic concentration or chlorophyll from a Lagrangian perspective.
+# The particle trajectories allow us to study fields like temperature, plastic concentration, or chlorophyll from a Lagrangian perspective.
 #
-# In this tutorial we will go through how particles can sample `Fields`, using temperature as an example. Along the way we will get to know the parcels class `Variable` (see [here](https://parcels.readthedocs.io/en/latest/reference/particles.html#parcels.particle.Variable) for the documentation) and some of its methods. This tutorial covers several applications of a sampling setup:
+# In this tutorial, we will go through how particles can sample `Fields`, using temperature as an example. Along the way, we will get to know the parcels class `Variable` (see [here](https://parcels.readthedocs.io/en/latest/reference/particles.html#parcels.particle.Variable) for the documentation) and some of its methods. This tutorial covers several applications of a sampling setup:
 #
 # - [**Basic along trajectory sampling**](#Basic-sampling)
 # - [**Sampling velocity fields**](#Sampling-velocity-fields)
 # - [**Sampling initial conditions**](#Sampling-initial-values)
 # - [**Sampling initial and along-trajectory values with repeated release**](#Sampling-with-repeatdt)
+#
 
 # ## Basic sampling
 #
@@ -32,7 +33,7 @@ import xarray as xr
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 
-# Suppose we want to study the environmental temperature for plankton drifting around a peninsula. We have a dataset with surface ocean velocities and the corresponding sea surface temperature stored in netcdf files in the folder `"Peninsula_data"`. Besides the velocity fields, we load the temperature field using `extra_fields={'T': 'T'}`. The particles are released on the left hand side of the domain.
+# Suppose we want to study the environmental temperature for plankton drifting around a peninsula. We have a dataset with surface ocean velocities and the corresponding sea surface temperature stored in netcdf files in the folder `"Peninsula_data"`. Besides the velocity fields, we load the temperature field using `extra_fields={'T': 'T'}`. The particles are released on the left-hand side of the domain.
 
 # Velocity and temperature fields
 example_dataset_folder = download_example_dataset("Peninsula_data")
@@ -61,27 +62,22 @@ ax.scatter(lon, lat, c="w")
 plt.colorbar(T_contour, label="T [$^{\circ} C$]")
 plt.savefig("../figures/tutorial_sampling_field.png")
 
-
 # To sample the temperature field, we need to create a new class of particles where temperature is a `Variable`. As an argument for the `Variable` class, we need to provide the initial values for the particles.
 class SampleParticleInitZero(JITParticle):  # Define a new particle class
     temperature = Variable(
         "temperature", initial=0
     )  # Variable 'temperature' initially zero
 
-
 pset = ParticleSet(
     fieldset=fieldset, pclass=SampleParticleInitZero, lon=lon, lat=lat, time=time
 )
 
-
 def SampleT(particle, fieldset, time):
     particle.temperature = fieldset.T[time, particle.depth, particle.lat, particle.lon]
-
 
 sample_kernel = pset.Kernel(SampleT)  # Casting the SampleT function to a kernel.
 
 # To sample the initial values we can execute the Sample kernel over the entire particleset with dt = 0 so that time does not increase
-
 pset.execute(
     sample_kernel, dt=0
 )  # by only executing the sample kernel we record the initial temperature of the particles
@@ -119,38 +115,29 @@ plt.savefig("../figures/tutorial_sampling_initzero.png")
 
 # ## Sampling velocity fields
 
-# Because Parcels works also for generalised curvilinear grids, you need to tread somewhat carefully when wanting to sample the velocity fields `U` and `V`. In fact, Parcels will throw a warning when directly calling a sampling of either of these fields:
-
-
+# Because Parcels works also for generalized curvilinear grids, you need to tread somewhat carefully when wanting to sample the velocity fields `U` and `V`. In fact, Parcels will throw a warning when directly calling a sampling of either of these fields:
 def SampleVel_wrong(particle, fieldset, time):
-    fieldset.U[
-        particle
-    ]  # Parcels will throw a warning when sampling fieldset.U or fieldset.V. Use fieldset.UV instead
-
+    fieldset.U[particle]  # This will throw a warning when sampling fieldset.U or fieldset.V. Use fieldset.UV instead.
 
 pset = ParticleSet(fieldset=fieldset, pclass=JITParticle, lon=lon, lat=lat, time=time)
 pset.execute(SampleVel_wrong)
 
-# Instead, you should use the code `u, v = fieldset.UV[...]`. With this code, the sampling is consistent with the actual velocity fields used in the advection Kernels. The difference is that on a curvilinear grid, `fieldset.U[..]` returns the velocity in the `i`-direction (the columns on the grid), while `fieldset.UV[...]` returns the velocities in the longitude and latitude direction. Furthermore, only `fieldset.UV[...]` sampling can correctly deal with boundary conditions such as `freeslip` and `partialslip` ([documentation_unstuck_Agrid](https://docs.oceanparcels.org/en/latest/examples/documentation_unstuck_Agrid.html#3.-Slip-boundary-conditions))
-
+# Instead, you should use the code `u, v = fieldset.UV[...]`. With this code, the sampling is consistent with the actual velocity fields used in the advection Kernels. The difference is that on a curvilinear grid, `fieldset.U[..]` returns the velocity in the `i`-direction (the columns on the grid), while `fieldset.UV[...]` returns the velocities in the longitude and latitude direction. Furthermore, only `fieldset.UV[...]` sampling can correctly deal with boundary conditions such as `freeslip` and `partialslip`.
 
 def SampleVel_correct(particle, fieldset, time):
-    u, v = fieldset.UV[particle]
-
+    u, v = fieldset.UV[particle]  # Correct way to sample velocity fields
 
 pset = ParticleSet(fieldset=fieldset, pclass=JITParticle, lon=lon, lat=lat, time=time)
 pset.execute(SampleVel_correct)
 
 # ## Sampling initial values
 
-# In some simulations only the particles initial value within the field is of interest: the variable does not need to be known along the entire trajectory. To reduce computing we can specify the `to_write` argument to the temperature `Variable`. This argument can have three values: `True`, `False` or `'once'`. It determines whether to write the `Variable` to the output file. If we want to know only the initial value, we can enter `'once'` and only the first value will be written to the output file.
-
+# In some simulations, only the particles' initial value within the field is of interest: the variable does not need to be known along the entire trajectory. To reduce computing, we can specify the `to_write` argument to the temperature `Variable`. This argument can have three values: `True`, `False`, or `'once'`. It determines whether to write the `Variable` to the output file. If we want to know only the initial value, we can enter `'once'` and only the first value will be written to the output file.
 
 class SampleParticleOnce(JITParticle):  # Define a new particle class
     temperature = Variable(
         "temperature", initial=0, to_write="once"
     )  # Variable 'temperature'
-
 
 pset = ParticleSet(
     fieldset=fieldset, pclass=SampleParticleOnce, lon=lon, lat=lat, time=time

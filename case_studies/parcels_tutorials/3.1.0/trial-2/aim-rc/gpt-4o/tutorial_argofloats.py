@@ -1,11 +1,15 @@
 
+# # An Argo float
+
+# This tutorial shows how simple it is to construct a Kernel in Parcels that mimics the [vertical movement of Argo floats](https://www.aoml.noaa.gov/phod/argo/images/argo_float_mission.jpg).
+
 from parcels import (
     FieldSet,
     ParticleSet,
     JITParticle,
     AdvectionRK4,
-    StatusCode,
     Variable,
+    ErrorCode,
     download_example_dataset,
 )
 from datetime import timedelta
@@ -54,11 +58,11 @@ def ArgoVerticalMovement(particle, fieldset, time):
             particle.cycle_phase = 0
             particle.cycle_age = 0
 
-    if particle.state == StatusCode.Evaluate:
+    if particle.state == ErrorCode.Evaluate:
         particle.cycle_age += particle.dt  # update cycle_age
 
 
-# Load the GlobCurrent data in the Agulhas region
+# Load the GlobCurrent data in the Agulhas region from the example_data
 example_dataset_folder = download_example_dataset("GlobCurrent_example_data")
 filenames = {
     "U": f"{example_dataset_folder}/20*.nc",
@@ -75,19 +79,22 @@ fieldset.mindepth = fieldset.U.depth[0]  # uppermost layer in the hydrodynamic d
 
 # Define a new Particle type including extra Variables
 class ArgoParticle(JITParticle):
+    # Phase of cycle: init_descend=0, drift=1, profile_descend=2, profile_ascend=3, transmit=4
     cycle_phase = Variable("cycle_phase", dtype=np.int32, initial=0)
     cycle_age = Variable("cycle_age", dtype=np.float32, initial=0.0)
     drift_age = Variable("drift_age", dtype=np.float32, initial=0.0)
 
 
 # Initiate one Argo float in the Agulhas Current
-pset = ParticleSet(fieldset=fieldset, pclass=ArgoParticle, lon=[32], lat=[-31], depth=[0])
+pset = ParticleSet(
+    fieldset=fieldset, pclass=ArgoParticle, lon=[32], lat=[-31], depth=[0]
+)
 
 # Combine Argo vertical movement kernel with built-in Advection kernel
 kernels = ArgoVerticalMovement + pset.Kernel(AdvectionRK4)
 
 # Create a ParticleFile object to store the output
-output_file = pset.ParticleFile(name="argo_float", outputdt=timedelta(minutes=30))
+output_file = pset.ParticleFile(name="argo_float.zarr", outputdt=timedelta(minutes=30))
 
 # Execute the kernels for 30 days, saving data every 30 minutes
 pset.execute(
@@ -99,9 +106,9 @@ pset.execute(
 
 # Plot the trajectory of the Argo float
 ds = xr.open_zarr("argo_float.zarr")
-x = ds["lon"][:].squeeze()
-y = ds["lat"][:].squeeze()
-z = ds["z"][:].squeeze()
+x = ds["lon"][:].values.squeeze()
+y = ds["lat"][:].values.squeeze()
+z = ds["z"][:].values.squeeze()
 ds.close()
 
 fig = plt.figure(figsize=(13, 10))

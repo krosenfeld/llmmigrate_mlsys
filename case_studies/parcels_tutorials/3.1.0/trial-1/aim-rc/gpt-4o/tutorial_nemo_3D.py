@@ -8,20 +8,23 @@ from parcels import (
     download_example_dataset,
     Field,
     logger,
-    XarrayDecodedFilter,
+    XarrayDecodedFilter
 )
 from glob import glob
 from datetime import timedelta as delta
 import matplotlib.pyplot as plt
 
-logger.addFilter(XarrayDecodedFilter())  # Add a filter for the xarray decoding warning
+# Add a filter for the xarray decoding warning
+logger.addFilter(XarrayDecodedFilter())
 
+# Download and prepare dataset
 example_dataset_folder = download_example_dataset("NemoNorthSeaORCA025-N006_data")
 ufiles = sorted(glob(f"{example_dataset_folder}/ORCA*U.nc"))
 vfiles = sorted(glob(f"{example_dataset_folder}/ORCA*V.nc"))
 wfiles = sorted(glob(f"{example_dataset_folder}/ORCA*W.nc"))
 mesh_mask = f"{example_dataset_folder}/coordinates.nc"
 
+# Define file paths and variables
 filenames = {
     "U": {"lon": mesh_mask, "lat": mesh_mask, "depth": wfiles[0], "data": ufiles},
     "V": {"lon": mesh_mask, "lat": mesh_mask, "depth": wfiles[0], "data": vfiles},
@@ -35,8 +38,10 @@ dimensions = {
     "W": {"lon": "glamf", "lat": "gphif", "depth": "depthw", "time": "time_counter"},
 }
 
+# Create FieldSet
 fieldset = FieldSet.from_nemo(filenames, variables, dimensions)
 
+# Create ParticleSet
 pset = ParticleSet.from_line(
     fieldset=fieldset,
     pclass=JITParticle,
@@ -46,9 +51,11 @@ pset = ParticleSet.from_line(
     depth=1,
 )
 
+# Define and execute kernels
 kernels = pset.Kernel(AdvectionRK4_3D)
 pset.execute(kernels, runtime=delta(days=4), dt=delta(hours=6))
 
+# Visualization
 depth_level = 8
 print(
     f"Level[{int(depth_level)}] depth is: [{fieldset.W.grid.depth[depth_level]:g} {fieldset.W.grid.depth[depth_level + 1]:g}]"
@@ -62,10 +69,10 @@ pset.show(
 plt.savefig("../figures/tutorial_nemo_3D.png")
 
 # Adding other fields like cell edges
-# It is quite straightforward to add other gridded data, on the same curvilinear or any other type of grid, to the fieldset. 
-# Because it is good practice to make no changes to a FieldSet once a ParticleSet has been defined in it, we redefine the fieldset and add the fields with the cell edges from the coordinates file using FieldSet.add_field().
-
+# Re-define fieldset and add cell edge fields
 fieldset = FieldSet.from_nemo(filenames, variables, dimensions)
+
+# Add additional fields
 e1u = Field.from_netcdf(
     filenames=mesh_mask,
     variable="e1u",

@@ -1,21 +1,19 @@
 
- # An Argo float
+from datetime import timedelta
 
-# This tutorial shows how simple it is to construct a Kernel in Parcels that mimics the [vertical movement of Argo floats](https://www.aoml.noaa.gov/phod/argo/images/argo_float_mission.jpg).
+import matplotlib.pyplot as plt
+import numpy as np
+import xarray as xr
 
 from parcels import (
-    FieldSet,
-    ParticleSet,
-    JITParticle,
     AdvectionRK4,
-    StatusCode,
+    ErrorCode,
+    FieldSet,
+    JITParticle,
+    ParticleSet,
     Variable,
     download_example_dataset,
 )
-from datetime import timedelta
-import numpy as np
-import xarray as xr
-import matplotlib.pyplot as plt
 
 
 # Define the new Kernel that mimics Argo vertical movement
@@ -60,14 +58,9 @@ def ArgoVerticalMovement(particle, fieldset, time):
             particle.cycle_phase = 0
             particle.cycle_age = 0
 
-    if particle.state == StatusCode.Evaluate:
+    if particle.state == ErrorCode.Evaluate:
         particle.cycle_age += particle.dt  # update cycle_age
 
-
-# And then we can run Parcels with this 'custom kernel'.
-# Note that below we use the two-dimensional velocity fields of GlobCurrent, as these are provided as example_data with Parcels.
-# We therefore assume that the horizontal velocities are the same throughout the entire water column. However, the `ArgoVerticalMovement` kernel will work on any `FieldSet`, including from full three-dimensional hydrodynamic data.
-# If the hydrodynamic data also has a Temperature Field, then uncommenting the lines about temperature will also simulate the sampling of temperature.
 
 # Load the GlobCurrent data in the Agulhas region from the example_data
 example_dataset_folder = download_example_dataset("GlobCurrent_example_data")
@@ -99,7 +92,7 @@ pset = ParticleSet(
 )
 
 # combine Argo vertical movement kernel with built-in Advection kernel
-kernels = pset.Kernel(ArgoVerticalMovement) + pset.Kernel(AdvectionRK4)
+kernels = [ArgoVerticalMovement, AdvectionRK4]
 
 # Create a ParticleFile object to store the output
 output_file = pset.ParticleFile(name="argo_float", outputdt=timedelta(minutes=30))
@@ -128,3 +121,4 @@ ax.set_ylabel("Latitude")
 ax.set_zlabel("Depth (m)")
 ax.set_zlim(np.max(z), 0)
 plt.savefig("../figures/ArgoFloat.png")
+

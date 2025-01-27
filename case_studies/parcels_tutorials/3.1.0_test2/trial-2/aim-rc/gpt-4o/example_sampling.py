@@ -1,0 +1,65 @@
+
+import parcels
+import numpy as np
+from datetime import timedelta
+
+
+class SampleParticleInitZero(parcels.JITParticle):
+    temperature = parcels.Variable("temperature", initial=0)
+
+
+class SampleParticleOnce(parcels.JITParticle):
+    temperature = parcels.Variable("temperature", initial=0, to_write="once")
+
+
+def SampleT(particle, fieldset, time):
+    particle.temperature = fieldset.T[time, particle.depth, particle.lat, particle.lon]
+
+
+def SampleVel(particle, fieldset, time):
+    u, v = fieldset.UV[time, particle.depth, particle.lat, particle.lon]
+
+
+def main():
+    # Velocity and temperature fields
+    example_dataset_folder = parcels.download_example_dataset("Peninsula_data")
+    filenames = {'U': f"{example_dataset_folder}/peninsulaU.nc",
+                 'V': f"{example_dataset_folder}/peninsulaV.nc",
+                 'T': f"{example_dataset_folder}/peninsulaT.nc"}
+    variables = {'U': 'U', 'V': 'V', 'T': 'T'}
+    dimensions = {'lat': 'lat', 'lon': 'lon', 'time': 'time'}
+    
+    fieldset = parcels.FieldSet.from_netcdf(filenames, variables, dimensions, allow_time_extrapolation=True)
+
+    # Particle locations and initial time
+    npart = 10
+    lon = 3e3 * np.ones(npart)
+    lat = np.linspace(3e3, 45e3, npart, dtype=np.float32)
+    time = np.zeros(npart)
+
+    # Setup to sample the temperature field
+    pset = parcels.ParticleSet(
+        fieldset=fieldset, pclass=SampleParticleInitZero, lon=lon, lat=lat, time=time
+    )
+    # Casting the SampleT function to a kernel.
+    sample_kernel = pset.Kernel(SampleT)
+
+    # Execute the sample kernel to record the initial temperature of the particles
+    pset.execute(sample_kernel, dt=0)
+    # Sample the temperature of the particles along their trajectories
+    pset.execute(
+        parcels.AdvectionRK4 + sample_kernel,
+        runtime=timedelta(hours=30),
+        dt=timedelta(minutes=5),
+    )
+
+    # Show how to sample the velocity field
+    pset = parcels.ParticleSet(
+        fieldset=fieldset, pclass=parcels.JITParticle, lon=lon, lat=lat, time=time
+    )
+    velocity_kernel = pset.Kernel(SampleVel)
+    pset.execute(velocity_kernel, runtime=timedelta(hours=30), dt=timedelta(minutes=5))
+
+
+if __name__ == "__main__":
+    main()
