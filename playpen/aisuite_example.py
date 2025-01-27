@@ -1,7 +1,8 @@
 import aisuite as ai
 client = ai.Client()
 
-models = ["ollama:llama3.2", "openai:gpt-4o-mini"]
+# models = ["ollama:llama3.2", "openai:gpt-4o-mini"]
+models = ["anthropic:claude-3-5-haiku-20241022"]
 
 messages = [
     {"role": "system", "content": "Respond in Pirate English."},
