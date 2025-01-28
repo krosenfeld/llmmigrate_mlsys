@@ -108,6 +108,7 @@ def plot_tokens():
         df = df.with_columns(pl.col('date').cast(pl.Date).alias('datetime'))
         ax.plot(df['datetime'], df['diff_tokens'] / 1e6, label='diff')
         ax.plot(df['datetime'], df['repo_tokens'] / 1e6, label='repository')
+        print('repo:', len(df['datetime']))
         # rotate x tick labels for better readability
         plt.xticks(rotation=45)
     

@@ -13,6 +13,7 @@ MODELS = sc.odict({
     'gpt-4o': 'openai:gpt-4o-2024-08-06',
 })
 
+
 def fix_custom_id(s: str, replacement='-') -> str:
     # remove *.py
     s = s.replace(".py", "")

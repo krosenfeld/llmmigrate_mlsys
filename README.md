@@ -1,9 +1,14 @@
 # llmmigrate_paper
 Code for conference paper on LLMMigrate
 
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+
 ## Setup
 0. Install [`uv`](https://github.com/astral-sh/uv). We use `uv` to manage the environments for running `llmmigrate` and the case studes.
 1. (optional) install [`ollama`](https://ollama.com/download). This allows you to use open-source models for the assessment. To run the model locally then run `ollama serve` and then the model e.g., `ollama run llama3.2:3b`.
+
+Note:
+https://github.com/ollama/ollama/blob/main/docs/faq.md#how-can-i-specify-the-context-window-size
 
 ## Usage
 
@@ -42,3 +47,6 @@ NOTE: If you prefer to use another virual environmnet (e.g., `conda`/`mamba` or 
 ```bash
 uv add git+https://github.com/starsimhub/starsim.git --rev 6de01639f121c4e7bd6f1c1b1bcccab9b1b79e7f
 ```
+
+LLM MMLU leaderboard:
+- https://huggingface.co/spaces/TIGER-Lab/MMLU-Pro

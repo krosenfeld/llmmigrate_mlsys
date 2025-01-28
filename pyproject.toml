@@ -17,6 +17,8 @@ dependencies = [
     "tinydb>=4.8.2",
     "toml>=0.10.2",
     "seaborn>=0.13.2",
+    "ipykernel>=6.29.5",
+    "pyfcf>=0.1.1",
 ]
 
 [tool.setuptools.packages.find]
