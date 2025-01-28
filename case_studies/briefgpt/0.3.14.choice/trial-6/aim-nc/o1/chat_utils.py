@@ -1,7 +1,3 @@
-Below is a version of the original code that keeps the same functionality and structure but uses imports and function calls compatible with langchain==0.3.14. Most changes are in the import statements (pointing to the updated module paths) and ensuring FAISS load/save calls conform to the newer arguments.
-
---------------------------------------------------------------------------------
-
 import os
 
 import nltk
@@ -125,10 +121,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-Explanation of changes:
-1. Imports for OpenAIEmbeddings, FAISS, and OpenAI were updated to match their locations in langchain==0.3.14.  
-2. The call to FAISS.load_local now explicitly sets folder_path, embeddings, and index_name arguments to mirror the updated signature in langchain==0.3.14.  
-3. The rest of the code structure, prompts usage, and logic remain the same.

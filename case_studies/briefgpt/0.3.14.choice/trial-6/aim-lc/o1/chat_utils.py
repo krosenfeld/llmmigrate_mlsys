@@ -1,7 +1,3 @@
-Here is the code refactored for compatibility with the updated langchain library. The functionality and overall structure remain the same, but references have been updated to use the newer langchain modules:
-
---------------------------------------------------------------------------------
-
 import os
 
 # Updated imports from newer langchain modules:
@@ -126,11 +122,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output:", output)
     return output
-
---------------------------------------------------------------------------------
-
-Explanation of changes:
-
-• Imports for embeddings and FAISS have been updated to use langchain_community’s modules, which reflect recent updates to langchain and related community-maintained integrations.  
-• The original OpenAI LLM import is replaced by ChatOpenAI, which is compatible with newer chat-based usage.  
-• The rest of the code is unchanged apart from these import and usage adjustments, preserving the overall style, method structure, and logic.  

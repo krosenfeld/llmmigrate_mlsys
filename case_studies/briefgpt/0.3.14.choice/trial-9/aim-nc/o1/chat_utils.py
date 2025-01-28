@@ -1,7 +1,3 @@
-Below is a refactored version of your original code to work with langchain==0.3.14. The main change involves using FAISS’s save_local/load_local methods without the previously used “index_name” argument. The rest of the code and its overall structure remain the same.
-
---------------------------------------------------------------------------------
-
 import os
 
 from langchain.text_splitter import RecursiveCharacterTextSplitter

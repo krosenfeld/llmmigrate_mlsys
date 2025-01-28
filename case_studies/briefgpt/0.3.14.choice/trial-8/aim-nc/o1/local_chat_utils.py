@@ -1,6 +1,3 @@
-Below is a refactored version compatible with langchain==0.3.14. The overall structure, style, and functionality remain the same, but note that we now import FAISS directly from langchain.vectorstores instead of langchain:
-
---------------------------------------------------------------------------------
 import os
 
 from langchain.vectorstores import FAISS
@@ -48,4 +45,3 @@ def load_db_from_file_and_create_if_not_exists_local(file_path, model_name):
     else:
         st.warning("Something went wrong... failed to load chat embeddings.")
     return db
---------------------------------------------------------------------------------

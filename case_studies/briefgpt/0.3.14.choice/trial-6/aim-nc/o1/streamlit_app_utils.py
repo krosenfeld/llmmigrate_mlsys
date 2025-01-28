@@ -1,13 +1,3 @@
-Below is an updated version of your code that uses langchain==0.3.14. The core functionality, structure, and style have been retained. The key changes are:
-
-• Replacing "from langchain import FAISS" with "from langchain.vectorstores import FAISS".  
-• Replacing ".call_as_llm" methods with ".predict" calls for ChatOpenAI usage.  
-• Minor adjustments to FAISS.load_local parameters to match the updated signature.
-
---------------------------------------------------------------------------------
-Refactored Code
---------------------------------------------------------------------------------
-
 import PyPDF2
 
 from io import StringIO

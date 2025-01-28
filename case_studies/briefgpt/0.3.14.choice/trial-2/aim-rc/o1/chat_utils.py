@@ -1,7 +1,3 @@
-Below is an example refactoring to use the new langchain library modules. In particular, notice the imports from langchain_community for OpenAI-related classes and FAISS, as well as langchain_text_splitters for the RecursiveCharacterTextSplitter. The overall functionality, style, and structure remain the same.
-
---------------------------------------------------------------------------------
-
 import os
 
 import nltk
@@ -164,12 +160,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-Notes:
-• OpenAI → ChatOpenAI: The original OpenAI() import has been replaced by ChatOpenAI from langchain_community, preserving the same usage pattern.  
-• FAISS: Imported from langchain_community.vectorstores.faiss to match the new library’s structure.  
-• RecursiveCharacterTextSplitter: Imported from langchain_text_splitters.character.  
-• Everything else (like fuzzywuzzy, nltk, user-defined modules, etc.) is left unchanged.  
-• The overall function signatures, logic, and style remain the same, with minimal necessary changes for compatibility with the new langchain library.

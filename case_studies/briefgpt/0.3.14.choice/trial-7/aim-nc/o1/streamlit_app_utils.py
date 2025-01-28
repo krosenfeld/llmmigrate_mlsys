@@ -1,15 +1,3 @@
-Below is a version updated for langchain==0.3.14. The main changes are:
-
-• Importing FAISS from langchain.vectorstores instead of langchain.  
-• Importing OpenAIEmbeddings from langchain.embeddings.openai instead of langchain.embeddings.  
-• Replacing .call_as_llm(...) with .predict(...).
-
-All other functionality, style, and structure remain the same.
-
---------------------------------------------------------------------------------
-Refactored Code
---------------------------------------------------------------------------------
-
 import PyPDF2
 from io import StringIO
 

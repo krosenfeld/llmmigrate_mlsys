@@ -1,9 +1,3 @@
-Below is a version of your code refactored to align with the current langchain library. The overall style, functionality, and structure have been maintained, while method calls and imports have been updated for compatibility.
-
---------------------------------------------------------------------------------
-REFACTORED CODE
---------------------------------------------------------------------------------
-
 import os
 import PyPDF2
 import streamlit as st
@@ -257,25 +251,3 @@ def load_dir_chat_embeddings(file_path):
         st.warning("Loading embeddings failed. Please try again.")
         return None
     return db
-
---------------------------------------------------------------------------------
-Explanation of Key Changes:
---------------------------------------------------------------------------------
-1. Imports:  
-   • "from langchain.vectorstores import FAISS" replaces the deprecated "from langchain import FAISS."  
-   • "from langchain.embeddings import OpenAIEmbeddings" is used instead of older or custom embedding import paths.  
-   • "from langchain.chat_models import ChatOpenAI" is used for LLM calls.  
-
-2. Replacing .call_as_llm(...) with .predict(...):  
-   In recent versions of langchain, the ChatOpenAI class supports .predict(...) to submit a prompt and receive a string response.  
-
-3. Minor Adjustments:  
-   • The rest of the code is structurally the same: summarizing documents, validating token counts, saving embeddings, etc.  
-   • The model names "gpt-4o" or "gpt-4o-mini" are kept to match your custom usage. They are not official OpenAI model names, but the code remains consistent with your original logic.  
-
-4. Overall Functionality:  
-   • Checks for GPT-4 usage remain.  
-   • Summaries, token limits, and file interactions remain identical in logic.  
-   • Database loading via FAISS and local embeddings remain the same in flow.  
-
-This updated version should work correctly with the modern langchain library while keeping the rest of your application’s workflow and style intact.

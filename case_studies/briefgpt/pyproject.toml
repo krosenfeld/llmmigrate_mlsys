@@ -5,8 +5,10 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "coverage>=7.6.10",
     "faiss-cpu>=1.9.0.post1",
     "fuzzywuzzy>=0.18.0",
+    "langchain-cli>=0.0.35",
     "langchain==0.3.14",
     "langchain-community>=0.3.14",
     "matplotlib>=3.10.0",
@@ -18,5 +20,4 @@ dependencies = [
     "scikit-learn>=1.6.1",
     "streamlit-chat>=0.1.1",
     "tiktoken>=0.8.0",
-    "transformers>=4.48.0",
-]
+    "transformers>=4.48.0"]

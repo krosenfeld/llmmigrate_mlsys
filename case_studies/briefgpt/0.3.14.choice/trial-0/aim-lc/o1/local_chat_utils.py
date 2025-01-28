@@ -1,6 +1,3 @@
-Below is a refactored version of your code that updates imports and references in a way consistent with the newer langchain libraries, while preserving the same functionality and structure. The key changes include switching FAISS imports to the updated langchain_community.vectorstores path, adjusting references to the HuggingFace instruct embeddings, and specifying the allow_dangerous_deserialization parameter in load_local for compatibility with the updated FAISS class.
-
---------------------------------------------------------------------------------
 import os
 
 import streamlit as st
@@ -73,9 +70,3 @@ def load_db_from_file_and_create_if_not_exists_local(file_path, model_name):
     else:
         st.warning("Something went wrong... failed to load chat embeddings.")
     return db
---------------------------------------------------------------------------------
-
-Explanation of Changes:
-• Imports for FAISS, embeddings, and text splitters now refer to the updated langchain_community modules.  
-• FAISS.load_local includes the allow_dangerous_deserialization=True argument for compatibility with the changed internal loading logic.  
-• Other functionality (doc loading, special character removal, splitting, embedding, etc.) is preserved exactly as originally written.

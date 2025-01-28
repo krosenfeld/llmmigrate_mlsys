@@ -1,7 +1,3 @@
-Below is a refactored version that uses the current module paths for FAISS, embeddings, and text splitters, preserving the original workflow, function signatures, and structure:
-
---------------------------------------------------------------------------------
-
 import os
 
 import streamlit as st

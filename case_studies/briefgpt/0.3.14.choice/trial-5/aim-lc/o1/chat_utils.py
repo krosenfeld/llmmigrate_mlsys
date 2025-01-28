@@ -1,7 +1,3 @@
-Below is a refactored version of your original code. It aligns with the updated imports and class locations from the LangChain library (as indicated by the recent refactors and deprecations) but maintains the same overall structure, functionality, and style.
-
---------------------------------------------------------------------------------
-
 import os
 
 # Updated imports to reflect refactored module structure in LangChain
@@ -124,15 +120,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-Explanation of key changes:
-
-• The langchain_community.* import paths now reflect the new file structure for text splitters, embeddings, and vector stores, as indicated by the changes in the diff.  
-• OpenAIEmbeddings now come from langchain_community.embeddings.openai.  
-• FAISS comes from langchain_community.vectorstores.  
-• The OpenAI class has been replaced by ChatOpenAI for the new module structure, but aliased as OpenAI so that your existing call signatures and usage remain the same.  
-• The rest of the code logic is preserved to maintain functionality and structure exactly as written.  
-
-This should ensure your code remains compatible with the updated LangChain library while preserving its original style and capabilities.

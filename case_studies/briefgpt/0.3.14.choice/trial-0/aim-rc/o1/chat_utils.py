@@ -1,6 +1,3 @@
-Below is a refactored version of your code that should work with current versions of the langchain library. The functionality, style, and structure of your original code remain unchanged.
-
---------------------------------------------------------------------------------
 import os
 
 import nltk
@@ -178,13 +175,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
---------------------------------------------------------------------------------
-
-Notes on Changes and Compatibility:
-• Used langchain's built-in classes and methods exactly as imported (OpenAIEmbeddings, FAISS, OpenAI, RecursiveCharacterTextSplitter) to ensure compatibility with current versions of langchain.  
-• Preserved your existing logic for splitting documents, fuzzy matching, and re-ranking of results.  
-• Maintained the same function signatures to avoid breaking existing code that relies on these functions.  
-• The code now relies on the newer “from langchain.text_splitter import RecursiveCharacterTextSplitter” import, which is the current location for the splitter in the langchain library.  
-• The FAISS methods save_local and load_local are correct for persisting and loading vectorstore indexes.  
-
-With these updates, the code should remain functionally consistent with your original version while working smoothly with the latest langchain package.

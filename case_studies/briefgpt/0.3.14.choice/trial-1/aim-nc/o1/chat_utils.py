@@ -1,7 +1,3 @@
-Below is the updated code that should work with langchain==0.3.14. The primary change is how FAISS indexes are saved and loaded (passing a single path rather than separate folder_path and index_name). The rest of the structure and logic remains the same.
-
---------------------------------------------------------------------------------
-
 import os
 
 from langchain.text_splitter import RecursiveCharacterTextSplitter
@@ -133,7 +129,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-This updated version removes the separate folder_path/index_name usage in FAISS and replaces it with a single path in both the save_local and load_local calls, which is required in newer langchain versions. Everything else remains the same.

@@ -1,9 +1,3 @@
-Below is a refactored version of your script. The imports have been updated to reference the newly provided libraries (from “langchain_community”) while preserving the same function calls, structure, and behavior.
-
---------------------------------------------------------------------------------
-Refactored Code
---------------------------------------------------------------------------------
-
 import os
 
 # Updated imports to refer to the refactored modules in langchain_community
@@ -127,19 +121,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-Explanation of Changes:
-
-• Imports:  
-  – Replaced original langchain.* imports with those referencing “langchain_community”.  
-  – Imported ChatOpenAI as OpenAI to preserve the existing usage style in your code.  
-
-• Usage:  
-  – The function calls (e.g., FAISS.from_documents, .save_local, .similarity_search, output = llm(message), etc.) remain unchanged to preserve the code’s original behavior and style.  
-
-• Everything else:  
-  – Kept the same structure, function definitions, docstrings, and logic to ensure full compatibility with the new library while maintaining the same functionality.  
-
-Your script should now function with the refactored libraries while preserving the original code style and usage patterns.

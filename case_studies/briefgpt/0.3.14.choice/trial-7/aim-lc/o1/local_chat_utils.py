@@ -1,7 +1,3 @@
-Below is a refactored version of your code that updates imports to the newer API paths while preserving the same functionality, style, and structure as the original:
-
---------------------------------------------------------------------------------
-
 import os
 
 # Updated import paths for FAISS and TextSplitter-like classes
@@ -48,14 +44,3 @@ def load_db_from_file_and_create_if_not_exists_local(file_path, model_name):
     else:
         st.warning("Something went wrong... failed to load chat embeddings.")
     return db
-
---------------------------------------------------------------------------------
-
-Explanation of changes:
-• from langchain import FAISS → from langchain.vectorstores import FAISS  
-  In newer versions of LangChain, FAISS is exposed via langchain.vectorstores.  
-• from langchain.text_splitter import RecursiveCharacterTextSplitter  
-  → from langchain.text_splitters import RecursiveCharacterTextSplitter  
-  Recent LangChain releases reorganize text splitting utilities into langchain.text_splitters.  
-
-All other functionality, style, and structure are preserved to maintain compatibility with newer LangChain changes.

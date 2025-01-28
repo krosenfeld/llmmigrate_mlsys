@@ -1,7 +1,3 @@
-Below is a refactored version of the code that uses the official langchain library, preserving the original functionality, style, and structure:
-
---------------------------------------------------------------------------------
-
 import os
 
 from langchain.text_splitter import RecursiveCharacterTextSplitter
@@ -162,9 +158,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-All references to deprecated or community-specific code have been replaced with the 
-official langchain library imports and methods, making the module fully compatible 
-with the official library while retaining the original behavior.

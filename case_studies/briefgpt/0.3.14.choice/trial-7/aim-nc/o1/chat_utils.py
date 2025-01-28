@@ -1,8 +1,3 @@
-Below is a refactored version that should work with langchain==0.3.14. The overall structure, style, and functionality have been preserved. The main changes are in the imports for OpenAI embeddings/LLMs and ensuring FAISS.load_local is called with the newer argument order. Any other functionality remains the same.
-
---------------------------------------------------------------------------------
-
-<code>
 import os
 
 from langchain.text_splitter import RecursiveCharacterTextSplitter
@@ -135,4 +130,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
-</code>

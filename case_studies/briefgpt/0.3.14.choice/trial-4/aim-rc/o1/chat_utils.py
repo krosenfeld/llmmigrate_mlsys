@@ -1,7 +1,3 @@
-Below is a version of your code refactored to use the newer langchain import paths, while preserving the structure and functionality as closely as possible.
-
---------------------------------------------------------------------------------
-
 import os
 
 # Updated import paths for newer langchain versions:
@@ -125,10 +121,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-Explanation of Changes:
-• Imports have been updated to match the newer langchain structure. 
-• Functionality and naming are preserved exactly, so the code should behave the same way as before, but with the correct modern import paths. 
-• The rest of the code—functions, logic, and structure—remains unchanged, preserving your existing design and flow.

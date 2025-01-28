@@ -1,6 +1,3 @@
-Here is a refactored version of your code updated for LangChain 0.3.14. The main changes involve how FAISS indexes are saved and loaded (the “index_name” argument is no longer used and must be handled via folder paths).
-
---------------------------------------------------------------------------------
 import os
 
 from langchain.text_splitter import RecursiveCharacterTextSplitter

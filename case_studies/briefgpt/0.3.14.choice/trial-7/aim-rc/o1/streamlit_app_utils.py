@@ -1,9 +1,3 @@
-Below is a version of your code updated to use the newer LangChain import paths and methods, maintaining your original logic, structure, and functionality. The primary change is replacing the old “call_as_llm” usage with the current “predict” method, and updating the FAISS import.
-
---------------------------------------------------------------------------------
-refactored_code.py
---------------------------------------------------------------------------------
-
 import os
 import PyPDF2
 import streamlit as st
@@ -280,11 +274,3 @@ def load_dir_chat_embeddings(file_path):
         return None
 
     return db
-
---------------------------------------------------------------------------------
-
-Explanation of Changes:
-1. Replaced “from langchain import FAISS” with “from langchain.vectorstores import FAISS.”
-2. Switched from “.call_as_llm” to “.predict” when using ChatOpenAI.
-3. Maintained all other logic and function signatures so the workflow remains the same.
-4. Where relevant, added clarifying comments that reflect updated method names and imports in newer versions of LangChain.

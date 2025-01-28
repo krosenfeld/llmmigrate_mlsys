@@ -1,7 +1,3 @@
-Below is a refactored version that relies on the official langchain library objects. It preserves the logic, structure, and functionality of the original code:
-
---------------------------------------------------------------------------------
-
 import os
 
 import streamlit as st
@@ -61,4 +57,3 @@ def load_db_from_file_and_create_if_not_exists_local(file_path, model_name):
         st.warning("Something went wrong... failed to load chat embeddings.")
     return db
 
---------------------------------------------------------------------------------

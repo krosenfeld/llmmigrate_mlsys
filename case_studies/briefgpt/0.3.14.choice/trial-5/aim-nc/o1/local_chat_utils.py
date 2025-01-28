@@ -1,9 +1,3 @@
-Below is a refactored version of your code that maintains the same functionality and structure, updated for langchain==0.3.14. The main differences include:  
-• Importing FAISS from langchain.vectorstores instead of langchain  
-• Adjusting calls to save_local and load_local so they use a folder path instead of the deprecated index_name parameter
-
---------------------------------------------------------------------------------
-
 import os
 
 import streamlit as st

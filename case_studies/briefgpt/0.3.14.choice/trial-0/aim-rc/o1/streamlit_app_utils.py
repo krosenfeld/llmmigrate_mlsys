@@ -1,7 +1,3 @@
-Below is a refactored version of your code that uses langchain’s current library modules and methods, preserving your original structure, style, and functionality. The main change is replacing the now-removed "call_as_llm" call with "predict" in ChatOpenAI.
-
-────────────────────────────────────────────────────────────────────────────────
-
 import PyPDF2
 import streamlit as st
 
@@ -283,16 +279,3 @@ def load_dir_chat_embeddings(file_path):
         st.warning("Loading embeddings failed. Please try again.")
         return None
     return db
-
-────────────────────────────────────────────────────────────────────────────────
-
-Notes on Key Changes:
-
-• Updated imports to use langchain’s official modules for FAISS, ChatOpenAI, and OpenAIEmbeddings:  
-  from langchain.vectorstores import FAISS  
-  from langchain.chat_models import ChatOpenAI  
-  from langchain.embeddings import OpenAIEmbeddings  
-
-• Replaced the old call_as_llm("Hi") calls with predict("Hi"), providing an equivalent synchronous usage.  
-
-Everything else—variables, function structure, file and doc parsing logic—remains the same. This keeps your style, structure, and functionality intact, while making your code compatible with the langchain library.

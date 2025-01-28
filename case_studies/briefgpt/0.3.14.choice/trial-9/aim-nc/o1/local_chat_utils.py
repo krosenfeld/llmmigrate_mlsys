@@ -1,9 +1,3 @@
-Below is a refactored version to target langchain==0.3.14 while preserving the same style, functionality, and structure. The main changes involve:  
-• Using "from langchain.vectorstores import FAISS" (instead of "from langchain import FAISS")  
-• Adjusting the save/load mechanism to remove the index_name parameter. Instead, each index is saved/loaded to/from a dedicated subfolder under "local_embeddings".  
-
---------------------------------------------------------------------------------
-
 import os
 
 import streamlit as st

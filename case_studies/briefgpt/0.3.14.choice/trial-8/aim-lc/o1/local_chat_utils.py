@@ -1,6 +1,3 @@
-Below is the same code refactored to use the more recent langchain imports for FAISS and the text splitter. The functionality, style, and structure remain unchanged.
-
---------------------------------------------------------------------------------
 
 import os
 

@@ -1,10 +1,3 @@
-Below is a refactored version of your code that uses the updated FAISS and text splitter APIs while preserving the same overall structure and functionality. The changes primarily involve:  
-• Importing FAISS from langchain_community.vectorstores instead of langchain  
-• Importing RecursiveCharacterTextSplitter from langchain_text_splitters  
-• Adjusting the call to FAISS.from_texts (instead of from_documents) to keep metadata.  
-
---------------------------------------------------------------------------------
-
 import os
 
 import streamlit as st
@@ -67,13 +60,3 @@ def load_db_from_file_and_create_if_not_exists_local(file_path, model_name):
     else:
         st.warning("Something went wrong... failed to load chat embeddings.")
     return db
-
---------------------------------------------------------------------------------
-
-Explanation of Changes:  
-• from langchain_community.vectorstores import FAISS is used instead of from langchain import FAISS.  
-• Replace FAISS.from_documents(...) with FAISS.from_texts(...), manually passing in page_content and metadata.  
-• Keep the calls to db.save_local and FAISS.load_local, which have compatible signatures in the updated library.  
-• The text splitter import has been adjusted. If you are using the newer separate package, uncomment the line from langchain_text_splitters import RecursiveCharacterTextSplitter accordingly.  
-
-This version ensures that the code remains aligned with the newer langchain-ecosystem structure while preserving your original functions, naming, and logic.

@@ -1,11 +1,3 @@
-Below is the refactored code that uses langchain==0.3.14. The structure, style, and functionality remain the same as the original. The main changes are:
-
-• Updated imports for ChatOpenAI and FAISS.  
-• Replaced “call_as_llm(…)” calls with “predict(…)”.  
-• Adjusted how FAISS is loaded locally.
-
-────────────────────────────────────────────────────────────────────────────────────────
-
 import PyPDF2
 import os
 import streamlit as st
@@ -279,7 +271,3 @@ def load_dir_chat_embeddings(file_path):
         return None
 
     return db
-
-────────────────────────────────────────────────────────────────────────────────────────
-
-All changes preserve the core functionality and follow the new recommended usage patterns for langchain==0.3.14.

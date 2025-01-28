@@ -1,9 +1,3 @@
-Below is a version of your code that is updated to align with standard, current-style imports from the official LangChain library. The overall structure, external library usage, prompts, and functions are kept the same to preserve existing functionality and style.
-
---------------------------------------------------------------------------------
-Refactored Code:
---------------------------------------------------------------------------------
-
 import os
 import nltk
 from fuzzywuzzy import fuzz
@@ -174,21 +168,3 @@ def hypothetical_document_embeddings(question: str, llm) -> str:
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-Usage Notes:
---------------------------------------------------------------------------------
-• This code uses current constructs from the “langchain” library:
-  - RecursiveCharacterTextSplitter for document splitting.
-  - OpenAIEmbeddings and FAISS for embedding and vector store operations.
-  - OpenAI for the language model interface.
-• If you are using an environment that has older versions of langchain installed, make
-  sure to upgrade with:
-      pip install --upgrade langchain
-• The rest of the logic (prompt handling, fuzzy matching, NLTK-based stopword removal,
-  etc.) remains unchanged.
-• Be sure you have valid environment variables or configuration for OpenAI API usage
-  (e.g., “OPENAI_API_KEY”).
-
-With these adjustments, the code should function seamlessly with the contemporary
-version of the LangChain library while preserving the original style and behavior.

@@ -1,9 +1,3 @@
-Below is a version of your code that uses the standard “langchain” library imports and maintains functionality, style, and structure:
-
---------------------------------------------------------------------------------
-Refactored code:
---------------------------------------------------------------------------------
-
 import os
 
 from langchain.text_splitter import RecursiveCharacterTextSplitter
@@ -238,12 +232,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-Explanation of main changes:
-• Imports reference the standard “langchain” library modules: RecursiveCharacterTextSplitter, OpenAIEmbeddings, FAISS, and OpenAI.  
-• Code structure, function signatures, docstrings, fuzzy matching, and prompt usage remain the same.  
-• The logic for creation/loading of embeddings and the retrieval + rerank pipeline is unchanged.  
-
-This refactoring should ensure compatibility with the current langchain library while preserving your existing functionality.

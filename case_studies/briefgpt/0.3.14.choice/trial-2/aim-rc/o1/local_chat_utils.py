@@ -1,6 +1,3 @@
-Below is an example of how you can refactor your code so that it works with the current LangChain library, while preserving the style, functionality, and structure of the original:
-
--------------------------------------------------------------------------------
 import os
 import streamlit as st
 
@@ -47,10 +44,3 @@ def load_db_from_file_and_create_if_not_exists_local(file_path, model_name):
     else:
         st.warning("Something went wrong... failed to load chat embeddings.")
     return db
--------------------------------------------------------------------------------
-
-Explanation of changes:
-• Updated imports to “langchain.vectorstores.FAISS” and “langchain.text_splitter.RecursiveCharacterTextSplitter,” which align with LangChain’s newer structure.  
-• Preserved function signatures and overall flow (creating embeddings, splitting documents, creating/loading a FAISS index, and returning a vector store).  
-• Kept the same Streamlit user feedback strings and spinner messages.  
-• Maintained the same doc_loader and remove_special_tokens from your custom utility module.

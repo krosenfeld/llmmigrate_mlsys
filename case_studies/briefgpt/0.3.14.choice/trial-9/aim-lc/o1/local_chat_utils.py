@@ -1,9 +1,3 @@
-Below is a refactored version of your code that maintains a similar style, functionality, and structure to your original script. The key changes are:  
-• Updating the FAISS import to reflect the current approach in LangChain.  
-• Allowing deserialization when loading the saved local index (this is required by newer versions of LangChain FAISS utilities).  
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
 import os
 
 # Updated import for FAISS to maintain compatibility with recent LangChain versions

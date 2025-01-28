@@ -1,7 +1,3 @@
-Below is an updated version of your code that should work with langchain==0.3.14. The overall flow, function signatures, and structure remain the same. The primary change involves using from langchain.vectorstores import FAISS and adjusting how save_local and load_local are called (by supplying a combined folder path rather than a separate index_name).
-
---------------------------------------------------------------------------------
-
 import os
 
 from langchain.vectorstores import FAISS

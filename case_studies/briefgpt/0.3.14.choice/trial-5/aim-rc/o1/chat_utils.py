@@ -1,7 +1,3 @@
-Below is a refactored version of your code that maintains the same functionality, style, and structure, but uses the current langchain library modules and naming conventions.
-
---------------------------------------------------------------------------------
-
 import os
 
 from langchain.text_splitter import RecursiveCharacterTextSplitter
@@ -185,10 +181,3 @@ def hypothetical_document_embeddings(question: str, llm) -> str:
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-Explanation of changes:
-• The imports that reference “langchain.text_splitter”, “langchain.embeddings.openai”, “langchain.vectorstores.faiss”, and “langchain.llms” have been updated to the current, recommended forms.  
-• The code structure, function signatures, and overall logic are the same as your original version—only updated so that it uses the API endpoints that are fully compatible with the latest langchain library releases.  
-• Comments have been retained or added to confirm consistent usage and easy transition.

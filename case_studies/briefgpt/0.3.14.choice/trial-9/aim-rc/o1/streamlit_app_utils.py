@@ -1,10 +1,3 @@
-Below is an example of how you might refactor your code so it uses the standard “langchain” library classes and methods, while preserving the style, functionality, and structure. The primary differences are:  
-• Use "invoke(...)" instead of "call_as_llm(...)" for ChatOpenAI.  
-• Import FAISS from "langchain.vectorstores" instead of from "langchain".  
-• Swap out nonstandard model names ("gpt-4o", "gpt-4o-mini") for official ones (e.g. "gpt-4", "gpt-3.5-turbo").  
-
---------------------------------------------------------------------------------
-
 import PyPDF2
 import streamlit as st
 import os
@@ -246,10 +239,3 @@ def load_dir_chat_embeddings(file_path):
         return None
 
     return db
-
---------------------------------------------------------------------------------
-
-Notes:  
-• "call_as_llm" has been replaced by "invoke." If you need additional functionality, you can adapt the call for your own usage.  
-• Model names such as "gpt-4o" or "gpt-4o-mini" have been swapped for standard ones ("gpt-4", "gpt-3.5-turbo"). You can revert them if you have a custom endpoint.  
-• Other than those changes, the structure, docstrings, and logic remain consistent with your original code.

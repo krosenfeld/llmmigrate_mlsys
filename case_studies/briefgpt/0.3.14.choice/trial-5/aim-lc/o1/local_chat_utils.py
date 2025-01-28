@@ -1,7 +1,3 @@
-Below is a refactored version that uses the latest, more explicit import paths for FAISS, HuggingFaceInstructEmbeddings, and RecursiveCharacterTextSplitter while preserving the functionality, style, and structure of your original code.
-
---------------------------------------------------------------------------------
-
 import os
 
 import streamlit as st

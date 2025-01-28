@@ -1,7 +1,3 @@
-Below is a refactored version that works with the standard “langchain” library. It preserves the same functionality, style, and structure as your original code.
-
---------------------------------------------------------------------------------
-
 import os
 
 import streamlit as st

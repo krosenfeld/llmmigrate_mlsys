@@ -1,7 +1,3 @@
-Below is a refactored version of your code that replaces the deprecated "call_as_llm" usage with the newer "predict" method from langchain. Other than that change, all structure and functionality remain the same.
-
---------------------------------------------------------------------------------
-
 import PyPDF2
 
 from io import StringIO

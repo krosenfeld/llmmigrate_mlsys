@@ -1,11 +1,3 @@
-Below is a refactored version of your code that works with langchain==0.3.14.  
-Most changes focus on updating ChatOpenAI calls (replacing call_as_llm with predict) and adjusting FAISS imports/usage.  
-Everything else remains structurally and stylistically the same as your original code.
-
---------------------------------------------------------------------------------
-Refactored code (langchain==0.3.14)
---------------------------------------------------------------------------------
-  
 import PyPDF2
 import streamlit as st
 import os

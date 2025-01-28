@@ -1,11 +1,3 @@
-Below is a refactored version of your code that uses the official langchain library.  
-References to the deprecated call_as_llm method have been replaced with predict,  
-and imports for FAISS, ChatOpenAI, and OpenAIEmbeddings are now taken from the  
-official langchain packages. Other structures, style, and functionality have  
-been preserved.  
-
-────────────────────────────────────────────────────────────
-
 import PyPDF2
 import streamlit as st
 import os

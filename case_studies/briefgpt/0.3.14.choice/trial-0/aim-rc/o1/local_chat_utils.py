@@ -1,7 +1,3 @@
-Below is a refactored version using the current "langchain" imports and APIs for FAISS, HuggingFaceInstructEmbeddings, and RecursiveCharacterTextSplitter while preserving your original code’s functionality and structure:
-
---------------------------------------------------------------------------------
-
 import os
 
 import streamlit as st
@@ -85,11 +81,3 @@ def load_db_from_file_and_create_if_not_exists_local(
     else:
         st.warning("Something went wrong... failed to load chat embeddings.")
     return db
-
---------------------------------------------------------------------------------
-
-Explanation of Updates:
-• Imports now pull FAISS from langchain.vectorstores.  
-• Still use HuggingFaceInstructEmbeddings from langchain.embeddings.  
-• RecursiveCharacterTextSplitter is imported from langchain.text_splitter.  
-• The rest of the code (e.g., doc_loader, remove_special_tokens, the function signatures, local saving/loading workflow) remains unchanged to preserve style and functionality.

@@ -1,7 +1,3 @@
-Below is a version of the same code refactored to use the current import locations for FAISS and related classes from langchain. The functionality, style, and structure remain unchanged:
-
---------------------------------------------------------------------------------
-
 import os
 
 import streamlit as st

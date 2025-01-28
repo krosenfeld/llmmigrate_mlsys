@@ -1,7 +1,3 @@
-Below is a refactored version of your code that updates the imports to match the newer langchain library structure, while preserving the same functionality, style, and structure as before. The use of “.call_as_llm()” remains for compatibility, even though it is now deprecated in the updated library.
-
---------------------------------------------------------------------------------
-
 import PyPDF2
 from io import StringIO
 
@@ -287,10 +283,3 @@ def load_dir_chat_embeddings(file_path):
         return None
 
     return db
-
---------------------------------------------------------------------------------
-
-Notes:
-• Imports for ChatOpenAI, FAISS, and OpenAIEmbeddings are now taken from the “langchain_community” packages.  
-• Methods such as “.call_as_llm()” remain for backwards-compatibility (although they are deprecated).  
-• The overall logic, structure, and style of the original code are preserved.  

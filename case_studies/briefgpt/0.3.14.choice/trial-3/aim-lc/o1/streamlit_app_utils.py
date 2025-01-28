@@ -1,7 +1,3 @@
-Below is a refactored version of the original code. It updates imports and replaces the deprecated "call_as_llm" method calls with "invoke(...).content" to ensure compatibility with newer versions of the LangChain library, maintaining the same overall functionality, style, and structure.
-
---------------------------------------------------------------------------------
-
 import PyPDF2
 from io import StringIO
 
@@ -251,22 +247,3 @@ def load_dir_chat_embeddings(file_path):
         return None
 
     return db
-
---------------------------------------------------------------------------------
-
-Explanation of Changes:
-
-1. Imports:  
-   - "from langchain import FAISS" ⇒ "from langchain_community.vectorstores import FAISS"  
-   - "from langchain.chat_models import ChatOpenAI" ⇒ "from langchain_community.chat_models import ChatOpenAI"  
-   - "from langchain.embeddings import OpenAIEmbeddings" ⇒ "from langchain_community.embeddings import OpenAIEmbeddings"  
-
-2. Deprecated "call_as_llm":  
-   - Replaced all calls to .call_as_llm("Hi") with .invoke("Hi").content.  
-   - The new .invoke(...) method returns a BaseMessage instead of a string, so we append ".content" to preserve the original behavior of checking or returning text.  
-
-3. Structure and Style:  
-   - Retained the original function definitions, docstrings, and logic flow.  
-   - Only updated relevant method calls and imports to align with the new library's API.  
-
-This ensures continued compatibility with the refactored LangChain library while preserving the original functionality.

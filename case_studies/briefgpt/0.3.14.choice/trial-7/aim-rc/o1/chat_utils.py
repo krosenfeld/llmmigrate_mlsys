@@ -1,9 +1,3 @@
-Below is a refactored version of your code that uses the official langchain library in a style and structure similar to your original, while maintaining the same functionality.
-
---------------------------------------------------------------------------------
-Refactored Code
---------------------------------------------------------------------------------
-
 import os
 
 from langchain.text_splitter import RecursiveCharacterTextSplitter
@@ -231,17 +225,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(prompt_input)
     print("Hypothetical context output:", output)
     return output
-
---------------------------------------------------------------------------------
-Notes on Compatibility
---------------------------------------------------------------------------------
-1. All references to langchain library components (RecursiveCharacterTextSplitter, 
-   OpenAIEmbeddings, FAISS, and OpenAI) are compatible with the current 
-   langchain Python package.  
-2. The method signatures for FAISS's save_local and load_local remain consistent 
-   and should work as shown.  
-3. The usage of split_documents from RecursiveCharacterTextSplitter matches 
-   langchain’s current API, which returns a list of Document objects.  
-
-This refactored code should run under the official langchain library while 
-maintaining the same structure, style, and functionality you originally had.

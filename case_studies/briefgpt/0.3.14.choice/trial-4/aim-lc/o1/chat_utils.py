@@ -1,6 +1,3 @@
-Below is a refactored version of your code that preserves the same style, functionality, and structure, while ensuring compatibility with the latest langchain changes. The main adjustments are importing the RecursiveCharacterTextSplitter from the new location and passing the “allow_dangerous_deserialization” parameter when loading FAISS indices.
-
---------------------------------------------------------------------------------
 import os
 
 # Updated import for the text splitter
@@ -138,7 +135,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-Tip: When loading an existing FAISS index using newer versions of langchain, the “allow_dangerous_deserialization=True” parameter is usually required due to internal security safeguards that prevent automatic pickle-based loading unless you explicitly trust the source of the data.

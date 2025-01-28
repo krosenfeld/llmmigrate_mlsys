@@ -1,7 +1,3 @@
-Below is the refactored version of your code. The primary changes ensure it aligns with the current langchain library imports and function calls. The overall structure, style, and functionality remain the same as your original script.
-
---------------------------------------------------------------------------------
-
 import os
 
 from langchain.text_splitter import RecursiveCharacterTextSplitter
@@ -164,14 +160,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-Explanation of Changes:
-1. Kept import lines referencing standard langchain modules (e.g., RecursiveCharacterTextSplitter, OpenAIEmbeddings, FAISS, OpenAI).  
-2. Ensured functions like "from_documents", "save_local", and "load_local" are called in alignment with current langchain patterns.  
-3. Maintained the existing function signatures, docstrings, and logic to preserve style, functionality, and structure.  
-4. Used get(...) for doc.metadata in source_formatter to avoid potential KeyError if "source" is missing.  
-5. Clarified minor textual prompts in docstrings and code comments.  
-
-This version should be compatible with recent versions of langchain while preserving your script’s original logic and design.

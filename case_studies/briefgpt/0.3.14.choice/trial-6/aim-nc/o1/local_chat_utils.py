@@ -1,9 +1,3 @@
-Below is an updated version of the code that maintains the same functionality, style, and structure, but is refactored to work with langchain==0.3.14. The primary changes are:  
-1) Importing FAISS from langchain.vectorstores.  
-2) Replacing HuggingFaceInstructEmbeddings with InstructorEmbeddings.
-
---------------------------------------------------------------------------------
-
 import os
 
 from langchain.vectorstores import FAISS

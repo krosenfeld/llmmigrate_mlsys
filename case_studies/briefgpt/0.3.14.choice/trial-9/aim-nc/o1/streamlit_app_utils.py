@@ -1,7 +1,3 @@
-Below is a version of your code refactored for langchain==0.3.14. The overall style, functionality, and structure remain the same, with minor updates to import statements and ChatOpenAI usage:
-
---------------------------------------------------------------------------------
-
 import PyPDF2
 from io import StringIO
 
@@ -244,12 +240,3 @@ def load_dir_chat_embeddings(file_path):
         return None
 
     return db
-
---------------------------------------------------------------------------------
-
-Summary of changes:
-• Replaced “from langchain import FAISS” with “from langchain.vectorstores import FAISS”.  
-• Updated calls to ChatOpenAI so that “max_tokens” is passed via “model_kwargs”.  
-• Replaced “call_as_llm(…)” with “predict(…)” to reflect the updated ChatOpenAI interface.  
-
-This should allow the code to run under langchain==0.3.14 with the same functionality.

@@ -1,7 +1,3 @@
-Below is a refactored version of the code that updates the deprecated "call_as_llm" usage and changes the FAISS import to the current location in the langchain library. All other functionality and structure remain the same.
-
---------------------------------------------------------------------------------
-
 import PyPDF2
 import streamlit as st
 import os

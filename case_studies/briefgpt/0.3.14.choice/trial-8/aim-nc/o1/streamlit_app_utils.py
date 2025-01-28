@@ -1,10 +1,3 @@
-Below is a refactored version compatible with langchain==0.3.14. The primary changes are:  
-• Updated FAISS imports to "from langchain.vectorstores import FAISS".  
-• Updated OpenAIEmbeddings import to "from langchain.embeddings.openai import OpenAIEmbeddings".  
-• Replaced ".call_as_llm(...)" with ".predict(...)" when checking API functionality.  
-• Retained the original structure, docstrings, and functionality.
-
-––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
 import PyPDF2
 from io import StringIO
 

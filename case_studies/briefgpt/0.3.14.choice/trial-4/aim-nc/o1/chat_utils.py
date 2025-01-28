@@ -1,7 +1,3 @@
-Below is a minimal refactor for langchain==0.3.14 that preserves your existing code structure, style, and functionality. The main required changes involve using the newer save_local / load_local methods for the FAISS vector store, which no longer accept “folder_path” and “index_name” as separate kwargs. Instead, simply pass one combined path for saving and loading.
-
---------------------------------------------------------------------------------
-
 import os
 
 from langchain.text_splitter import RecursiveCharacterTextSplitter

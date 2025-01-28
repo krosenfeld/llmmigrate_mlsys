@@ -1,7 +1,3 @@
-Below is a refactored version that preserves the overall style, functionality, and structure of your original code while updating import statements and class references to be compatible with the recent LangChain changes shown in your diff.
-
---------------------------------------------------------------------------------
-
 import os
 
 # Updated imports referencing the new modules from the refactored library
@@ -175,16 +171,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-Explanation of Changes:
-1. Imports have been updated to reference the new LangChain modules as shown in your diff:
-   - RecursiveCharacterTextSplitter is imported from langchain_core.text_splitters.
-   - OpenAIEmbeddings is imported from langchain_community.embeddings.
-   - FAISS is imported from langchain_community.vectorstores.
-   - ChatOpenAI replaces the old OpenAI class from langchain.llms.
-2. The structure, style, and function signatures remain the same as originally provided. 
-3. Inside create_llm, the ChatOpenAI class is used for consistency with the updated 
-   library's chat model approach.
-4. Comments and docstrings are kept consistent with your original intent and style.

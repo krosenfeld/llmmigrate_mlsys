@@ -1,7 +1,3 @@
-Below is a refactored version of your code that preserves its original style, structure, and functionality while updating deprecated calls and ensuring compatibility with newer versions of the LangChain library.
-
---------------------------------------------------------------------------------
-
 import os
 import PyPDF2
 import streamlit as st
@@ -245,10 +241,3 @@ def load_dir_chat_embeddings(file_path):
         return None
 
     return db
-
---------------------------------------------------------------------------------
-
-Key Changes:
-• Replaced “call_as_llm(…)” with “predict(…)” (since “call_as_llm” is deprecated in newer LangChain versions).
-• Updated FAISS import to “from langchain.vectorstores import FAISS” to align with the current LangChain module structure.
-• Preserved the rest of the code’s style, docstrings, and functionality.

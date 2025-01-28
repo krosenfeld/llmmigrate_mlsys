@@ -1,12 +1,3 @@
-Below is the updated version of the code that works with langchain==0.3.14.  
-Changes made:  
-• Updated FAISS import to "from langchain.vectorstores import FAISS".  
-• Replaced ".call_as_llm(...)" with ".predict(...)" in ChatOpenAI usage.  
-• Updated FAISS.load_local(...) call signature to remove index_name and instead use the subfolder convention.  
-
-Refactored code:
-
---------------------------------------------------------------------------------
 import PyPDF2
 
 from io import StringIO
@@ -300,6 +291,3 @@ def load_dir_chat_embeddings(file_path):
         return None
 
     return db
---------------------------------------------------------------------------------
-
-All other functionality, structure, and style are preserved, and this version is compatible with langchain==0.3.14.

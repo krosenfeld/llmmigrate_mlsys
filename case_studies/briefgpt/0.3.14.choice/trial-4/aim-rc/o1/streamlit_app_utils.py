@@ -1,9 +1,3 @@
-Below is a refactored version of your code to make it compatible with newer versions of the langchain library. The primary changes include:  
-• Importing FAISS from langchain.vectorstores instead of from langchain.  
-• Replacing "call_as_llm" with "invoke".  
-
---------------------------------------------------------------------------------
-
 import PyPDF2
 
 from io import StringIO
@@ -285,5 +279,3 @@ def load_dir_chat_embeddings(file_path):
         st.warning("Loading embeddings failed. Please try again.")
         return None
     return db
-
---------------------------------------------------------------------------------

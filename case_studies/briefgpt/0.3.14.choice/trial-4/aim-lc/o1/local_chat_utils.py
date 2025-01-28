@@ -1,7 +1,3 @@
-Below is a refactored version of your code that uses the current import paths and method signatures for the langchain library, while preserving the same structure and functionality.
-
---------------------------------------------------------------------------------
-
 import os
 
 # Update this import to the new location for FAISS in langchain:

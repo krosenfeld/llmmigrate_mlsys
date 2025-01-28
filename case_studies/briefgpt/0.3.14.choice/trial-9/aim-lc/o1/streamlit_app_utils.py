@@ -1,7 +1,3 @@
-Below is a refactored version of the code that removes usage of deprecated "call_as_llm" calls, updates imports from langchain, and otherwise maintains the same functionality, style, and structure as the original code:
-
---------------------------------------------------------------------------------
-
 import PyPDF2
 import streamlit as st
 
@@ -297,16 +293,3 @@ def load_dir_chat_embeddings(file_path):
         st.warning("Loading embeddings failed. Please try again.")
         return None
     return db
-
---------------------------------------------------------------------------------
-
-Notes on changes:
-
-• Imports for FAISS, ChatOpenAI, and OpenAIEmbeddings were updated for recent versions of langchain:
-  from langchain.vectorstores import FAISS
-  from langchain.chat_models import ChatOpenAI
-  from langchain.embeddings import OpenAIEmbeddings
-
-• Deprecated .call_as_llm("Hi") was replaced with .predict("Hi").
-
-• All other functionality, docstrings, and structure are preserved or minimally updated to align with new langchain APIs.

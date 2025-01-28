@@ -1,6 +1,3 @@
-Below is a refactored version that imports and uses objects from the current, official langchain library. The overall functionality, style, and structure are preserved:
-
---------------------------------------------------------------------------------
 import os
 
 import nltk
@@ -169,7 +166,3 @@ def hypothetical_document_embeddings(question: str, llm) -> str:
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-This version uses imports from the standard langchain (e.g., “from langchain.text_splitter import RecursiveCharacterTextSplitter”, “from langchain.vectorstores import FAISS”, etc.), while preserving the same logical flow, functionality, and structure as your original code.

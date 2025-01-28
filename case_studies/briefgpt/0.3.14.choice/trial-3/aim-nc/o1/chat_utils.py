@@ -1,9 +1,3 @@
-Below is a version of your code refactored to be compatible with langchain==0.3.14. The overall style, functionality, and structure remain the same, with minimal changes (notably the updated imports and switching from llm(message) to llm.predict(message) calls).
-
---------------------------------------------------------------------------------
-Refactored Code:
---------------------------------------------------------------------------------
-
 import os
 
 import nltk
@@ -128,12 +122,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm.predict(message)
     print("output:", output)
     return output
-
---------------------------------------------------------------------------------
-Explanation:
-1. Updated imports to use the newer, more explicit module paths 
-   (e.g., from langchain.embeddings.openai import OpenAIEmbeddings, 
-   from langchain.llms.openai import OpenAI, and from langchain.vectorstores.faiss import FAISS).
-2. Replaced calls to llm(message) with llm.predict(message) to align with 
-   newer LangChain LLM usage.
-3. Preserved overall structure and functionality from the original code.

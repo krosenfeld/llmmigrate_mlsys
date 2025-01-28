@@ -1,7 +1,3 @@
-Below is a refactored version that uses the current LangChain interfaces and preserves your original functionality and structure.
-
---------------------------------------------------------------------------------
-
 import os
 
 # Updated import for FAISS vectorstore

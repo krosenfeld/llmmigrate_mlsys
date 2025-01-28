@@ -1,8 +1,3 @@
-Below is a refactored version of your code for compatibility with the current LangChain library, preserving the same structure and functionality as the original.
-
---------------------------------------------------------------------------------
-refactored_code.py
---------------------------------------------------------------------------------
 import os
 
 import nltk
@@ -178,11 +173,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("Hypothetical generation:", output)
     return output
-
---------------------------------------------------------------------------------
-
-Notes:  
-• This refactoring keeps the same logic and function signatures but adjusts certain imports and references to ensure compatibility with newer versions of LangChain.  
-• The function create_llm uses OpenAI from langchain.llms, which is still available as of current releases. If you need a chat-based interface, consider replacing OpenAI with ChatOpenAI from langchain.chat_models.  
-• The similarity_search, save_local, and load_local methods remain supported in the current FAISS-based vector store implementation.  
-• Make sure you have the openai package installed, and you have properly set your OPENAI_API_KEY environment variable if using OpenAI APIs.

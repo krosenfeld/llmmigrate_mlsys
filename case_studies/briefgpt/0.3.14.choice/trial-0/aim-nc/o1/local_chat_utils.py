@@ -1,9 +1,3 @@
-Below is an example refactoring that updates the imports for langchain==0.3.14 while preserving the same structure and functionality. The main change is switching to langchain.vectorstores for FAISS and ensuring the HuggingFaceInstructEmbeddings import is correct.
-
---------------------------------------------------------------------------------
-Refactored code:
---------------------------------------------------------------------------------
-
 import os
 
 import streamlit as st

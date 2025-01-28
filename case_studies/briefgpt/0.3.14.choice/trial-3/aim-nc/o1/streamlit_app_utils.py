@@ -1,12 +1,3 @@
-Below is a minimal refactoring to use langchain==0.3.14 while preserving the same style, structure, and functionality. Key changes include:
-
-• Changing imports for FAISS and OpenAIEmbeddings to their new locations.  
-• Replacing .call_as_llm("Hi") with .predict("Hi") for the ChatOpenAI model check.
-
---------------------------------------------------------------------------------
-Refactored Code
---------------------------------------------------------------------------------
-
 import PyPDF2
 from io import StringIO
 

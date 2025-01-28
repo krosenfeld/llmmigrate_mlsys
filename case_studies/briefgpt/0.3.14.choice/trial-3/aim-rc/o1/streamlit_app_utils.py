@@ -1,14 +1,3 @@
-Below is a version of your code updated to be compatible with the current langchain API. 
-The key changes include:  
-• Replacing "from langchain import FAISS" with "from langchain.vectorstores import FAISS".  
-• Replacing any usage of ".call_as_llm" with ".predict".  
-
-All other imports, structure, and logic remain in place to preserve style and functionality.
-
--------------------------------------------------------------------------------
-Refactored Code
--------------------------------------------------------------------------------
-  
 import PyPDF2
 from io import StringIO
 

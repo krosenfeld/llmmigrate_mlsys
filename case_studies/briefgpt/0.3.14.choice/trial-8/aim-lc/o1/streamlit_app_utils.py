@@ -1,7 +1,3 @@
-Here is a refactored version of your code that removes uses of deprecated ChatOpenAI methods (such as call_as_llm) and adds a parameter for FAISS load_local if needed for the latest versions of LangChain, while preserving the overall structure, style, and functionality:
-
---------------------------------------------------------------------------------
-
 import os
 import PyPDF2
 import streamlit as st
@@ -239,11 +235,3 @@ def load_dir_chat_embeddings(file_path):
         return None
 
     return db
-
---------------------------------------------------------------------------------
-
-Explanation of changes:
-
-• Removed the usage of the deprecated ChatOpenAI.call_as_llm() method. Instead, for a single-string test or small prompt, we now call ChatOpenAI(...).predict("some text").  
-• Added an allow_dangerous_deserialization=True parameter when calling FAISS.load_local() if required by the updated library. This ensures that the local index can be loaded without errors. If your version of LangChain does not require this parameter, you may remove it.  
-• Kept the overall code structure, function signatures, and original logic intact to ensure the functionality remains the same.

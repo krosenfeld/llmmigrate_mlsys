@@ -1,7 +1,3 @@
-Below is an example refactor that preserves your existing code structure, style, and functionality, but updates the imports and usage to align with langchain==0.3.14. In particular, note that OpenAIEmbeddings and OpenAI should be imported from their new module paths.
-
---------------------------------------------------------------------------------
-
 import os
 
 # Updated imports for langchain==0.3.14
@@ -125,10 +121,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-Explanation of Key Updates:
-• Imported OpenAIEmbeddings and OpenAI from langchain.embeddings.openai and langchain.llms.openai respectively (rather than from the older combined modules).  
-• Retained the same function structure, naming, and general logic so that all existing functionality and style remain intact.  
-• Continued using FAISS in the same manner; its load_local and save_local methods continue to function similarly in 0.3.14.

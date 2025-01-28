@@ -1,9 +1,3 @@
-Below is the refactored code demonstrating compatibility with the updated library layout and APIs. The main changes are:  
-• Updating imports to match the new package structure (FAISS, ChatOpenAI, and OpenAIEmbeddings).  
-• Replacing deprecated calls to .call_as_llm(...) with .predict(...).  
-
---------------------------------------------------------------------------------
-
 import os
 import PyPDF2
 import streamlit as st

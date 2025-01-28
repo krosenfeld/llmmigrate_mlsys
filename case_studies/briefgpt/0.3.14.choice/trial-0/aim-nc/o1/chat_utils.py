@@ -1,10 +1,3 @@
-Below is a refactored version of your code updated for langchain==0.3.14, maintaining the original structure and functionality. 
-In particular, note the changes in importing OpenAIEmbeddings from 
-"langchain.embeddings.openai" and in how FAISS indexes are saved and loaded. 
-Everything else remains essentially the same.
-
---------------------------------------------------------------------------------
-
 import os
 
 import nltk

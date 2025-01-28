@@ -1,4 +1,3 @@
-<code>
 import os
 
 from langchain.vectorstores import FAISS
@@ -42,4 +41,3 @@ def load_db_from_file_and_create_if_not_exists_local(file_path, model_name):
     else:
         st.warning("Something went wrong... failed to load chat embeddings.")
     return db
-</code>

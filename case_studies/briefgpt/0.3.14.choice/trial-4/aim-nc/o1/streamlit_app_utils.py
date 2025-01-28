@@ -1,13 +1,3 @@
-Below is an example of how you can refactor your code for langchain==0.3.14 while preserving the same functionality, style, and structure. The main changes include:  
-• Importing FAISS from langchain.vectorstores instead of the top-level langchain package.  
-• Importing OpenAIEmbeddings from langchain.embeddings.openai.  
-• Replacing .call_as_llm("Hi") with .predict("Hi").  
-• Adjusting FAISS.load_local to remove the index_name parameter and use a path instead.
-
---------------------------------------------------------------------------------
-Refactored Code
---------------------------------------------------------------------------------
-
 import PyPDF2
 from io import StringIO
 

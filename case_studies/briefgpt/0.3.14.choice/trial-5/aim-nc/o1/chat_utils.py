@@ -1,6 +1,3 @@
-Below is a refactored version that removes the separate "folder_path" and "index_name" parameters for saving/loading FAISS. Instead, it constructs a single path for each index. Everything else (function names, logic, structure) remains the same.
-
---------------------------------------------------------------------------------
 import os
 
 from langchain.text_splitter import RecursiveCharacterTextSplitter

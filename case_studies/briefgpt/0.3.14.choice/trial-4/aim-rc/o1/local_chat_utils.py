@@ -1,6 +1,3 @@
-Below is a refactored version of your code, using the official LangChain library imports. Aside from those import changes, the functionality and structure remains the same.
-
---------------------------------------------------------------------------------
 import os
 
 import streamlit as st

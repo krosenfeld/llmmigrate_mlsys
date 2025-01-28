@@ -1,6 +1,3 @@
-Below is a refactored version of your code that aligns with the newer layout of the LangChain ecosystem. In particular, it replaces the original “langchain” imports with those from the “langchain_community” and “langchain_text_splitters” modules as needed, and uses the new ChatOpenAI and FAISS classes. The core functionality, style, and structure are unchanged.
-
---------------------------------------------------------------------------------
 import os
 
 # Text splitter is now in langchain_text_splitters
@@ -140,17 +137,3 @@ def hypothetical_document_embeddings(question, llm):
     output = llm(message)
     print("output: ", output)
     return output
-
---------------------------------------------------------------------------------
-
-Explanation of Changes:
-
-1. Imports from langchain_community and langchain_text_splitters:  
-   • OpenAIEmbeddings, FAISS, and ChatOpenAI (aliased as OpenAI) are now brought in from “langchain_community.”  
-   • The RecursiveCharacterTextSplitter is now imported from langchain_text_splitters instead of langchain.  
-
-2. Optional Deserialization Flag for FAISS.load_local:  
-   • The newer version of FAISS may require setting allow_dangerous_deserialization=True if you trust the local index pickle. You can uncomment it if appropriate.  
-
-3. Overall Structure Unchanged:  
-   • All original methods and logic remain the same. The code differs purely in import statements and slight usage clarifications, so that it will continue to function with the updated library.

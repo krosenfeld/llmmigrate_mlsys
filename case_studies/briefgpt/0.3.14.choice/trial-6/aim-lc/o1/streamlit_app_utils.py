@@ -1,9 +1,3 @@
-Below is a version of your code refactored for newer versions of the langchain library.  
-The main change is replacing the now-deprecated call_as_llm method with invoke, which returns a BaseMessage.  
-Where you used call_as_llm only to check API validity (i.e., you did not need the actual text),  
-you can simply call invoke and return True when no exception is raised.
-
---------------------------------------------------------------------------------
 import os
 import PyPDF2
 import streamlit as st
@@ -271,10 +265,3 @@ def load_dir_chat_embeddings(file_path):
         st.warning("Loading embeddings failed. Please try again.")
         return None
     return db
-
---------------------------------------------------------------------------------
-
-Notes on changes made:
-• Replaced call_as_llm("Hi") with invoke("Hi") to avoid deprecated methods.  
-• invoke returns a BaseMessage; for a simple check, you only need to confirm it does not raise an exception.  
-• The rest of your code structure and function signatures are preserved.

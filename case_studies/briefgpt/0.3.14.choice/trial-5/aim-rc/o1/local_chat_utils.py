@@ -1,7 +1,3 @@
-Below is a refactored version of the code that uses and imports the classes and methods from the current langchain library APIs. The overall functionality and structure remain the same:
-
---------------------------------------------------------------------------------
-
 import os
 
 import streamlit as st
@@ -71,10 +67,3 @@ def load_db_from_file_and_create_if_not_exists_local(file_path: str, model_name:
     else:
         st.warning("Something went wrong... failed to load chat embeddings.")
     return db
-
---------------------------------------------------------------------------------
-
-Explanation of changes:
-• Imports and class references are updated to the current langchain library locations (e.g., langchain.vectorstores.FAISS and langchain.text_splitter.RecursiveCharacterTextSplitter).  
-• All existing logic, structure, and function signatures are maintained for compatibility.  
-• Streamlit usage and custom utility functions (doc_loader, remove_special_tokens) remain unchanged.

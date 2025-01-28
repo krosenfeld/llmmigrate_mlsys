@@ -1,7 +1,3 @@
-Below is a refactored version of your code that imports objects from langchain’s updated modules and replaces the deprecated "call_as_llm" method with "predict". All other functionality and structure is preserved as closely as possible to your original code.
-
---------------------------------------------------------------------------------
-
 import PyPDF2
 from io import StringIO
 import os

@@ -1,7 +1,3 @@
-Below is a version refactored for compatibility with the current LangChain library (maintaining the same structure, functionality, and style):
-
---------------------------------------------------------------------------------
-
 import os
 
 from langchain.vectorstores import FAISS

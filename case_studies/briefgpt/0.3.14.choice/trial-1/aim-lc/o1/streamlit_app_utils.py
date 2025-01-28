@@ -1,7 +1,3 @@
-Below is a refactored version of your code that preserves the original structure, style, and functionality, while updating calls to methods that have been deprecated in recent versions of langchain:
-
---------------------------------------------------------------------------------
-
 import PyPDF2
 
 from io import StringIO
@@ -294,11 +290,3 @@ def load_dir_chat_embeddings(file_path):
         return None
 
     return db
-
---------------------------------------------------------------------------------
-
-Notes on changes:
-
-• call_as_llm() has been replaced with invoke("Hi"), the recommended approach in updated langchain versions.  
-• The FAISS load_local call has been updated with allow_dangerous_deserialization=True to ensure compatibility with the new parameters.  
-• The rest of the code logic remains the same, preserving your functionalities and structure.  

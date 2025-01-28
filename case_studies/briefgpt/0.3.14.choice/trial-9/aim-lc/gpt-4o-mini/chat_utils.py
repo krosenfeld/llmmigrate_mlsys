@@ -1,6 +1,3 @@
-Here's the refactored code that maintains compatibility with the updated `langchain` library. The structure, functionality, and style have been preserved while ensuring compatibility with the latest API changes.
-
-```python
 import os
 
 from langchain_community.text_splitters import RecursiveCharacterTextSplitter
@@ -73,7 +70,7 @@ def rerank_fuzzy_matching(question, results, num_results=5):
     return reranked[:num_results]
 
 
-def filter_stopwords(question):
-    words = word_tokenize(question)
-    filtered_words = [word for word in words if word not in stopwords.words("english")]
-    filtered_sentence
+# def filter_stopwords(question):
+#     words = word_tokenize(question)
+#     filtered_words = [word for word in words if word not in stopwords.words("english")]
+#     filtered_sentence

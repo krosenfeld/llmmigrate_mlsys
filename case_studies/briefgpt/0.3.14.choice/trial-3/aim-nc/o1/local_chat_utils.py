@@ -1,6 +1,3 @@
-Below is the original code refactored to work with langchain version 0.3.14. The core functionality, style, and structure remain the same. The main changes involve updating import statements to reflect current module paths in langchain.
-
---------------------------------------------------------------------------------
 import os
 
 import streamlit as st
@@ -61,4 +58,3 @@ def load_db_from_file_and_create_if_not_exists_local(file_path, model_name):
     else:
         st.warning("Something went wrong... failed to load chat embeddings.")
     return db
---------------------------------------------------------------------------------
