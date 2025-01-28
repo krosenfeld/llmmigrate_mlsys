@@ -42,8 +42,8 @@ for case_study in case_studies:
         else:
             df["passing"].append(
                 passing_data["summary"]["passed"]
-                / passing_data["summary"]["collected"]
-            )
+                / (passing_data["summary"]["collected"] - passing_data["summary"].get("skipped",0)
+            ))
 
 df_passing = pl.DataFrame(df, strict=False)
 
