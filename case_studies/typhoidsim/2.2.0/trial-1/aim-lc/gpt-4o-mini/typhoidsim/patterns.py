@@ -22,13 +22,13 @@ class Pattern:
     can be expanded in functionality.
 
     Args:
-        equation (str): required; a simple string defining the pattern
-            as a function of var.
-        pattern_name (str): the name for this class of pattern (e.g. "temporal").
-        name (str): the name for this particular pattern (e.g. "seasonal_modulation_exposure").
-        sim (Sim): usually determined on initialization; the sim to use as input to callable parameters.
-        module (Module): usually determined on initialization; the module to use as input to callable parameters.
-        kwargs (dict): parameters of the pattern.
+        equation (str): required; a simple string that defines the pattern
+            as a function of var
+        pattern_name (str): the name for this class of pattern (e.g. "temporal")
+        name (str): the name for this particular pattern (e.g. "seasonal_modulation_exposure")
+        sim (ss.Sim): usually determined on initialization; the sim to use as input to callable parameters
+        module (ss.Module): usually determined on initialization; the module to use as input to callable parameters
+        kwargs (dict): parameters of the pattern
 
     **Examples**::
         pattern = Pattern("a + var * b", pars={'a': 2, 'b': 0})
@@ -56,8 +56,8 @@ class Pattern:
         """Custom display to show state of object"""
         tracestr = "<no trace>" if self.trace is None else f"{self.trace}"
         classname = self.__class__.__name__
-        pattern_str = f"y={self.equation}, " if self.equation is not None else ""
-        return f"typ.{classname}({tracestr}, {pattern_str}pars={dict(self.pars)})"
+        pttrnstr = f"y={self.equation}, " if self.equation is not None else ''
+        return f"typ.{classname}({tracestr}, {pttrnstr}pars={dict(self.pars)})"
 
     def __call__(self, var=None):
         """Alias to self.evaluate(var)"""
@@ -81,21 +81,20 @@ class Pattern:
             return
 
     def validate_equation(self):
-        """ Validate the equation for correctness """
-        # TODO: perform some basic checks that the equation is well formed
+        """Perform basic checks that the equation is well-formed."""
         pass
 
     def set(self, *args, equation=None, **kwargs):
         """
-        Set (change) the equation of this pattern, or one or more of its parameters.
+        Set (change) the equation of this pattern, or one or more of its
+        parameters
         """
         if equation:
             self.equation = equation
             self.validate_equation()
         if args:
             if kwargs:
-                errormsg = f"You can supply args or kwargs, but not both (args={len(args)}, kwargs={len(kwargs)})"
-                raise ValueError(errormsg)
+                raise ValueError(f"You can supply args or kwargs, but not both (args={len(args)}, kwargs={len(kwargs)})")
             else:  # Convert from args to kwargs
                 parkeys = list(self.pars.keys())
                 for i, arg in enumerate(args):
@@ -106,11 +105,8 @@ class Pattern:
 
     def initialize(self, trace=None, module=None, sim=None, force=False):
         """Calculate the starting seed and create the RNG"""
-        if self.initialized and not force:  # Don't warn if we have a partially initialized class
-            msg = f"Pattern {self} is already initialized, use force=True if intentional"
-            ss.warn(msg)
-
-        # Handle the sim, module, and slots
+        if self.initialized is True and not force:  # Don't warn if we have a partially initialized distribution
+            ss.warn(f"Pattern {self} is already initialized, use force=True if intentional")
         self.link_sim(sim)
         self.link_module(module)
         self.ready = True
@@ -135,7 +131,7 @@ class Pattern:
         represented by ``var``.
 
         The argument ``var`` can represent time, or age. It can be a
-        single number, a numpy.ndarray, or pandas Series.
+        single number, a numpy.ndarray or pandas series.
         """
         self._pars = sc.cp(self.pars)
         self._pars['var'] = var
@@ -143,13 +139,14 @@ class Pattern:
 
     def generate_data(self, vmin=0, vmax=128, step=None):
         """
-        Generate a range of data points for the equation.
+        Generate data based on the equation for the specified variable range.
         """
         if step is None:
-            step = float(vmax - vmin) / 100  # Default granularity
+            step = float(vmax - vmin) / 100
 
         var = np.arange(vmin, vmax + step, step)
-        return var, self.evaluate(var)
+        y = self.evaluate(var)
+        return var, y
 
     def plot(self, data_kw=None, fig_kw=None, var_name=None):
         """Plot the pattern"""
@@ -167,7 +164,7 @@ class StateVariable(np.ndarray):
     This class is identical to Results, but named to something more generic,
     so it can be used in different parts of the code and still make sense
     from a code-readability perspective. The concept of Results
-    does not necessarily align with the internal-state of a model.
+    does not necessarily align with the internal state of a model.
     A results array may have outputs that are a transformed version of the
     internal 'state variables' and as such ideally we don't want them to be used
     directly. A Results array *can* also map one-to-one to one of the internal
@@ -201,18 +198,18 @@ class StateVariable(np.ndarray):
     def __array_wrap__(self, obj, **kwargs):
         if obj.shape == ():
             return obj[()]
-        return super().__array_wrap__(obj, **kwargs)
+        else:
+            return super().__array_wrap__(obj, **kwargs)
 
     def to_df(self):
         return sc.dataframe({self.name: self})
 
 
 class StateVariables(ss.ndict):
-    """ Container for managing multiple state variables. """
+    """ Container for holding multiple StateVariable instances """
+
     def __init__(self, module, strict=True, *args, **kwargs):
         super().__init__(type=StateVariable, strict=strict)
-        if hasattr(module, 'name'):
-            module = module.name
         self.setattribute('_module', module)
         return
 
@@ -230,10 +227,12 @@ class StateVariables(ss.ndict):
         return
 
     def to_df(self):
+        """ Convert to a DataFrame representation """
         pass
 
     def __repr__(self, *args, **kwargs):
         return super().__repr__(*args, **kwargs)
 
     def plot(self):
+        """ Plot all state variables """
         pass

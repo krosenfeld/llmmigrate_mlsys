@@ -14,11 +14,11 @@ import xarray as xr
 import matplotlib.pyplot as plt
 
 
-# Define the new Kernel that mimics Argo vertical movement
+# Define the kernel that mimics Argo vertical movement
 def ArgoVerticalMovement(particle, fieldset, time):
-    driftdepth = 1000  # maximum depth in meters
-    maxdepth = 2000    # maximum depth in meters
-    vertical_speed = 0.10  # sink and rise speed in meters/second
+    driftdepth = 1000  # maximum depth in m
+    maxdepth = 2000  # maximum depth in m
+    vertical_speed = 0.10  # sink and rise speed in m/s
     cycletime = 10 * 86400  # total time of cycle in seconds
     drifttime = 9 * 86400  # time of deep drift in seconds
 
@@ -76,12 +76,9 @@ fieldset.mindepth = fieldset.U.depth[0]  # uppermost layer in the hydrodynamic d
 
 # Define a new Particle type including extra Variables
 class ArgoParticle(JITParticle):
-    # Phase of cycle: init_descend=0, drift=1, profile_descend=2, profile_ascend=3, transmit=4
-    cycle_phase = Variable("cycle_phase", dtype=np.int32, initial=0)
-    cycle_age = Variable("cycle_age", dtype=np.float32, initial=0)
-    drift_age = Variable("drift_age", dtype=np.float32, initial=0)
-    # Optionally, include temperature if the fieldset has a temperature field
-    # temp = Variable('temp', dtype=np.float32, initial=np.nan)
+    cycle_phase = Variable("cycle_phase", dtype=np.int32, initial=0.0)
+    cycle_age = Variable("cycle_age", dtype=np.float32, initial=0.0)
+    drift_age = Variable("drift_age", dtype=np.float32, initial=0.0)
 
 
 # Initiate one Argo float in the Agulhas Current
@@ -95,7 +92,7 @@ kernels = ArgoVerticalMovement + pset.Kernel(AdvectionRK4)
 # Create a ParticleFile object to store the output
 output_file = pset.ParticleFile(name="argo_float", outputdt=timedelta(minutes=30))
 
-# Now execute the kernels for 30 days, saving data every 30 minutes
+# Execute the kernels for 30 days, saving data every 30 minutes
 pset.execute(
     kernels,
     runtime=timedelta(days=30),
@@ -103,12 +100,11 @@ pset.execute(
     output_file=output_file,
 )
 
-# Now we can plot the trajectory of the Argo float with some simple calls to netCDF4 and matplotlib
-
+# Plot the trajectory of the Argo float
 ds = xr.open_zarr("argo_float.zarr")
 x = ds["lon"][:].squeeze()
 y = ds["lat"][:].squeeze()
-z = ds["depth"][:].squeeze()  # Changed to "depth" to match the field name
+z = ds["depth"][:].squeeze()  # Changed from z to depth for clarity
 ds.close()
 
 fig = plt.figure(figsize=(13, 10))

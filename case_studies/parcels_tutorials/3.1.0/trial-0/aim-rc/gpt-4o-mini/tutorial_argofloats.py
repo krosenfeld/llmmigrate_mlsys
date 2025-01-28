@@ -1,8 +1,4 @@
 
-# An Argo float
-
-# This tutorial shows how simple it is to construct a Kernel in Parcels that mimics the vertical movement of Argo floats.
-
 from parcels import (
     FieldSet,
     ParticleSet,
@@ -54,7 +50,7 @@ def ArgoVerticalMovement(particle, fieldset, time):
 
     elif particle.cycle_phase == 4:
         # Phase 4: Transmitting at surface until cycletime is reached
-        particle.cycle_age += particle.dt
+        particle.cycle_age += particle.dt  # update cycle_age
         if particle.cycle_age >= cycletime:
             particle.cycle_phase = 0
             particle.cycle_age = 0
@@ -81,10 +77,9 @@ fieldset.mindepth = fieldset.U.depth[0]  # uppermost layer in the hydrodynamic d
 # Define a new Particle type including extra Variables
 class ArgoParticle(JITParticle):
     # Phase of cycle: init_descend=0, drift=1, profile_descend=2, profile_ascend=3, transmit=4
-    cycle_phase = Variable("cycle_phase", dtype=np.int32, initial=0)
+    cycle_phase = Variable("cycle_phase", dtype=np.int32, initial=0.0)
     cycle_age = Variable("cycle_age", dtype=np.float32, initial=0.0)
     drift_age = Variable("drift_age", dtype=np.float32, initial=0.0)
-    # temp = Variable('temp', dtype=np.float32, initial=np.nan)  # if fieldset has temperature
 
 
 # Initiate one Argo float in the Agulhas Current
@@ -107,10 +102,11 @@ pset.execute(
 )
 
 # Now we can plot the trajectory of the Argo float with some simple calls to netCDF4 and matplotlib
+
 ds = xr.open_zarr("argo_float.zarr")
 x = ds["lon"][:].squeeze()
 y = ds["lat"][:].squeeze()
-z = ds["depth"][:].squeeze()  # Changed to 'depth' for consistency
+z = ds["depth"][:].squeeze()  # Changed from z to depth to match the ParticleSet variable
 ds.close()
 
 fig = plt.figure(figsize=(13, 10))
@@ -120,4 +116,4 @@ ax.set_xlabel("Longitude")
 ax.set_ylabel("Latitude")
 ax.set_zlabel("Depth (m)")
 ax.set_zlim(np.max(z), 0)
-plt.savefig("../figures/ArgoFloat.png")
+plt.savefig("ArgoFloat.png")

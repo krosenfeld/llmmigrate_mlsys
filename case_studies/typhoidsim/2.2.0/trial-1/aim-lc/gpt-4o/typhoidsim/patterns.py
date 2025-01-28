@@ -21,11 +21,10 @@ __all__ = ["Pattern", "StateVariable"]
 class Pattern(ss.Base):
     """
     Base class for evaluating a function as a function of an independent
-    variable like age or time, or 'agent-space'. Based on starsim's Base class
-    can be expanded in functionality.
+    variable like age or time, or 'agent-space'. Based on starsim's Base class.
 
     Args:
-        equation (str): required; a simple string the defines the pattern
+        equation (str): required; a simple string that defines the pattern
             as a function of var
         pattern_name (str): the name for this class of pattern (e.g. "temporal")
         name (str): the name for this particular pattern (e.g. "seasonal_modulation_exposure")
@@ -39,28 +38,12 @@ class Pattern(ss.Base):
         res = pattern(var)
     """
 
-    def __init__(
-        self,
-        equation,
-        pattern_name: str = None,
-        name=None,
-        sim=None,
-        module=None,
-        debug=False,
-        **kwargs,
-    ):
+    def __init__(self, equation, pattern_name=None, name=None, sim=None, module=None, debug=False, **kwargs):
+        super().__init__(name=name, module=module, sim=sim, debug=debug, **kwargs)
         self.equation = equation
         self.pattern_name = pattern_name
-        self.name = name
-        self.pars = sc.objdict(kwargs)  # The user-defined kwargs
-        self.module = module
-        self.sim = sim
-        self.debug = debug
-        self._pars = None  # Validated and transformed (if necessary) parameters
-
-        # History and random state
-        self.trace = None  # The path of this object within the parent
-        self.ready = True
+        self._pars = sc.dictobj(kwargs)  # The user-defined kwargs
+        self.validate_equation()
         self.initialized = False
         self.init()
         return
@@ -69,123 +52,62 @@ class Pattern(ss.Base):
         """Custom display to show state of object"""
         tracestr = "<no trace>" if self.trace is None else f"{self.trace}"
         classname = self.__class__.__name__
-        pttrnstr = ""
-        if classname == "Pattern":
-            if self.equation is not None:
-                pttrnstr = f"y={self.equation}, "
-        string = f"typ.{classname}({tracestr}, {pttrnstr}pars={dict(self.pars)})"
+        pttrnstr = f"y={self.equation}, " if self.equation else ""
+        string = f"typ.{classname}({tracestr}, {pttrnstr}pars={dict(self._pars)})"
         return string
 
     def __call__(self, var=None):
         """Alias to self.evaluate(var)"""
-        pattern = None
-        if var is not None:
-            pattern = self.evaluate(var)
-        return pattern
-
-    def disp(self):
-        """Return full display of object"""
-        return sc.pr(self)
-
-    def show_state(self, output=False):
-        """Show the state of the object"""
-        keys = [
-            "pars",
-            "equation",
-            "ready",
-        ]
-        data = {key: getattr(self, key) for key in keys}
-        s = f"{self}"
-        for key, val in data.items():
-            s += f"\n{key:9s} = {val}"
-        if output:
-            return data
-        else:
-            print(s)
-            return
+        return self.evaluate(var) if var is not None else None
 
     def validate_equation(self):
         # TODO: perform some basic checks that the equation is well formed?
-        # See: https://github.com/pyparsing/pyparsing/blob/master/examples/fourFn.py
-        # Numexpr 2.8.5 added stricter checks on which operators can be used
-        # See: https://github.com/pydata/numexpr/issues/442
         pass
 
     def set(self, *args, equation=None, **kwargs):
         """
-        Set (change) the equation of this pattern, or one or more of its
-        parameters
+        Set (change) the equation of this pattern, or one or more of its parameters
         """
         if equation:
             self.equation = equation
             self.validate_equation()
-        if args:
-            if kwargs:
-                errormsg = f"You can supply args or kwargs, but not both (args={len(args)}, kwargs={len(kwargs)})"
-                raise ValueError(errormsg)
-            else:  # Convert from args to kwargs
-                parkeys = list(self.pars.keys())
-                for i, arg in enumerate(args):
-                    kwargs[parkeys[i]] = arg
+        if args and kwargs:
+            errormsg = f"You can supply args or kwargs, but not both (args={len(args)}, kwargs={len(kwargs)})"
+            raise ValueError(errormsg)
+        elif args:
+            parkeys = list(self._pars.keys())
+            for i, arg in enumerate(args):
+                kwargs[parkeys[i]] = arg
         if kwargs:
-            self.pars.update(kwargs)
-            # self.process_pars(call=False)
+            self._pars.update(kwargs)
         return
 
     def init(self, trace=None, module=None, sim=None, force=False):
-        """Calculate the starting seed and create the RNG"""
-
-        if (
-            self.initialized is True and not force
-        ):  # Don't warn if we have a partially initialized class
-            msg = (
-                f"Pattern {self} is already initialized, use force=True if intentional"
-            )
-            ss.warn(msg)
-
-        # Handle the sim, module, and slots
-        self.link_sim(sim)
-        self.link_module(module)
-        # self.process_pars(call=False)
-        self.ready = True
-        self.initialized = True
+        """Initialize the pattern"""
+        if not self.initialized or force:
+            self.link_sim(sim)
+            self.link_module(module)
+            self.initialized = True
         return self
-
-    def link_sim(self, sim=None, overwrite=False):
-        """Shortcut for linking the sim, only overwriting an existing one if overwrite=True"""
-        if (not self.sim or overwrite) and sim is not None:
-            self.sim = sim
-        return
-
-    def link_module(self, module=None, overwrite=False):
-        """Shortcut for linking the module"""
-        if (not self.module or overwrite) and module is not None:
-            self.module = module
-        return
 
     def evaluate(self, var):
         """
         Generate a discretised representation of the equation for the domain
         represented by ``var``.
-
-        The argument ``var`` can represent time, or age. It can be be a
-        single number, a numpy.ndarray or pandas series???
         """
-        self._pars = sc.cp(self.pars['pars'])
         self._pars['var'] = var
         return ne.evaluate(self.equation, local_dict=self._pars)
 
     def generate_data(self, vmin=0, vmax=128, step=None):
         """
+        Generate data for plotting the pattern.
+
         NOTE: The variable name of the actual independent variable
         in the equation expression should be named var
         """
-        if step is None:
-            step = float(vmax - vmin) / tyd.default_plot_granularity
-
+        step = step or float(vmax - vmin) / tyd.default_plot_granularity
         var = np.arange(vmin, vmax + step, step)
         var = var[np.newaxis, :]
-
         y = self.evaluate(var)
         return var.flat, y.flat
 
@@ -197,22 +119,13 @@ class Pattern(ss.Base):
         plt.title(str(self))
         plt.xlabel(var_name or "var")
         plt.ylabel(f"{self.equation}")
+        plt.show()
         return
 
 
 class StateVariable(ss.Result):
     """
-    This class is identical to Results, but named to something more generic,
-    so it can be used in different parts of the code and still make sense
-    from a code-readability perspective. The concept of Results
-    does not necessarily align with the internal-state of a model.
-    A results array may have outputs that are a transformed version of the
-    internal 'state variables' and as such ideally we don't want them to be used
-    directly. A Results array *can* also map one-to-one to one of the internal
-    state variables, but this is not always guaranteed.
-
-    This is a structure that holds an internal state of our system (ie, module)
-    prior to any transformations for output.
+    StateVariable is a subclass of Result used to represent internal state variables.
     """
 
     def __init__(self, module=None, name=None, shape=None, dtype=None, scale=None):
@@ -221,6 +134,9 @@ class StateVariable(ss.Result):
 
 
 class StateVariables(ss.ndict):
+    """
+    Container for storing state variables.
+    """
 
     def __init__(self, module, strict=True, *args, **kwargs):
         super().__init__(type=StateVariable, strict=strict)
@@ -230,6 +146,7 @@ class StateVariables(ss.ndict):
         return
 
     def append(self, arg, key=None):
+        """Append a state variable to the container."""
         if isinstance(arg, (list, tuple)):
             state_variable = StateVariable(self._module, *arg)
         elif isinstance(arg, dict):
@@ -243,10 +160,11 @@ class StateVariables(ss.ndict):
         return
 
     def to_df(self):
-        pass
-
-    def __repr__(self, *args, **kwargs):
-        return super().__repr__(*args, **kwargs)
+        """Convert state variables to a dataframe."""
+        return sc.dataframe({sv.name: sv for sv in self.values()})
 
     def plot(self):
-        pass
+        """Plot state variables."""
+        for sv in self.values():
+            sv.plot()
+        return

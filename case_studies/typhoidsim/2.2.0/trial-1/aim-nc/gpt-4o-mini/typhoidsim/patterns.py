@@ -17,6 +17,7 @@ import typhoidsim.defaults as tyd
 
 __all__ = ["Pattern", "StateVariable"]
 
+
 class Pattern:
     """
     Base class for evaluating a function as a function of an independent
@@ -34,7 +35,7 @@ class Pattern:
 
     **Examples**::
         pattern = typ.Pattern("a + var * b",
-                              pars={'a':2, 'b': 0})
+                              pars={'a': 2, 'b': 0})
         res = pattern(var)
     """
 
@@ -132,7 +133,7 @@ class Pattern:
 
         if (
             self.initialized is True and not force
-        ):
+        ):  # Don't warn if we have a partially initialized class
             msg = (
                 f"Pattern {self} is already initialized, use force=True if intentional"
             )
@@ -163,9 +164,10 @@ class Pattern:
         represented by ``var``.
 
         The argument ``var`` can represent time, or age. It can be a
-        single number, a numpy.ndarray, or pandas series.
+        single number, a numpy.ndarray or pandas series???
         """
-        self._pars = {**self.pars['pars'], 'var': var}
+        self._pars = sc.cp(self.pars['pars'])
+        self._pars['var'] = var
         return ne.evaluate(self.equation, local_dict=self._pars)
 
     def generate_data(self, vmin=0, vmax=128, step=None):
@@ -192,6 +194,7 @@ class Pattern:
         pl.ylabel(f"{self.equation}")
         return
 
+
 class StateVariable(np.ndarray):
     """
     This class is identical to Results, but named to something more generic,
@@ -203,7 +206,7 @@ class StateVariable(np.ndarray):
     directly. A Results array *can* also map one-to-one to one of the internal
     state variables, but this is not always guaranteed.
 
-    This is a structure that holds an internal state of our system (i.e., module)
+    This is a structure that holds an internal state of our system (ie, module)
     prior to any transformations for output.
     """
 
@@ -237,6 +240,7 @@ class StateVariable(np.ndarray):
 
     def to_df(self):
         return sc.dataframe({self.name: self})
+
 
 class StateVariables(ss.ndict):
 

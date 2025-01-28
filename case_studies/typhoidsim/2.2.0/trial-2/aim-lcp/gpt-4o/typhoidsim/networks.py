@@ -6,6 +6,10 @@ import scipy.stats as spst
 import sciris as sc
 import starsim as ss
 
+from . import defaults as tyd # human
+from . import ingest as tyi # human
+from . import utils as tyu # human
+
 ss_float_ = ss.dtypes.float
 ss_int_ = ss.dtypes.int
 

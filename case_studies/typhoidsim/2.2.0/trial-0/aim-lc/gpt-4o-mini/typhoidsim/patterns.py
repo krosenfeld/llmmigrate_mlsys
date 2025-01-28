@@ -3,7 +3,6 @@
 Classes that support introducing 'pre-defined'
 spatiotemporal profiles as parameters. These patterns
 can be based on a callable or on data.
-
 """
 
 import numpy as np
@@ -32,8 +31,7 @@ class Pattern:
         kwargs (dict): parameters of the pattern
 
     **Examples**::
-        pattern = Pattern("a + var * b",
-                          pars={'a': 2, 'b': 0})
+        pattern = Pattern("a + var * b", pars={'a': 2, 'b': 0})
         res = pattern(var)
     """
 
@@ -71,7 +69,8 @@ class Pattern:
         if classname == "Pattern":
             if self.equation is not None:
                 pttrnstr = f"y={self.equation}, "
-        return f"typ.{classname}({tracestr}, {pttrnstr}pars={dict(self.pars)})"
+        string = f"typ.{classname}({tracestr}, {pttrnstr}pars={dict(self.pars)})"
+        return string
 
     def __call__(self, var=None):
         """Alias to self.evaluate(var)"""
@@ -128,8 +127,12 @@ class Pattern:
     def initialize(self, trace=None, module=None, sim=None, force=False):
         """Calculate the starting seed and create the RNG"""
 
-        if self.initialized is True and not force:  # Don't warn if we have a partially initialized class
-            msg = f"Pattern {self} is already initialized, use force=True if intentional"
+        if (
+            self.initialized is True and not force
+        ):  # Don't warn if we have a partially initialized class
+            msg = (
+                f"Pattern {self} is already initialized, use force=True if intentional"
+            )
             ss.warn(msg)
 
         # Handle the sim, module, and slots
@@ -156,23 +159,25 @@ class Pattern:
         Generate a discretized representation of the equation for the domain
         represented by ``var``.
 
-        The argument ``var`` can represent time or age. It can be a
+        The argument ``var`` can represent time, or age. It can be a
         single number, a numpy.ndarray, or pandas series.
         """
-        self._pars = sc.cp(self.pars)  # Store parameters for evaluation
+        self._pars = sc.cp(self.pars)
         self._pars['var'] = var
         return ne.evaluate(self.equation, local_dict=self._pars)
 
     def generate_data(self, vmin=0, vmax=128, step=None):
         """
-        Generate discrete data for the independent variable based on provided limits.
+        Generate data based on the specified variable range and step size.
         """
         if step is None:
-            step = float(vmax - vmin) / 100  # Default granularity
+            step = float(vmax - vmin) / 100
 
         var = np.arange(vmin, vmax + step, step)
+        var = var[np.newaxis, :]
+
         y = self.evaluate(var)
-        return var, y
+        return var.flat, y.flat
 
     def plot(self, data_kw=None, fig_kw=None, var_name=None):
         """Plot the pattern"""
@@ -233,7 +238,6 @@ class StateVariable(np.ndarray):
 
 
 class StateVariables(ss.ndict):
-    """ A container for holding state variables associated with a module """
 
     def __init__(self, module, strict=True, *args, **kwargs):
         super().__init__(type=StateVariable, strict=strict)

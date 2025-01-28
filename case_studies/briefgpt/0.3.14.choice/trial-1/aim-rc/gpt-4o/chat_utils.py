@@ -1,0 +1,111 @@
+
+import os
+from langchain_text_splitters.character import RecursiveCharacterTextSplitter
+from langchain_community.embeddings.openai import OpenAIEmbeddings
+from langchain_community.vectorstores.faiss import FAISS
+from langchain_core.language_models.llms import OpenAI
+
+from fuzzywuzzy import fuzz
+
+import nltk
+from nltk.corpus import stopwords
+from nltk.tokenize import word_tokenize
+
+from my_prompts import chat_prompt, hypothetical_prompt
+from summary_utils import doc_loader, remove_special_tokens, directory_loader
+
+nltk.download("stopwords")
+nltk.download("punkt")
+
+
+def create_and_save_directory_embeddings(directory_path, name):
+    embeddings = OpenAIEmbeddings()
+    splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
+    docs = directory_loader(directory_path)
+    split_docs = splitter.split_text(docs)
+    processed_split_docs = remove_special_tokens(split_docs)
+    db = FAISS.from_texts(processed_split_docs, embeddings)
+    db.save_local(folder_path="directory_embeddings", index_name=name)
+    return db
+
+
+def create_and_save_chat_embeddings(file_path):
+    name = os.path.split(file_path)[1].split(".")[0]
+    embeddings = OpenAIEmbeddings()
+    doc = doc_loader(file_path)
+    splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
+    split_docs = splitter.split_text(doc)
+    processed_split_docs = remove_special_tokens(split_docs)
+    db = FAISS.from_texts(processed_split_docs, embeddings)
+    db.save_local(folder_path="embeddings", index_name=name)
+
+
+def load_chat_embeddings(file_path):
+    name = os.path.split(file_path)[1].split(".")[0]
+    embeddings = OpenAIEmbeddings()
+    db = FAISS.load_local(
+        folder_path="embeddings", index_name=name, embeddings=embeddings
+    )
+    return db
+
+
+def results_from_db(db: FAISS, question, num_results=10):
+    results = db.similarity_search(question, k=num_results)
+    return results
+
+
+def rerank_fuzzy_matching(question, results, num_results=5):
+    filtered_question = filter_stopwords(question)
+    if not filtered_question:
+        return results[-5:]
+    scores_and_results = [(fuzz.partial_ratio(question, result.page_content), result) for result in results]
+    scores_and_results.sort(key=lambda x: x[0], reverse=True)
+    reranked = [result for _, result in scores_and_results]
+    return reranked[:num_results]
+
+
+def filter_stopwords(question):
+    words = word_tokenize(question)
+    filtered_words = [word for word in words if word.lower() not in stopwords.words("english")]
+    return " ".join(filtered_words)
+
+
+def qa_from_db(question, db, llm_name, hypothetical):
+    llm = create_llm(llm_name)
+    if hypothetical:
+        hypothetical_llm = create_llm(llm_name)
+        hypothetical_answer = hypothetical_document_embeddings(question, hypothetical_llm)
+        results = results_from_db(db, hypothetical_answer)
+    else:
+        results = results_from_db(db, question)
+    reranked_results = rerank_fuzzy_matching(question, results)
+    reranked_content = [result.page_content for result in reranked_results]
+
+    message = (
+        f"{chat_prompt} ---------- Context: {reranked_content} -------- User Question: {question} ---------- Response:"
+        if isinstance(llm_name, str)
+        else f"Answer the user question based on the context. Question: {question} Context: {reranked_content[:2]} Answer:"
+    )
+
+    formatted_sources = source_formatter(reranked_results)
+    output = llm(message)
+    return output, formatted_sources
+
+
+def source_formatter(sources):
+    formatted_strings = [
+        f"Source name: {doc.metadata['source'].split('/')[-1]} | Source content: '{doc.page_content.replace('\n', ' ')}' - end of content"
+        for doc in sources
+    ]
+    return "\n\n\n".join(formatted_strings)
+
+
+def create_llm(llm_name):
+    return llm_name if not isinstance(llm_name, str) else OpenAI(model_name=llm_name)
+
+
+def hypothetical_document_embeddings(question, llm):
+    message = f"{hypothetical_prompt} {question} :"
+    output = llm(message)
+    print("output: ", output)
+    return output

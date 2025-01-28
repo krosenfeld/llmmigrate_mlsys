@@ -1,15 +1,14 @@
 
-# An Argo float
+# # An Argo float
 
-# This tutorial shows how simple it is to construct a Kernel in Parcels that mimics the
-# [vertical movement of Argo floats](https://www.aoml.noaa.gov/phod/argo/images/argo_float_mission.jpg).
+# This tutorial shows how simple it is to construct a Kernel in Parcels that mimics the [vertical movement of Argo floats](https://www.aoml.noaa.gov/phod/argo/images/argo_float_mission.jpg).
 
 from parcels import (
     FieldSet,
     ParticleSet,
     JITParticle,
     AdvectionRK4,
-    StatusCode,
+    ErrorCode,
     Variable,
     download_example_dataset,
 )
@@ -61,7 +60,7 @@ def ArgoVerticalMovement(particle, fieldset, time):
             particle.cycle_phase = 0
             particle.cycle_age = 0
 
-    if particle.state == StatusCode.Evaluate:
+    if particle.state == ErrorCode.Evaluate:
         particle.cycle_age += particle.dt  # update cycle_age
 
 
@@ -98,7 +97,7 @@ pset = ParticleSet(
 kernels = ArgoVerticalMovement + pset.Kernel(AdvectionRK4)
 
 # Create a ParticleFile object to store the output
-output_file = pset.ParticleFile(name="argo_float", outputdt=timedelta(minutes=30))
+output_file = pset.ParticleFile(name="argo_float.zarr", outputdt=timedelta(minutes=30))
 
 # Now execute the kernels for 30 days, saving data every 30 minutes
 pset.execute(
@@ -113,7 +112,7 @@ pset.execute(
 ds = xr.open_zarr("argo_float.zarr")
 x = ds["lon"][:].squeeze()
 y = ds["lat"][:].squeeze()
-z = ds["z"][:].squeeze()
+z = ds["depth"][:].squeeze()
 ds.close()
 
 fig = plt.figure(figsize=(13, 10))
@@ -123,4 +122,4 @@ ax.set_xlabel("Longitude")
 ax.set_ylabel("Latitude")
 ax.set_zlabel("Depth (m)")
 ax.set_zlim(np.max(z), 0)
-plt.savefig("../figures/ArgoFloat.png")
+plt.savefig("ArgoFloat.png")

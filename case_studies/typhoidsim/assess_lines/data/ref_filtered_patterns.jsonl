@@ -1,0 +1,6 @@
+{"id": "10c10", "lines": [10, 10], "diff": "10c10\n< import matplotlib.pyplot as pl\n---\n> import matplotlib.pyplot as plt\n"}
+{"id": "64c64", "lines": [64, 64], "diff": "64c64\n<         self.initialize()\n---\n>         self.init()\n"}
+{"id": "134c134", "lines": [134, 134], "diff": "134c134\n<     def initialize(self, trace=None, module=None, sim=None, force=False):\n---\n>     def init(self, trace=None, module=None, sim=None, force=False):\n"}
+{"id": "193c193", "lines": [193, 193], "diff": "193c193\n<         pl.figure(**sc.mergedicts(fig_kw))\n---\n>         plt.figure(**sc.mergedicts(fig_kw))\n"}
+{"id": "195,198c195,198", "lines": [195, 198], "diff": "195,198c195,198\n<         pl.plot(x, y)\n<         pl.title(str(self))\n<         pl.xlabel(var_name or \"var\")\n<         pl.ylabel(f\"{self.equation}\")\n---\n>         plt.plot(x, y)\n>         plt.title(str(self))\n>         plt.xlabel(var_name or \"var\")\n>         plt.ylabel(f\"{self.equation}\")\n"}
+{"id": "201,202c201,202", "lines": [201, 202], "diff": "201,202c201,202\n< \n< class StateVariable(np.ndarray):\n---\n> # TODO: probably deprecate (remove)\n> class StateVariable(ss.Result):\n"}

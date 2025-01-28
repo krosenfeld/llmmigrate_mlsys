@@ -7,9 +7,20 @@ Project:
 
 https://github.com/e-johnstonn/BriefGPT
 
+## Requirements
+[grit](https://github.com/getgrit/gritql)
+```
+curl -fsSL https://docs.grit.io/install | bash
+```
+
 **Original Authors:**
 - e-johnstonn#
 
 ## Notes
+Before running the tests make sure you have downloaded the nltk files, e.g.,:
+```
+python -m nltk.downloader all -d /home/user/nltk_data
+```
 
 https://python.langchain.com/api_reference/index.html
+https://python.langchain.com/docs/versions/v0_2/

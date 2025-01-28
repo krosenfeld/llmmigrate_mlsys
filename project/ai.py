@@ -13,6 +13,7 @@ MODELS = sc.odict({
     'gpt-4o': 'openai:gpt-4o-2024-08-06',
 })
 
+
 def fix_custom_id(s: str, replacement='-') -> str:
     # remove *.py
     s = s.replace(".py", "")
@@ -148,7 +149,7 @@ class CompareCodeWStandard(Assessor):
     
 def assess_diff(diff, model='gpt-4o', **kwargs):
     messages = [{"role": "system", 
-                 "content": "You assess diffs to assess whether they represent actual changes to the code and not just changes in formatting or comments. Respond with only 'yes' or 'no' and no other text."},
+                 "content": "You assess diffs to assess whether they represent actual changes to the python code and not just changes in formatting, spacing, spelling, or comments. Respond with only 'yes' or 'no' and no other text."},
                  {"role": "user",
                   "content": """Here is the diff:\n<diff>{diff}\n Respond only with "yes" or "no" and no other text.""".format(diff=diff)}]
     client = ai.Client()

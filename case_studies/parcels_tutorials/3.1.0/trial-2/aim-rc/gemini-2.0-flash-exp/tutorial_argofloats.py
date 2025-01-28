@@ -1,8 +1,4 @@
 
- # # An Argo float
-
-# This tutorial shows how simple it is to construct a Kernel in Parcels that mimics the [vertical movement of Argo floats](https://www.aoml.noaa.gov/phod/argo/images/argo_float_mission.jpg).
-
 from parcels import (
     FieldSet,
     ParticleSet,
@@ -16,6 +12,7 @@ from datetime import timedelta
 import numpy as np
 import xarray as xr
 import matplotlib.pyplot as plt
+import math
 
 
 # Define the new Kernel that mimics Argo vertical movement
@@ -64,11 +61,6 @@ def ArgoVerticalMovement(particle, fieldset, time):
         particle.cycle_age += particle.dt  # update cycle_age
 
 
-# And then we can run Parcels with this 'custom kernel'.
-# Note that below we use the two-dimensional velocity fields of GlobCurrent, as these are provided as example_data with Parcels.
-# We therefore assume that the horizontal velocities are the same throughout the entire water column. However, the `ArgoVerticalMovement` kernel will work on any `FieldSet`, including from full three-dimensional hydrodynamic data.
-# If the hydrodynamic data also has a Temperature Field, then uncommenting the lines about temperature will also simulate the sampling of temperature.
-
 # Load the GlobCurrent data in the Agulhas region from the example_data
 example_dataset_folder = download_example_dataset("GlobCurrent_example_data")
 filenames = {
@@ -99,10 +91,11 @@ pset = ParticleSet(
 )
 
 # combine Argo vertical movement kernel with built-in Advection kernel
-kernels = pset.Kernel(ArgoVerticalMovement) + pset.Kernel(AdvectionRK4)
+kernels = [ArgoVerticalMovement, AdvectionRK4]
 
 # Create a ParticleFile object to store the output
 output_file = pset.ParticleFile(name="argo_float", outputdt=timedelta(minutes=30))
+
 
 # Now execute the kernels for 30 days, saving data every 30 minutes
 pset.execute(

@@ -1,5 +1,5 @@
 
-# # Analytical advection
+# Analytical advection
 
 from parcels import FieldSet, ParticleSet, ScipyParticle, JITParticle, Variable
 from parcels import AdvectionAnalytical, AdvectionRK4
@@ -7,8 +7,7 @@ import numpy as np
 from datetime import timedelta as delta
 import matplotlib.pyplot as plt
 
-# ## Radial rotation example
-
+# Radial rotation example
 def radialrotation_fieldset(xdim=201, ydim=201):
     # Coordinates of the test fieldset (on C-grid in m)
     a = b = 20000  # domain size
@@ -43,14 +42,13 @@ def radialrotation_fieldset(xdim=201, ydim=201):
 
 fieldsetRR = radialrotation_fieldset()
 
-# Now simulate a set of particles on this fieldset, using the `AdvectionAnalytical` kernel. Keep track of how the radius of the Particle trajectory changes during the run.
-
+# Update particle radius during the simulation
 def UpdateR(particle, fieldset, time):
     particle.radius = fieldset.R[time, particle.depth, particle.lat, particle.lon]
 
 class MyParticle(ScipyParticle):
     radius = Variable("radius", dtype=np.float32, initial=0.0)
-    radius_start = Variable("radius_start", dtype=np.float32, initial=fieldsetRR.R[0, 0])  # Initialize with starting radius
+    radius_start = Variable("radius_start", dtype=np.float32, initial=fieldsetRR.R)
 
 pset = ParticleSet(fieldsetRR, pclass=MyParticle, lon=0, lat=4e3, time=0)
 
@@ -66,10 +64,7 @@ print(f"Particle radius at start of run {pset.radius_start[0]}")
 print(f"Particle radius at end of run {pset.radius[0]}")
 print(f"Change in Particle radius {pset.radius[0] - pset.radius_start[0]}")
 
-# ## Double-gyre example
-#
-# Define a double gyre fieldset that varies in time
-
+# Double-gyre example
 def doublegyre_fieldset(times, xdim=51, ydim=51):
     """Implemented following Froyland and Padberg (2009), 10.1016/j.physd.2009.03.002"""
     A = 0.25
@@ -119,8 +114,7 @@ def doublegyre_fieldset(times, xdim=51, ydim=51):
 
 fieldsetDG = doublegyre_fieldset(times=np.arange(0, 3.1, 0.1))
 
-# Now simulate a set of particles on this fieldset, using the `AdvectionAnalytical` kernel
-
+# Simulate particles on the double gyre fieldset using AdvectionAnalytical
 X, Y = np.meshgrid(np.arange(0.15, 1.85, 0.1), np.arange(0.15, 0.85, 0.1))
 psetAA = ParticleSet(fieldsetDG, pclass=ScipyParticle, lon=X, lat=Y)
 
@@ -132,23 +126,18 @@ psetAA.execute(
     output_file=output,
 )
 
-# Now, we can also compute these trajectories with the `AdvectionRK4` kernel
-
+# Compute trajectories with the AdvectionRK4 kernel
 psetRK4 = ParticleSet(fieldsetDG, pclass=JITParticle, lon=X, lat=Y)
 psetRK4.execute(AdvectionRK4, dt=0.01, runtime=3)
 
-# And we can then compare the final locations of the particles from the `AdvectionRK4` and `AdvectionAnalytical` simulations
-
+# Compare final locations of particles from AdvectionRK4 and AdvectionAnalytical simulations
 plt.figure()
 plt.plot(psetRK4.lon, psetRK4.lat, "r.", label="RK4")
 plt.plot(psetAA.lon, psetAA.lat, "b.", label="Analytical")
 plt.legend()
 plt.savefig("../figures/doublegyreAA.png")
 
-# ## Bickley Jet example
-#
-# Let's as a second example, do a similar analysis for a Bickley Jet, as detailed in e.g. [Hadjighasem et al (2017)](https://aip.scitation.org/doi/10.1063/1.4982720).
-
+# Bickley Jet example
 def bickleyjet_fieldset(times, xdim=51, ydim=51):
     """Bickley Jet Field as implemented in Hadjighasem et al 2017, 10.1063/1.4982720"""
     U0 = 0.06266
@@ -207,7 +196,6 @@ def bickleyjet_fieldset(times, xdim=51, ydim=51):
 fieldsetBJ = bickleyjet_fieldset(times=np.arange(0, 1.1, 0.1) * 86400)
 
 # Add a zonal halo for periodic boundary conditions in the zonal direction
-
 fieldsetBJ.add_constant("halo_west", fieldsetBJ.U.grid.lon[0])
 fieldsetBJ.add_constant("halo_east", fieldsetBJ.U.grid.lon[-1])
 fieldsetBJ.add_periodic_halo(zonal=True)
@@ -218,8 +206,7 @@ def ZonalBC(particle, fieldset, time):
     elif particle.lon > fieldset.halo_east:
         particle.lon -= fieldset.halo_east - fieldset.halo_west
 
-# And simulate a set of particles on this fieldset, using the `AdvectionAnalytical` kernel
-
+# Simulate particles on the Bickley Jet fieldset using the AdvectionAnalytical kernel
 X, Y = np.meshgrid(np.arange(0, 19900, 100), np.arange(-100, 100, 100))
 
 psetAA = ParticleSet(fieldsetBJ, pclass=ScipyParticle, lon=X, lat=Y, time=0)
@@ -232,15 +219,13 @@ psetAA.execute(
     output_file=output,
 )
 
-# Like with the double gyre above, we can also compute these trajectories with the `AdvectionRK4` kernel
-
+# Compute trajectories with the AdvectionRK4 kernel
 psetRK4 = ParticleSet(fieldsetBJ, pclass=JITParticle, lon=X, lat=Y)
 psetRK4.execute(
     AdvectionRK4 + psetRK4.Kernel(ZonalBC), dt=delta(minutes=5), runtime=delta(days=1)
 )
 
-# And finally, we can again compare the end locations from the `AdvectionRK4` and `AdvectionAnalytical` simulations
-
+# Finally, compare end locations from AdvectionRK4 and AdvectionAnalytical simulations
 plt.figure()
 plt.plot(psetRK4.lon, psetRK4.lat, "r.", label="RK4")
 plt.plot(psetAA.lon, psetAA.lat, "b.", label="Analytical")

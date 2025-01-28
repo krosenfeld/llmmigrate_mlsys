@@ -43,8 +43,7 @@ def radialrotation_fieldset(xdim=201, ydim=201):
 
 fieldsetRR = radialrotation_fieldset()
 
-# Now simulate a set of particles on this fieldset, using the `AdvectionAnalytical` kernel.
-# Keep track of how the radius of the Particle trajectory changes during the run.
+# Now simulate a set of particles on this fieldset, using the `AdvectionAnalytical` kernel. Keep track of how the radius of the Particle trajectory changes during the run.
 
 def UpdateR(particle, fieldset, time):
     particle.radius = fieldset.R[time, particle.depth, particle.lat, particle.lon]
@@ -68,6 +67,7 @@ print(f"Particle radius at end of run {pset.radius[0]}")
 print(f"Change in Particle radius {pset.radius[0] - pset.radius_start[0]}")
 
 # ## Double-gyre example
+#
 # Define a double gyre fieldset that varies in time
 
 def doublegyre_fieldset(times, xdim=51, ydim=51):
@@ -137,16 +137,18 @@ psetAA.execute(
 psetRK4 = ParticleSet(fieldsetDG, pclass=JITParticle, lon=X, lat=Y)
 psetRK4.execute(AdvectionRK4, dt=0.01, runtime=3)
 
-# Finally, we can compare the final locations of the particles from the `AdvectionRK4` and `AdvectionAnalytical` simulations
+# And we can then compare the final locations of the particles from the `AdvectionRK4` and `AdvectionAnalytical` simulations
 
 plt.figure()
 plt.plot(psetRK4.lon, psetRK4.lat, "r.", label="RK4")
 plt.plot(psetAA.lon, psetAA.lat, "b.", label="Analytical")
 plt.legend()
 plt.savefig("../figures/doublegyreAA.png")
+# The final locations are similar, but not exactly the same. Because everything else is the same, the difference has to be due to the different kernels. Which one is more correct, however, can't be determined from this analysis alone.
 
 # ## Bickley Jet example
-# Let's do a similar analysis for the Bickley Jet, as detailed in Hadjighasem et al (2017)
+#
+# Let's as a second example, do a similar analysis for a Bickley Jet, as detailed in e.g. [Hadjighasem et al (2017)](https://aip.scitation.org/doi/10.1063/1.4982720).
 
 def bickleyjet_fieldset(times, xdim=51, ydim=51):
     """Bickley Jet Field as implemented in Hadjighasem et al 2017, 10.1063/1.4982720"""
@@ -217,7 +219,7 @@ def ZonalBC(particle, fieldset, time):
     elif particle.lon > fieldset.halo_east:
         particle.lon -= fieldset.halo_east - fieldset.halo_west
 
-# Simulate a set of particles on this fieldset, using the `AdvectionAnalytical` kernel
+# And simulate a set of particles on this fieldset, using the `AdvectionAnalytical` kernel
 
 X, Y = np.meshgrid(np.arange(0, 19900, 100), np.arange(-100, 100, 100))
 
@@ -231,14 +233,14 @@ psetAA.execute(
     output_file=output,
 )
 
-# Compute these trajectories with the `AdvectionRK4` kernel
+# Like with the double gyre above, we can also compute these trajectories with the `AdvectionRK4` kernel
 
 psetRK4 = ParticleSet(fieldsetBJ, pclass=JITParticle, lon=X, lat=Y)
 psetRK4.execute(
     AdvectionRK4 + psetRK4.Kernel(ZonalBC), dt=delta(minutes=5), runtime=delta(days=1)
 )
 
-# Compare the end locations from the `AdvectionRK4` and `AdvectionAnalytical` simulations
+# And finally, we can again compare the end locations from the `AdvectionRK4` and `AdvectionAnalytical` simulations
 
 plt.figure()
 plt.plot(psetRK4.lon, psetRK4.lat, "r.", label="RK4")

@@ -6,13 +6,10 @@ Define environments
 import numpy as np
 import starsim as ss
 import sciris as sc
-
 import typhoidsim.patterns as typ
 import typhoidsim.defaults as tyd
 
-
 __all__ = ['EnvironmentalPool']
-
 
 class EnvironmentalPool(ss.Demographics):
     def __init__(self, pars=None, metadata=None, **kwargs):
@@ -22,7 +19,7 @@ class EnvironmentalPool(ss.Demographics):
             decay_rate=0.3,        # Decay rate of environmental in fraction of CFUs that decay in 1/day (init_cfu*exp(-decay_rate*t))
             volume=1,              # Assumed volume of the environmental pool. Units: to be defined: See https://www.pnas.org/doi/full/10.1073/pnas.1719579115
             acceptable_level=600,  # CFU/volume, usually expressed in CFU/ml (not used at the moment) #TODO: to be used with an environmental monitor intervention
-            transmission=ss.Pars(
+            transmission=dict(
                 rel_trans=1e-3,     # Long-cycle exposure (to the environment) multiplier, targeted by interventions, mEL in Gauld et al 2018
                 shedding_rate=1.0,                           # Rate at which infectious people shed colony-forming units to the environment (per day)
                 env2ppl_exposure_rate=ss.poisson(lam=2.0),   # Poisson rate determining the daily amount of exposures for environment route (num exposures * volume)/day -- lam is equivalent to typhoid_environmental_exposure_rate
@@ -38,10 +35,10 @@ class EnvironmentalPool(ss.Demographics):
 
     def init_results(self):
         npts = self.sim.t.npts
-        self.results += [
-            ss.Result(name='cfu_conc', dtype=float, shape=npts, scale=False, label='Current CFU concentration'),
-            ss.Result(name='cfu_num', dtype=int, shape=npts, scale=False, label='Current number of CFUs'),
-        ]
+        self.define_results(
+            ss.Result(name='cfu_conc', shape=npts, dtype=float, scale=False, label='Current CFU concentration'),
+            ss.Result(name='cfu_num', shape=npts, dtype=int, scale=False, label='Current number of CFUs'),
+        )
         return
 
     def init_pre(self, sim):
@@ -57,28 +54,29 @@ class EnvironmentalPool(ss.Demographics):
         """
         npts = self.sim.t.npts
 
-        self.sv += [typ.StateVariable(self.name, "cfu_conc", npts, dtype=float),]
-        self.sv += [typ.StateVariable(self.name, "cfu_conc_buffer", self.buffer_isteps, dtype=float),]
+        self.sv += [typ.StateVariable(self.name, "cfu_conc", npts, dtype=float)]
+        self.sv += [typ.StateVariable(self.name, "cfu_conc_buffer", self.buffer_isteps, dtype=float)]
         return
 
     def init_env_pool(self, sim):
         self.sv.cfu_conc_buffer[:] = self.pars.init_cfu   # Fill the history
-        self.sv.cfu_conc[sim.t.ti] = self.pars.init_cfu     # Fill initial conditions
+        self.sv.cfu_conc[sim.ti] = self.pars.init_cfu     # Fill initial conditions
         return
 
-    def update(self):
+    def step(self):
         sim = self.sim
-        ti = sim.t.ti
+        ti = sim.ti
         p = self.pars
         # For external changes that may promote bacterial growth
         change_rate = p.decay_rate
-        effective_rate = change_rate / tyd.day2year  # transform to yearly rate
+        effective_rate = (change_rate / tyd.day2year)  # transform to yearly rate
 
         prev_cfu = self.sv.cfu_conc_buffer[ti % self.buffer_isteps]
         self.sv.cfu_conc[ti] = prev_cfu * np.exp(-effective_rate * sim.t.dt)  # + shedded into environment + decay
         return
 
     def update_results(self):
-        self.results['cfu_conc'][self.sim.t.ti] = self.sv.cfu_conc[self.sim.t.ti-1]
-        self.results['cfu_num'][self.sim.t.ti] = self.sv.cfu_conc[self.sim.t.ti-1] * self.pars.volume
+        ti = self.sim.ti
+        self.results['cfu_conc'][ti] = self.sv.cfu_conc[ti - 1]
+        self.results['cfu_num'][ti] = self.sv.cfu_conc[ti - 1] * self.pars.volume
         return

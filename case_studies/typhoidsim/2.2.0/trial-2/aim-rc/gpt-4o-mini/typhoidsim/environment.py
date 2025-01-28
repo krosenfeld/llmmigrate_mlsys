@@ -4,37 +4,39 @@ Define environments
 """
 
 import numpy as np
+
 import starsim as ss
 import sciris as sc
+
 import typhoidsim.patterns as typ
 import typhoidsim.defaults as tyd
 
 __all__ = ['EnvironmentalPool']
 
-
 class EnvironmentalPool(ss.Demographics):
     def __init__(self, pars=None, metadata=None, **kwargs):
-        super().__init__(pars=pars, metadata=metadata, **kwargs)
+        super().__init__()
         self.define_pars(
-            init_cfu=0,  # Initial level of CFUs in the environment.
-            decay_rate=0.3,  # Decay rate of environmental CFUs (fraction decayed per day).
-            volume=1,  # Assumed volume of the environmental pool.
-            acceptable_level=600,  # CFU/volume, threshold for environmental monitoring.
+            init_cfu=0,            # Initial level of CFUs in the environment.
+            decay_rate=0.3,        # Decay rate of environmental in fraction of CFUs that decay in 1/day.
+            volume=1,              # Assumed volume of the environmental pool. Units: to be defined.
+            acceptable_level=600,   # CFU/volume, usually expressed in CFU/ml (not used at the moment).
             transmission=ss.Pars(
-                rel_trans=1e-3,  # Exposure multiplier for interventions.
-                shedding_rate=1.0,  # Rate of shedding CFUs to the environment (per day).
-                env2ppl_exposure_rate=ss.poisson(lam=2.0),  # Poisson rate for environmental exposure.
+                rel_trans=1e-3,     # Long-cycle exposure (to the environment) multiplier.
+                shedding_rate=1.0,  # Rate at which infectious people shed CFUs to the environment (per day).
+                env2ppl_exposure_rate=ss.poisson(lam=2.0),  # Poisson rate determining daily exposures.
             ),
         )
         self.update_pars(pars, **kwargs)
 
-        # Track state variables for the environmental pool
+        # Track a variable that does not track the state of individual agents.
         self.sv = typ.StateVariables(self.name)
-        self.buffer_isteps = 2  # Length of concentration buffer in timesteps
+
+        self.buffer_isteps = 2  # Length of the concentration buffer in integer number of timesteps.
         return
 
     def init_results(self):
-        npts = self.sim.npts
+        npts = self.sim.t.npts
         self.results += [
             ss.Result(self.name, 'cfu_conc', npts, dtype=float, scale=False, label='Current CFU concentration'),
             ss.Result(self.name, 'cfu_num', npts, dtype=int, scale=False, label='Current number of CFUs'),
@@ -45,12 +47,13 @@ class EnvironmentalPool(ss.Demographics):
         """ Initialize with sim information """
         super().init_pre(sim)
         self.init_svs()
-        self.init_env_pool(sim)  # Initialise the environmental pool of contagion
+        self.init_env_pool(sim)  # Initialize the environmental pool of contagion at t-1
         return
 
     def init_svs(self):
-        """ Initialise StateVariable objects """
-        npts = self.sim.npts
+        """ Initialize StateVariable objects """
+        npts = self.sim.t.npts
+
         self.sv += [typ.StateVariable(self.name, "cfu_conc", npts, dtype=float)]
         self.sv += [typ.StateVariable(self.name, "cfu_conc_buffer", self.buffer_isteps, dtype=float)]
         return
@@ -62,18 +65,18 @@ class EnvironmentalPool(ss.Demographics):
 
     def update(self):
         sim = self.sim
-        ti = sim.ti
+        ti = sim.t.ti
         p = self.pars
-
+        
         # Calculate decay
         change_rate = p.decay_rate
         effective_rate = (change_rate / tyd.day2year)  # Transform to yearly rate
 
         prev_cfu = self.sv.cfu_conc_buffer[ti % self.buffer_isteps]
-        self.sv.cfu_conc[ti] = prev_cfu * np.exp(-effective_rate * sim.dt)  # Update CFU concentration
+        self.sv.cfu_conc[ti] = prev_cfu * np.exp(-effective_rate * sim.dt)  # Decay effect
         return
 
     def update_results(self):
-        self.results['cfu_conc'][self.sim.ti] = self.sv.cfu_conc[self.sim.ti - 1]
-        self.results['cfu_num'][self.sim.ti] = self.sv.cfu_conc[self.sim.ti - 1] * self.pars.volume
+        self.results['cfu_conc'][self.sim.ti]  = self.sv.cfu_conc[self.sim.ti-1]
+        self.results['cfu_num'][self.sim.ti]   = self.sv.cfu_conc[self.sim.ti-1] * self.pars.volume
         return

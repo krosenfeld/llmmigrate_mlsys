@@ -20,7 +20,7 @@ class CommunityNet(ss.DynamicNetwork):
     """ Create an age-assortative network based on a 2D age-mixing pattern."""
     def __init__(self, pars=None, key_dict=None, **kwargs):
         super().__init__(key_dict=key_dict, **kwargs)
-        self.default_pars(
+        self.define_pars(
             age_mixing=None,
             location='Chile',
             dur=0  # Duration of zero ensures that new random edges are formed on each time step
@@ -40,6 +40,8 @@ class CommunityNet(ss.DynamicNetwork):
         # Store the size of each age group
         self.age_group_size = None
 
+        return
+
     def get_contact_rates(self):
         """
         Get average number of total number of contacts per day, per age group
@@ -57,11 +59,13 @@ class CommunityNet(ss.DynamicNetwork):
 
     def init_pre(self, sim):
         super().init_pre(sim)
+        return
 
     def init_post(self, add_pairs=True):
         self.get_age_groups()
         if add_pairs:
             self.add_pairs()
+        return
 
     def get_age_groups(self):
         """ Find the age group each person belongs to, and the size of each group"""
@@ -75,6 +79,7 @@ class CommunityNet(ss.DynamicNetwork):
         # Size in fraction of total population size
         self.age_group_size = np.bincount(self.age_group[born.uids],
                                           weights=np.ones(len(born.uids))/len(born.uids))
+        return
 
     def get_contacts(self, born, n_contacts):
         """ Generate contacts based on age mixing"""
@@ -113,14 +118,17 @@ class CommunityNet(ss.DynamicNetwork):
         beta = np.ones(len(p1), dtype=ss_float_)
         dur = np.full(len(p1), self.pars.dur)
         self.append(p1=p1, p2=p2, beta=beta, dur=dur)
+        return
 
     def update(self):
         self.end_pairs()
         self.get_age_groups()
         self.add_pairs()
+        return
 
     def estimate_age_mixing_density(self, to_plot=None):
         """Perform a 2D KDE on either ages or age groups of p1 and p2"""
+
         if to_plot in ['age', 'ages']:
             X, Y = np.mgrid[tyd.min_age:tyd.max_age, tyd.min_age:tyd.max_age]
             p1a = self.sim.people.age[self.p1]
@@ -195,7 +203,7 @@ class HouseholdNet(ss.DynamicNetwork):
     def __init__(self, pars=None, key_dict=None, **kwargs):
         """ Initialize """
         super().__init__(key_dict=key_dict)
-        self.default_pars(
+        self.define_pars(
             n_contacts=ss.constant(10),
             location=None,
             dur=20,  # average duration of a household in years
@@ -273,11 +281,12 @@ class HouseholdNet(ss.DynamicNetwork):
             dur = np.full(len(p1), self.pars.dur)
 
         self.append(p1=p1, p2=p2, beta=beta, dur=dur)
+        return
 
     def make_households(self):
         # we have n_households, n_households by size
         # we know who is a household reference
-        # we need to generate_household_head_by_size_distribution() based on current distibution
+        # we need to generate_household_head_by_size_distribution() based on current distribution
         # Then for every household size:
         # we have to find size-1 contacts for the household heads
         # make adjustments as needed.
@@ -369,8 +378,8 @@ def adjust_households(delta_agents, nhh_by_hs, delta_hh_size):
         delta_hh_size (int): The size of the household to be added or removed.
 
     Returns:
-       delta_agents (int): number of remaining agents to be added or removed.
-       nhh_by_hs (np.array): adjusted number of household of a given size.
+       delta_agents (int): number of remaining agents to be added or removed
+       nhh_by_hs (np.array): adjusted number of households of a given size.
     """
     sign = -np.sign(delta_agents)
     delta_agents = delta_agents + sign * delta_hh_size
@@ -385,7 +394,7 @@ def generate_household_head_by_size_distribution(nhh_by_hs, hh_head_age_dist):
         hh_head_age_dist (int): current distribution of household head ages.
 
     Returns:
-        A DataFrame representing the distribution of household heads by age.
+        DataFrame: A pandas DataFrame with the count of household heads by age.
     """
     import pandas as pd
     # Total number of households

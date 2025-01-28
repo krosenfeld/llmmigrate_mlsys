@@ -1,8 +1,9 @@
 
 """
-Classes that support introducing 'pre-defined'
+Classes that supporte introducing 'pre-defined'
 spatiotemporal profiles as parameters. These patterns
 can be based on a callable or on data.
+
 """
 
 import numpy as np
@@ -10,7 +11,6 @@ import numexpr as ne
 import matplotlib.pyplot as pl
 
 import sciris as sc
-# Assuming starsim's API has been updated, import the necessary components
 import starsim as ss
 
 import typhoidsim.defaults as tyd
@@ -52,7 +52,7 @@ class Pattern:
         self.equation = equation
         self.pattern_name = pattern_name
         self.name = name
-        self.pars = sc.objdict(kwargs)  # Updated to objdict if needed
+        self.pars = sc.objdict(kwargs)  # Updated to use objdict for better compatibility
         self.module = module
         self.sim = sim
         self.debug = debug
@@ -105,7 +105,7 @@ class Pattern:
             return
 
     def validate_equation(self):
-        # TODO: perform some basic checks that the equation is well-formed?
+        # TODO: perform some basic checks that the equation is well formed?
         # See: https://github.com/pyparsing/pyparsing/blob/master/examples/fourFn.py
         # Numexpr 2.8.5 added stricter checks on which operators can be used
         # See: https://github.com/pydata/numexpr/issues/442
@@ -129,6 +129,7 @@ class Pattern:
                     kwargs[parkeys[i]] = arg
         if kwargs:
             self.pars.update(kwargs)
+            # self.process_pars(call=False)
         return
 
     def initialize(self, trace=None, module=None, sim=None, force=False):
@@ -145,6 +146,7 @@ class Pattern:
         # Handle the sim, module, and slots
         self.link_sim(sim)
         self.link_module(module)
+        # self.process_pars(call=False)
         self.ready = True
         self.initialized = True
         return self
@@ -163,13 +165,13 @@ class Pattern:
 
     def evaluate(self, var):
         """
-        Generate a discretized representation of the equation for the domain
+        Generate a discretised representation of the equation for the domain
         represented by ``var``.
 
-        The argument ``var`` can represent time, or age. It can be a
+        The argument ``var`` can represent time, or age. It can be be a
         single number, a numpy.ndarray or pandas series???
         """
-        self._pars = sc.dcp(self.pars['pars'])
+        self._pars = sc.dcp(self.pars['pars'])  # Use deep copy for parameters
         self._pars['var'] = var
         return ne.evaluate(self.equation, local_dict=self._pars)
 
@@ -203,13 +205,13 @@ class StateVariable(np.ndarray):
     This class is identical to Results, but named to something more generic,
     so it can be used in different parts of the code and still make sense
     from a code-readability perspective. The concept of Results
-    does not necessarily align with the internal state of a model.
+    does not necessarily align with the internal-state of a model.
     A results array may have outputs that are a transformed version of the
     internal 'state variables' and as such ideally we don't want them to be used
-    directly. A Results array *can* also map one-to-one to one of the internal
+    directly. A Results arrary *can* also map one-to-one to one of the internal
     state variables, but this is not always guaranteed.
 
-    This is a structure that holds an internal state of our system (i.e., module)
+    This is a structure that holds an internal state of our system (ie, module)
     prior to any transformations for output.
     """
 
@@ -251,18 +253,18 @@ class StateVariables(ss.ndict):
         super().__init__(type=StateVariable, strict=strict)
         if hasattr(module, 'name'):
             module = module.name
-        self.setattribute('_module', module)
+        self['_module'] = module  # Updated to use standard dictionary syntax
         return
 
     def append(self, arg, key=None):
         if isinstance(arg, (list, tuple)):
-            state_variable = StateVariable(self._module, *arg)
+            state_variable = StateVariable(self['_module'], *arg)
         elif isinstance(arg, dict):
-            state_variable = StateVariable(self._module, **arg)
+            state_variable = StateVariable(self['_module'], **arg)
         else:
             state_variable = arg
-        if state_variable.module != self._module:
-            state_variable.module = self._module
+        if state_variable.module != self['_module']:
+            state_variable.module = self['_module']
 
         super().append(state_variable, key=key)
         return
@@ -275,4 +277,3 @@ class StateVariables(ss.ndict):
 
     def plot(self):
         pass
-

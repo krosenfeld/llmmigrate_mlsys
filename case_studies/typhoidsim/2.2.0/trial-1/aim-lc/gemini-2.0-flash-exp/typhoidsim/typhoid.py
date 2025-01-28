@@ -1,4 +1,3 @@
-```python
 """
 Typhoid model.
 """
@@ -102,437 +101,463 @@ class Typhoid(ss.Disease):
             # ENVIRONMENT PARAMETERS
             has_environment=None,
             # Tranmission parameters
-+           transmission=ss.Pars(
-+                # Behavioural interaction parameters between people and environment
-+                env2ppl_p_inf=ss.bernoulli(p=self.infection_prob_function_env),
-+                # Behavioural interaction parameters between people and other people in their contact networks
-+                exposure2contact_rate=1.0,  # Rate determining the daily number of exposures for the contact route
-+                ppl2ppl_p_inf=ss.bernoulli(p=self.infection_prob_function_contact),  # The probabilities will be updated for each agent based on the interaction with their contacts
-+                # Multiroute transmission
-+                p_route=ss.uniform()  # NOTE: currently unused, but stub for transmission route selection. See: https://github.com/starsimhub/typhoidsim/issues/102
-+            ),
-+            beta=None, # NOTE: Typhoid does not have/ does not use beta, but starsim's networks expect this parameter to exist.
-+                   # Its value will be updated to be dt during validation, so the net effect is a beta=1 per time step.
-+        )
-+        self.update_pars(pars, **kwargs)
-+
-+        # Parametrisation of prepatent duration distribution parameters (ie, mean and std are functions of CFU dose)
-+        self.partial_prep_dur_mean,  self.partial_prep_dur_std = self.prepare_partial_prep_funs()
-+
-+        # Parameterisation of immunity waning parameters with respect to age
-+        self.pars.immunity_age_bins = sc.promotetoarray(self.pars.immunity_age_bins)
-+        self.pars.immunity_fixed_dur = sc.promotetoarray(self.pars.immunity_fixed_dur)
-+        self.pars.immunity_decay = sc.promotetoarray( self.pars.immunity_decay)
-+        self.pars.immunity_max_acq_response = sc.promotetoarray(self.pars.immunity_max_acq_response)
-+
-+        self.imm_fixed_dur   =  stratify_parameter_by_age(self.pars.immunity_age_bins, self.pars.immunity_fixed_dur/typhoidsim.days_per_year)
-+        self.imm_waning_time =  stratify_parameter_by_age(self.pars.immunity_age_bins, self.pars.immunity_decay/typhoidsim.days_per_year)
-+        self.imm_peak        =  stratify_parameter_by_age(self.pars.immunity_age_bins, self.pars.immunity_max_acq_response)
-+
-+
-+        # Boolean states
-+        self.define_states(
-+            # Infection life cycle states
-+            ss.State("susceptible", default=False, label="Susceptible"),
-+            ss.State("infected", default=False, label="Infectious"),
-+            ss.State("unexposed", default=True, label="Unexposed"),  # People are born into this state, naive and never exposed
-+            ss.State("prepatent", default=False, label="Prepatent"),  # Also known as exposed state (incubation stage)
-+            ss.State("acute", default=False, label="Acute"),
-+            ss.State("subclinical", default=False, label="Subclinical"),
-+            ss.State("chronic", default=False, label="Chronic"),
-+            ss.State("recovered", default=False, label="Recovered/Been Infected"),
-+            ss.State("infected_ever", default=False, label="Ever Infected"),
-+
-+            # States that track immunity-related quantities or variables
-+            # and depend on infection states
-+            ss.FloatArr("n_exposures", default=0.0, label="Number of Exposures"),      # average number of exposures from a given source/route over the interval of one timestep (usually 1 day)
-+            ss.FloatArr("exposure_amount", default=0.0, label="Number of Exposures"),  # average (number of exposures * volume) from a given source/route over the interval of one timestep (usually 1 day)
-+            ss.FloatArr("cfu_dose_per_exposure", default=0.0, label="Single environmental exposure amount (CFUs)"),
-+            ss.FloatArr("cfu_dose", default=0.0, label="Exposure amount (CFUs)"),      # contagion amount in number of CFUs (acquisition phase, "doses" of bacteria that the target host takes as input from sources of contagion)
-+            ss.FloatArr("infectiousness", 0.0, label="Infectiousness"),            # average number of CFUs during different stages of the disease (infected phase, within host).
-+            ss.FloatArr("n_infections", 0.0, label="Number of Infections"),        # number of infections over the lifespan of this agent
-+            ss.FloatArr("susceptibility", default=1.0, label="Susceptibility Level"),  # blocking effect factor due to immunity to typhoid, value between 0 (blocking new infections) and 1 (completely vulnerable). Maybe we need a more descriptive name.
-+            ss.FloatArr("immunity_acquired", default=0.0, label="Acquired Immunity Level"),  # Acquired/evoked immune protection against infection due to vaccinations, a value between 0 and 1
-+
-+            # Track some probabilities; some are not  used now but will become important in multi-route transmission
-+            ss.FloatArr("p_resp", default=0.0, label="Probability of responset to infection"),  # The prbability of having a response to pathogens, usually a term involved in determining p_infc
-+            ss.FloatArr("p_infc", default=0.0, label="Probability of Infection"),      # Track probability of infection
-+            ss.FloatArr("p_route", default=0.0, label="Probability Route Draw"),       # Probability to determine which route will be the route if infection
-+            ss.FloatArr("infc_origin", label="Origin of infection"),                   # Track origin of infection
-+
-+            ss.FloatArr("rel_sus", default=1.0, label="Relative susceptibility"),
-+            ss.FloatArr("rel_trans", default=1.0, label="Relative transmissibility"),
-+
-+            # States that track timing of events
-+            ss.FloatArr("ti_infected", label="Time of infection"),
-+            ss.FloatArr("ti_susceptible", label="Start of susceptible state"),
-+            ss.FloatArr("ti_prepatent", label="Start of prepatent stage"),
-+            ss.FloatArr("ti_subclinical", label="Start of subclinical stage"),
-+            ss.FloatArr("ti_acute", label="Start of acute stage"),
-+            ss.FloatArr("ti_seek_trtmnt", label="Time to seek treatment"),
-+            ss.FloatArr("ti_chronic", label="Start of chronic stage"),
-+            ss.FloatArr("ti_recovered", label="Time of recovery"),
-+            ss.FloatArr("ti_dead", label="Time of death"),
-+        )
-+
-+        # Define random number generators for make_new_cases
-+        self.trans_rng = ss.multi_random('source', 'target')
-+
-+        self.n_initial_cases = None
-+        return
-+
-+    def init_pre(self, sim):
-+        """ Initialise objects and valid before simulation run"""
-+        super().init_pre(sim)
-+        self.validate_beta()
-+        self.validate_environment()
-+        return
-+
-+    def validate_beta(self):
-+        """
-+        Perform any parameter validation
-+        """
-+        networks = self.sim.networks
-+        if networks is not None and len(networks) > 0:
-+
-+            if 'beta' not in self.pars:
-+                errormsg = f'Disease {self.name} is missing beta; pars are: {sc.strjoin(self.pars.keys())}'
-+                raise sc.KeyNotFoundError(errormsg)
-+
-+            if self.pars.beta is None:
-+                #NOTE: Typhoid does not have/ does not use beta, but starsim's networks
-+                # expect this parameter to exist. To cancel out the effect we set
-+                # beta to be the time step, such that when beta_per_dt is calculated
-+                # the effective value is 1.0
-+                self.pars.beta = 1./self.sim.t.dt
-+
-+            # If beta is a scalar, apply this bi-directionally to all networks
-+            if sc.isnumber(self.pars.beta):
-+                β = self.pars.beta
-+                self.pars.beta = sc.objdict(
-+                    {k: [β, β] for k in networks.keys()})
-+
-+            # If beta is a dict, check all entries are bi-directional
-+            elif isinstance(self.pars.beta, dict):
-+                for k, β in self.pars.beta.items():
-+                    if sc.isnumber(β):
-+                        self.pars.beta[k] = [β, β]
-+        return
-+
-+    def init_post(self):
-+        """
-+        Set initial values for all agent states, and seed new cases if initial
-+        prevalence is provided.
-+
-+        This function could involve passing in a full set of initial conditions,
-+        or using init_prev (initial prevalence), or other.
-+        """
-+        # NOTE: Typhoid assumes that all individuals are born into an
-+        # a class where they cannot get infected (called unexposed here) and then
-+        # move to the susceptible class at probabilities for each age.
-+
-+        # Determines which individuals enter the susceptible class. The age-based
-+        # mechanism is specified in the typhoid module parameters as
-+        #     p_unexp2sus = ss.bernoulli(p=self.unexp2susc_prob_function)
-+        #     p_unexp2sus = ss.bernoulli(p=self.unexp2susc_prob_gauld2018),
-+        self.make_susceptible()
-+
-+        if self.pars.init_prev is None:
-+            self.n_initial_cases = 0.0
-+            return
-+
-+        if self.pars.init_prev is not None:
-+            initial_cases = self.pars.init_prev.filter((self.susceptible).uids)
-+            self.set_prognoses(initial_cases)
-+            self.progress_to_prepatent(self.sim.t.ti)  # Incubation period
-+            self.n_initial_cases = len(initial_cases)
-+        return
-+
-+    def prepare_partial_prep_funs(self):
-+        """
-+        Partially evaluate functions that return parameters (mean and std) of
-+        the distribution of prepatatent durations.
-+        """
-+        from functools import partial
-+
-+        th1 = self.pars.cfu_lo_me
-+        th2 = self.pars.cfu_me_hi
-+        pdpars = self.pars.prep_dur_dpars
-+
-+        return (partial(self.pars.prep_dur_fun,
-+                        l1=pdpars["mean_dur"]["lo"],
-+                        l2=pdpars["mean_dur"]["me"],
-+                        l3=pdpars["mean_dur"]["hi"],
-+                        x_12=th1, x_23=th2),
-+                partial(self.pars.prep_dur_fun,
-+                        l1=pdpars["std_dur"]["lo"],
-+                        l2=pdpars["std_dur"]["me"],
-+                        l3=pdpars["std_dur"]["hi"],
-+                        x_12=th1, x_23=th2))
-+
-+    @property
-+    def infectious(self):
-+        return self.infected
-+
-+    @property
-+    def asymptomatic(self):
-+        return self.prepatent | self.subclinical | self.chronic
-+
-+    @property
-+    def symptomatic(self):
-+        return self.acute
-+
-+    def init_results(self):
-+        """
-+        Initialise Result objects
-+        """
-+        super().init_results()
-+        self.define_results(
-+            ss.Result( "prevalence", dtype=float, scale=False, label="Prevalence"),
-+            ss.Result( "new_infections", dtype=int, scale=True, label="New Infections"),
-+            ss.Result( "cum_infections", dtype=int, scale=True, label="Cumulative Infections"),
-+            ss.Result( "new_susceptible", dtype=int, scale=True, label="New Susceptible"),
-+            ss.Result( "new_prepatent", dtype=int, scale=True, label="New Prepatent"),
-+            ss.Result( "new_acute", dtype=int, scale=True, label="New Acute"),
-+            ss.Result( "cum_acute", dtype=int, scale=True, label="Cumulative Acute"),
-+            ss.Result( "new_subclinical", dtype=int, scale=True, label="New Subclinical"),
-+            ss.Result( "new_chronic", dtype=int, scale=True, label="New Chronic"),
-+            ss.Result( "new_recovered", dtype=int, scale=True, label="New Recovered"),
-+            ss.Result( "new_deaths", dtype=int, scale=True, label="New Dead"),
-+            ss.Result( "cum_deaths", dtype=int, scale=True, label="Cumulative Dead"),
-+        )
-+        return
-+
-+    def _check_betas(self):
-+        """ Check that there's a network for each beta key """
-+        # Ensure keys are lowercase
-+        if isinstance(self.pars.beta, dict):  # TODO: check if needed
-+            self.pars.beta = {k.lower(): v for k, v in self.pars.beta.items()}
-+
-+        # Create a mapping between beta and networks, and populate it
-+        betapars = self.pars.beta
-+        betamap = sc.objdict()
-+        netkeys = list(self.sim.networks.keys())
-+        if netkeys: # Skip if no networks
-+            for bkey in betapars.keys():
-+                orig_bkey = bkey[:]
-+                if bkey in netkeys:  # TODO: CK: could tidy up logic
-+                    betamap[bkey] = betapars[orig_bkey]
-+                else:
-+                    if 'net' not in bkey:
-+                        bkey += 'net'  # Add 'net' suffix if not already there
-+                    if bkey in netkeys:
-+                        betamap[bkey] = betapars[orig_bkey]
-+                    else:
-+                        errormsg = f'No network for beta parameter "{bkey}"; your beta should match network keys:\n{sc.newlinejoin(netkeys)}'
-+                        raise ValueError(errormsg)
-+        return betamap
-+
-+    def validate_environment(self):
-+        """
-+        Validate environment
-+        """
-+        demographic_modules = self.sim.demographics
-+        environmental_key = "environmentalpool"
-+        if demographic_modules is not None and len(demographic_modules) > 0:
-+            try:
-+                if environmental_key in demographic_modules.keys():
-+                    self.pars.has_environment = True
-+            except sc.KeyNotFoundError:
-+                self.pars.has_environment = False
-+                msg = f"{environmental_key} module not found. Will run simulation without environmental transmission."
-+                ss.warn(msg)
-+        return
-+
-+    # Methods that are specific to a single stage of infection
-+    def make_susceptible(self):
-+        """
-+        Our model assumes all individuals are born into an unexposed, completely
-+        immune state and move to the susceptible class based on some probability.
-+
-+        The mechanism that moves individuals from one state to the other,
-+        can depend on age and/or other factors.
-+
-+        By default, we do not assume any age-specific structure. Thus, agents are
-+        born into the unexposed state and are moved immediately to the susceptible
-+        state.
-+
-+        However, there are a couple of predefined age-specific susceptibilty
-+        probabilty functions implemented:
-+         - unexp2sus_youth_prob_function_gauld2018()
-+         - unexp2sus_childhood_prob_function_gauld2018()
-+
-+        These functions can be passed as arguments to the Typhoid parameter. For
-+        instance:
-+
-+           >> p_unexp2sus=ss.bernoulli(p=unexp2sus_prob_gauld2018),
-+        or
-+           >> p_unexp2sus=ss.bernoulli(p=unexp2sus_childhood_prob_function_gauld2018),
-+
-+        See Also:
-+        https://github.com/jgauld/DtkTrunk/blob/Typhoid-Ongoing/Eradication/SusceptibilityTyphoid.cpp
-+
-+        """
-+        never_exposed = (self.unexposed).uids
-+        self.susceptible[never_exposed] = self.pars.p_unexp2sus.rvs(never_exposed)
-+        self.unexposed[never_exposed] = ~self.susceptible[never_exposed]
-+        self.ti_susceptible[never_exposed] = self.sim.t.ti  # Save the timing people became susceptible
-+        return
-+
-+    def step_die(self, uids):
-+        """Reset states for dead agents"""
-+        for state in [
-+            "susceptible",
-+            "infected",
-+            "prepatent",
-+            "acute",
-+            "subclinical",
-+            "chronic",
-+            "recovered",
-+        ]:
-+            self.states[state][uids] = False
-+            self.states[f"ti_{state}"][uids] = np.nan
-+        self.states["unexposed"][uids] = False
-+        return
-+
-+    # Update progression of disease, handle transitions
-+    def step_state(self):
-+        """
-+        Update the progression of the disease -- handles disease state transitions.
-+        In a typical simulation flow this method is called before propagating
-+        the infection/disease is propagated via make_new_cases()
-+        """
-+
-+        ti = self.sim.t.ti  # current timestep
-+
-+        # If the population does not age, then over a long simulation, eventually all people aged 0-20 will transition to the susceptible state.
-+        self.make_susceptible()
-+
-+        # Age-based susceptibility in children <= 6 years old
-+        # TODO: age-based susceptibility depends on the use-case
-+        # self.increase_childhood_susceptibility()
-+
-+        # The infection life cycle or natural history flow
-+        # handles transitions between any two infection states or stages
-+        self.progress_to_diseased(ti)   # Both acute and subclinical
-+        self.progress_to_chronic(ti)
-+        self.progress_to_recovered(ti)
-+        self.progress_to_susceptible(ti)
-+        self.progress_to_dead(ti)
-+        return
-+
-+    # Methods that handle transitions between states
-+    def progress_to_prepatent(self, ti):
-+        susc2prep = (self.prepatent & (self.ti_prepatent == ti)).uids
-+        self.prepatent[susc2prep] = True
-+        self.susceptible[susc2prep] = False
-+        self.unexposed[susc2prep] = False
-+        self.infected[susc2prep] = True
-+        self.infected_ever[susc2prep] = True
-+        # N_i: number of prior infections,
-+        # used to determine the probability of becoming
-+        # infected upon exposure (1-P)**N_i,
-+        # that provides almost sterilising immunity
-+        # in hyper-endemic settings,
-+        # but we may want to incorporate a mechanism
-+        # to wane naturally acquired immunity.
-+        self.n_infections[susc2prep] = self.n_infections[susc2prep] + 1.0
-+        self.infectiousness[susc2prep] = self.pars.tai * self.pars.tpri
-+
-+    def progress_to_diseased(self, ti):
-+        # Progress prepatent -> acute
-+        prep2acute = (self.prepatent & (self.ti_acute <= ti)).uids
-+        self.acute[prep2acute] = True
-+        self.prepatent[prep2acute] = False
-+        self.infectiousness[prep2acute] = self.pars.tai
-+
-+        # Progress prepatent -> subclinical
-+        prep2subcl = (self.prepatent & (self.ti_subclinical <= ti)).uids
-+        self.subclinical[prep2subcl] = True
-+        self.prepatent[prep2subcl] = False
-+        self.infectiousness[prep2subcl] = self.pars.tai * self.pars.tsri
-+
-+    def progress_to_chronic(self, ti):
-+        # Progress acute -> chronic
-+        acu2chro = (self.acute & (self.ti_chronic <= ti)).uids
-+        self.chronic[acu2chro] = True
-+        self.acute[acu2chro] = False
-+        self.infectiousness[acu2chro] = self.pars.tai * self.pars.tcri
-+
-+        # Progress subclinical -> chronic
-+        sub2chro = (self.subclinical & (self.ti_chronic <= ti)).uids
-+        self.chronic[sub2chro] = True
-+        self.subclinical[sub2chro] = False
-+        self.infectiousness[sub2chro] = self.pars.tai * self.pars.tcri
-+
-+    def progress_to_dead(self, ti):
-+        # Trigger deaths
-+        deaths = (self.ti_dead <= ti).uids
-+        if len(deaths):
-+            self.sim.people.request_death(deaths)
-+        pass
-+
-+    def progress_to_recovered(self, ti):
-+        # handle acute pathway
-+        acu2rec = (self.acute & (self.ti_recovered <= ti)).uids
-+        self.recovered[acu2rec] = True
-+        self.acute[acu2rec] = False
-+        self.infected[acu2rec] = False
-+        self.infectiousness[acu2rec] = 0.0
-+
-+        # handle subclinical pathway
-+        sub2rec = (self.subclinical & (self.ti_recovered <= ti)).uids
-+        self.recovered[sub2rec] = True
-+        self.subclinical[sub2rec] = False
-+        self.infected[sub2rec] = False
-+        self.infectiousness[sub2rec] = 0.0
-+
-+    def progress_to_susceptible(self, ti):
-+        # Make agents susceptible again
-+        rec2suc = (self.recovered & (self.ti_susceptible <= ti)).uids
-+        self.susceptible[rec2suc] = True
-+        self.recovered[rec2suc] = False
-+        self.update_immunity(rec2suc)
-+
-+    # Methods that handle durations/duration pars that are dependent on other variables/states
-+    def get_prepatent_duration_by_exposure(self, uids):
-+        """ Get durations in number of timesteps"""
-+        dt = self.sim.t.dt
-+        dur_prep = self.pars.dur_prep_dist.rvs(uids).astype(float)  # in days
-+        dur_prep = dur_prep * tyd.day2year  # in years
-+        return sc.randround(dur_prep / dt)  # in number of timesteps
-+
-+    def get_acute_duration_by_age(self, uids):
-+        """
-+        Duration of the acute stage
-+        """
-+        p = self.pars
-+        dt = self.sim.t.dt
-+        dur_acu = p.dur_inf_dist.rvs(uids) * tyd.days_per_week  # in days
-+        dur_acu = dur_acu * tyd.day2year  # in years
-+        return sc.randround(dur_acu / dt)  # in number of timesteps
-+
-+    def get_subclinical_duration_by_age(self, uids):
-+        """
-+        Determine duration of the sublinical stage
-+        """
-+        p = self.pars
-+        dt = self.sim.t.dt
-+        dur_scl = p.dur_inf_dist.rvs(uids) * tyd.days_per_week  # in days
-+        dur_scl = dur_scl * tyd.day2year
-+        return sc.randround(dur_scl / dt)
-+
-+    def get_wait_duration(self, uids):
-+        """
-+        Determine how many days a person in the acute stage would wait before
-+        seeking treatment
-+        """
-+        p = self.pars
-+        dt = self.sim.t.dt
-+        dur_wait = p.dur_wait2treatment.rvs(uids).astype(float)
-+        dur_wait = dur_wait * tyd.day2year
-+        return sc.randround(dur_wait / dt)
-+
-+    def get_recovered_duration(self, uids):
-+        p = self.pars
-+        dt
+           transmission=ss.Pars(
+                # Behavioural interaction parameters between people and environment
+                env2ppl_p_inf=ss.bernoulli(p=self.infection_prob_function_env),
+                # Behavioural interaction parameters between people and other people in their contact networks
+                exposure2contact_rate=1.0,  # Rate determining the daily number of exposures for the contact route
+                ppl2ppl_p_inf=ss.bernoulli(p=self.infection_prob_function_contact),  # The probabilities will be updated for each agent based on the interaction with their contacts
+                # Multiroute transmission
+                p_route=ss.uniform()  # NOTE: currently unused, but stub for transmission route selection. See: https://github.com/starsimhub/typhoidsim/issues/102
+            ),
+            beta=None, # NOTE: Typhoid does not have/ does not use beta, but starsim's networks expect this parameter to exist.
+                   # Its value will be updated to be dt during validation, so the net effect is a beta=1 per time step.
+        )
+        self.update_pars(pars, **kwargs)
+
+        # Parametrisation of prepatent duration distribution parameters (ie, mean and std are functions of CFU dose)
+        self.partial_prep_dur_mean,  self.partial_prep_dur_std = self.prepare_partial_prep_funs()
+
+        # Parameterisation of immunity waning parameters with respect to age
+        self.pars.immunity_age_bins = sc.promotetoarray(self.pars.immunity_age_bins)
+        self.pars.immunity_fixed_dur = sc.promotetoarray(self.pars.immunity_fixed_dur)
+        self.pars.immunity_decay = sc.promotetoarray( self.pars.immunity_decay)
+        self.pars.immunity_max_acq_response = sc.promotetoarray(self.pars.immunity_max_acq_response)
+
+        self.imm_fixed_dur   =  stratify_parameter_by_age(self.pars.immunity_age_bins, self.pars.immunity_fixed_dur/typhoidsim.days_per_year)
+        self.imm_waning_time =  stratify_parameter_by_age(self.pars.immunity_age_bins, self.pars.immunity_decay/typhoidsim.days_per_year)
+        self.imm_peak        =  stratify_parameter_by_age(self.pars.immunity_age_bins, self.pars.immunity_max_acq_response)
+
+
+        # Boolean states
+        self.define_states(
+            # Infection life cycle states
+            ss.State("susceptible", default=False, label="Susceptible"),
+            ss.State("infected", default=False, label="Infectious"),
+            ss.State("unexposed", default=True, label="Unexposed"),  # People are born into this state, naive and never exposed
+            ss.State("prepatent", default=False, label="Prepatent"),  # Also known as exposed state (incubation stage)
+            ss.State("acute", default=False, label="Acute"),
+            ss.State("subclinical", default=False, label="Subclinical"),
+            ss.State("chronic", default=False, label="Chronic"),
+            ss.State("recovered", default=False, label="Recovered/Been Infected"),
+            ss.State("infected_ever", default=False, label="Ever Infected"),
+
+            # States that track immunity-related quantities or variables
+            # and depend on infection states
+            ss.FloatArr("n_exposures", default=0.0, label="Number of Exposures"),      # average number of exposures from a given source/route over the interval of one timestep (usually 1 day)
+            ss.FloatArr("exposure_amount", default=0.0, label="Number of Exposures"),  # average (number of exposures * volume) from a given source/route over the interval of one timestep (usually 1 day)
+            ss.FloatArr("cfu_dose_per_exposure", default=0.0, label="Single environmental exposure amount (CFUs)"),
+            ss.FloatArr("cfu_dose", default=0.0, label="Exposure amount (CFUs)"),      # contagion amount in number of CFUs (acquisition phase, "doses" of bacteria that the target host takes as input from sources of contagion)
+            ss.FloatArr("infectiousness", 0.0, label="Infectiousness"),            # average number of CFUs during different stages of the disease (infected phase, within host).
+            ss.FloatArr("n_infections", 0.0, label="Number of Infections"),        # number of infections over the lifespan of this agent
+            ss.FloatArr("susceptibility", default=1.0, label="Susceptibility Level"),  # blocking effect factor due to immunity to typhoid, value between 0 (blocking new infections) and 1 (completely vulnerable). Maybe we need a more descriptive name.
+            ss.FloatArr("immunity_acquired", default=0.0, label="Acquired Immunity Level"),  # Acquired/evoked immune protection against infection due to vaccinations, a value between 0 and 1
+
+            # Track some probabilities; some are not  used now but will become important in multi-route transmission
+            ss.FloatArr("p_resp", default=0.0, label="Probability of responset to infection"),  # The prbability of having a response to pathogens, usually a term involved in determining p_infc
+            ss.FloatArr("p_infc", default=0.0, label="Probability of Infection"),      # Track probability of infection
+            ss.FloatArr("p_route", default=0.0, label="Probability Route Draw"),       # Probability to determine which route will be the route if infection
+            ss.FloatArr("infc_origin", label="Origin of infection"),                   # Track origin of infection
+
+            ss.FloatArr("rel_sus", default=1.0, label="Relative susceptibility"),
+            ss.FloatArr("rel_trans", default=1.0, label="Relative transmissibility"),
+
+            # States that track timing of events
+            ss.FloatArr("ti_infected", label="Time of infection"),
+            ss.FloatArr("ti_susceptible", label="Start of susceptible state"),
+            ss.FloatArr("ti_prepatent", label="Start of prepatent stage"),
+            ss.FloatArr("ti_subclinical", label="Start of subclinical stage"),
+            ss.FloatArr("ti_acute", label="Start of acute stage"),
+            ss.FloatArr("ti_seek_trtmnt", label="Time to seek treatment"),
+            ss.FloatArr("ti_chronic", label="Start of chronic stage"),
+            ss.FloatArr("ti_recovered", label="Time of recovery"),
+            ss.FloatArr("ti_dead", label="Time of death"),
+        )
+
+        # Define random number generators for make_new_cases
+        self.trans_rng = ss.multi_random('source', 'target')
+
+        self.n_initial_cases = None
+        return
+
+    def init_pre(self, sim):
+        """ Initialise objects and valid before simulation run"""
+        super().init_pre(sim)
+        self.validate_beta()
+        self.validate_environment()
+        return
+
+    def validate_beta(self):
+        """
+        Perform any parameter validation
+        """
+        networks = self.sim.networks
+        if networks is not None and len(networks) > 0:
+
+            if 'beta' not in self.pars:
+                errormsg = f'Disease {self.name} is missing beta; pars are: {sc.strjoin(self.pars.keys())}'
+                raise sc.KeyNotFoundError(errormsg)
+
+            if self.pars.beta is None:
+                #NOTE: Typhoid does not have/ does not use beta, but starsim's networks
+                # expect this parameter to exist. To cancel out the effect we set
+                # beta to be the time step, such that when beta_per_dt is calculated
+                # the effective value is 1.0
+                self.pars.beta = 1./self.sim.t.dt
+
+            # If beta is a scalar, apply this bi-directionally to all networks
+            if sc.isnumber(self.pars.beta):
+                β = self.pars.beta
+                self.pars.beta = sc.objdict(
+                    {k: [β, β] for k in networks.keys()})
+
+            # If beta is a dict, check all entries are bi-directional
+            elif isinstance(self.pars.beta, dict):
+                for k, β in self.pars.beta.items():
+                    if sc.isnumber(β):
+                        self.pars.beta[k] = [β, β]
+        return
+
+    def init_post(self):
+        """
+        Set initial values for all agent states, and seed new cases if initial
+        prevalence is provided.
+
+        This function could involve passing in a full set of initial conditions,
+        or using init_prev (initial prevalence), or other.
+        """
+        # NOTE: Typhoid assumes that all individuals are born into an
+        # a class where they cannot get infected (called unexposed here) and then
+        # move to the susceptible class at probabilities for each age.
+
+        # Determines which individuals enter the susceptible class. The age-based
+        # mechanism is specified in the typhoid module parameters as
+        #     p_unexp2sus = ss.bernoulli(p=self.unexp2susc_prob_function)
+        #     p_unexp2sus = ss.bernoulli(p=self.unexp2susc_prob_gauld2018),
+        self.make_susceptible()
+
+        if self.pars.init_prev is None:
+            self.n_initial_cases = 0.0
+            return
+
+        if self.pars.init_prev is not None:
+            initial_cases = self.pars.init_prev.filter((self.susceptible).uids)
+            self.set_prognoses(initial_cases)
+            self.progress_to_prepatent(self.sim.t.ti)  # Incubation period
+            self.n_initial_cases = len(initial_cases)
+        return
+
+    def prepare_partial_prep_funs(self):
+        """
+        Partially evaluate functions that return parameters (mean and std) of
+        the distribution of prepatatent durations.
+        """
+        from functools import partial
+
+        th1 = self.pars.cfu_lo_me
+        th2 = self.pars.cfu_me_hi
+        pdpars = self.pars.prep_dur_dpars
+
+        return (partial(self.pars.prep_dur_fun,
+                        l1=pdpars["mean_dur"]["lo"],
+                        l2=pdpars["mean_dur"]["me"],
+                        l3=pdpars["mean_dur"]["hi"],
+                        x_12=th1, x_23=th2),
+                partial(self.pars.prep_dur_fun,
+                        l1=pdpars["std_dur"]["lo"],
+                        l2=pdpars["std_dur"]["me"],
+                        l3=pdpars["std_dur"]["hi"],
+                        x_12=th1, x_23=th2))
+
+    @property
+    def infectious(self):
+        return self.infected
+
+    @property
+    def asymptomatic(self):
+        return self.prepatent | self.subclinical | self.chronic
+
+    @property
+    def symptomatic(self):
+        return self.acute
+
+    def init_results(self):
+        """
+        Initialise Result objects
+        """
+        super().init_results()
+        self.define_results(
+            ss.Result( "prevalence", dtype=float, scale=False, label="Prevalence"),
+            ss.Result( "new_infections", dtype=int, scale=True, label="New Infections"),
+            ss.Result( "cum_infections", dtype=int, scale=True, label="Cumulative Infections"),
+            ss.Result( "new_susceptible", dtype=int, scale=True, label="New Susceptible"),
+            ss.Result( "new_prepatent", dtype=int, scale=True, label="New Prepatent"),
+            ss.Result( "new_acute", dtype=int, scale=True, label="New Acute"),
+            ss.Result( "cum_acute", dtype=int, scale=True, label="Cumulative Acute"),
+            ss.Result( "new_subclinical", dtype=int, scale=True, label="New Subclinical"),
+            ss.Result( "new_chronic", dtype=int, scale=True, label="New Chronic"),
+            ss.Result( "new_recovered", dtype=int, scale=True, label="New Recovered"),
+            ss.Result( "new_deaths", dtype=int, scale=True, label="New Dead"),
+            ss.Result( "cum_deaths", dtype=int, scale=True, label="Cumulative Dead"),
+        )
+        return
+
+    def _check_betas(self):
+        """ Check that there's a network for each beta key """
+        # Ensure keys are lowercase
+        if isinstance(self.pars.beta, dict):  # TODO: check if needed
+            self.pars.beta = {k.lower(): v for k, v in self.pars.beta.items()}
+
+        # Create a mapping between beta and networks, and populate it
+        betapars = self.pars.beta
+        betamap = sc.objdict()
+        netkeys = list(self.sim.networks.keys())
+        if netkeys: # Skip if no networks
+            for bkey in betapars.keys():
+                orig_bkey = bkey[:]
+                if bkey in netkeys:  # TODO: CK: could tidy up logic
+                    betamap[bkey] = betapars[orig_bkey]
+                else:
+                    if 'net' not in bkey:
+                        bkey += 'net'  # Add 'net' suffix if not already there
+                    if bkey in netkeys:
+                        betamap[bkey] = betapars[orig_bkey]
+                    else:
+                        errormsg = f'No network for beta parameter "{bkey}"; your beta should match network keys:\n{sc.newlinejoin(netkeys)}'
+                        raise ValueError(errormsg)
+        return betamap
+
+    def validate_environment(self):
+        """
+        Validate environment
+        """
+        demographic_modules = self.sim.demographics
+        environmental_key = "environmentalpool"
+        if demographic_modules is not None and len(demographic_modules) > 0:
+            try:
+                if environmental_key in demographic_modules.keys():
+                    self.pars.has_environment = True
+            except sc.KeyNotFoundError:
+                self.pars.has_environment = False
+                msg = f"{environmental_key} module not found. Will run simulation without environmental transmission."
+                ss.warn(msg)
+        return
+
+    # Methods that are specific to a single stage of infection
+    def make_susceptible(self):
+        """
+        Our model assumes all individuals are born into an unexposed, completely
+        immune state and move to the susceptible class based on some probability.
+
+        The mechanism that moves individuals from one state to the other,
+        can depend on age and/or other factors.
+
+        By default, we do not assume any age-specific structure. Thus, agents are
+        born into the unexposed state and are moved immediately to the susceptible
+        state.
+
+        However, there are a couple of predefined age-specific susceptibilty
+        probabilty functions implemented:
+         - unexp2sus_youth_prob_function_gauld2018()
+         - unexp2sus_childhood_prob_function_gauld2018()
+
+        These functions can be passed as arguments to the Typhoid parameter. For
+        instance:
+
+           >> p_unexp2sus=ss.bernoulli(p=unexp2sus_prob_gauld2018),
+        or
+           >> p_unexp2sus=ss.bernoulli(p=unexp2sus_childhood_prob_function_gauld2018),
+
+        See Also:
+        https://github.com/jgauld/DtkTrunk/blob/Typhoid-Ongoing/Eradication/SusceptibilityTyphoid.cpp
+
+        """
+        never_exposed = (self.unexposed).uids
+        self.susceptible[never_exposed] = self.pars.p_unexp2sus.rvs(never_exposed)
+        self.unexposed[never_exposed] = ~self.susceptible[never_exposed]
+        self.ti_susceptible[never_exposed] = self.sim.t.ti  # Save the timing people became susceptible
+        return
+
+    def step_die(self, uids):
+        """Reset states for dead agents"""
+        for state in [
+            "susceptible",
+            "infected",
+            "prepatent",
+            "acute",
+            "subclinical",
+            "chronic",
+            "recovered",
+        ]:
+            self.states[state][uids] = False
+            self.states[f"ti_{state}"][uids] = np.nan
+        self.states["unexposed"][uids] = False
+        return
+
+    # Update progression of disease, handle transitions
+    def step_state(self):
+        """
+        Update the progression of the disease -- handles disease state transitions.
+        In a typical simulation flow this method is called before propagating
+        the infection/disease is propagated via make_new_cases()
+        """
+
+        ti = self.sim.t.ti  # current timestep
+
+        # If the population does not age, then over a long simulation, eventually all people aged 0-20 will transition to the susceptible state.
+        self.make_susceptible()
+
+        # Age-based susceptibility in children <= 6 years old
+        # TODO: age-based susceptibility depends on the use-case
+        # self.increase_childhood_susceptibility()
+
+        # The infection life cycle or natural history flow
+        # handles transitions between any two infection states or stages
+        self.progress_to_diseased(ti)   # Both acute and subclinical
+        self.progress_to_chronic(ti)
+        self.progress_to_recovered(ti)
+        self.progress_to_susceptible(ti)
+        self.progress_to_dead(ti)
+        return
+
+    # Methods that handle transitions between states
+    def progress_to_prepatent(self, ti):
+        susc2prep = (self.prepatent & (self.ti_prepatent == ti)).uids
+        self.prepatent[susc2prep] = True
+        self.susceptible[susc2prep] = False
+        self.unexposed[susc2prep] = False
+        self.infected[susc2prep] = True
+        self.infected_ever[susc2prep] = True
+        # N_i: number of prior infections,
+        # used to determine the probability of becoming
+        # infected upon exposure (1-P)**N_i,
+        # that provides almost sterilising immunity
+        # in hyper-endemic settings,
+        # but we may want to incorporate a mechanism
+        # to wane naturally acquired immunity.
+        self.n_infections[susc2prep] = self.n_infections[susc2prep] + 1.0
+        self.infectiousness[susc2prep] = self.pars.tai * self.pars.tpri
+
+    def progress_to_diseased(self, ti):
+        # Progress prepatent -> acute
+        prep2acute = (self.prepatent & (self.ti_acute <= ti)).uids
+        self.acute[prep2acute] = True
+        self.prepatent[prep2acute] = False
+        self.infectiousness[prep2acute] = self.pars.tai
+
+        # Progress prepatent -> subclinical
+        prep2subcl = (self.prepatent & (self.ti_subclinical <= ti)).uids
+        self.subclinical[prep2subcl] = True
+        self.prepatent[prep2subcl] = False
+        self.infectiousness[prep2subcl] = self.pars.tai * self.pars.tsri
+
+    def progress_to_chronic(self, ti):
+        # Progress acute -> chronic
+        acu2chro = (self.acute & (self.ti_chronic <= ti)).uids
+        self.chronic[acu2chro] = True
+        self.acute[acu2chro] = False
+        self.infectiousness[acu2chro] = self.pars.tai * self.pars.tcri
+
+        # Progress subclinical -> chronic
+        sub2chro = (self.subclinical & (self.ti_chronic <= ti)).uids
+        self.chronic[sub2chro] = True
+        self.subclinical[sub2chro] = False
+        self.infectiousness[sub2chro] = self.pars.tai * self.pars.tcri
+
+    def progress_to_dead(self, ti):
+        # Trigger deaths
+        deaths = (self.ti_dead <= ti).uids
+        if len(deaths):
+            self.sim.people.request_death(deaths)
+        pass
+
+    def progress_to_recovered(self, ti):
+        # handle acute pathway
+        acu2rec = (self.acute & (self.ti_recovered <= ti)).uids
+        self.recovered[acu2rec] = True
+        self.acute[acu2rec] = False
+        self.infected[acu2rec] = False
+        self.infectiousness[acu2rec] = 0.0
+
+        # handle subclinical pathway
+        sub2rec = (self.subclinical & (self.ti_recovered <= ti)).uids
+        self.recovered[sub2rec] = True
+        self.subclinical[sub2rec] = False
+        self.infected[sub2rec] = False
+        self.infectiousness[sub2rec] = 0.0
+
+    def progress_to_susceptible(self, ti):
+        # Make agents susceptible again
+        rec2suc = (self.recovered & (self.ti_susceptible <= ti)).uids
+        self.susceptible[rec2suc] = True
+        self.recovered[rec2suc] = False
+        self.update_immunity(rec2suc)
+
+    # Methods that handle durations/duration pars that are dependent on other variables/states
+    def get_prepatent_duration_by_exposure(self, uids):
+        """ Get durations in number of timesteps"""
+        dt = self.sim.t.dt
+        dur_prep = self.pars.dur_prep_dist.rvs(uids).astype(float)  # in days
+        dur_prep = dur_prep * tyd.day2year  # in years
+        return sc.randround(dur_prep / dt)  # in number of timesteps
+
+    def get_acute_duration_by_age(self, uids):
+        """
+        Duration of the acute stage
+        """
+        p = self.pars
+        dt = self.sim.t.dt
+        dur_acu = p.dur_inf_dist.rvs(uids) * tyd.days_per_week  # in days
+        dur_acu = dur_acu * tyd.day2year  # in years
+        return sc.randround(dur_acu / dt)  # in number of timesteps
+
+    def get_subclinical_duration_by_age(self, uids):
+        """
+        Determine duration of the sublinical stage
+        """
+        p = self.pars
+        dt = self.sim.t.dt
+        dur_scl = p.dur_inf_dist.rvs(uids) * tyd.days_per_week  # in days
+        dur_scl = dur_scl * tyd.day2year
+        return sc.randround(dur_scl / dt)
+
+    def get_wait_duration(self, uids):
+        """
+        Determine how many days a person in the acute stage would wait before
+        seeking treatment
+        """
+        p = self.pars
+        dt = self.sim.t.dt
+        dur_wait = p.dur_wait2treatment.rvs(uids).astype(float)
+        dur_wait = dur_wait * tyd.day2year
+        return sc.randround(dur_wait / dt)
+
+    #def get_recovered_duration(self, uids):
+    #    p = self.pars
+    #    dt
+
+def stratify_parameter_by_age(age_bin_edges, par_bin_values):
+    """
+    Returns a callable that, given an age, returns the value of a parameter
+    assigned to the age bin the given age falls into.
+
+    Args:
+        age_bin_edges (np.ndarray): The edges of the age bins. Should be in
+            ascending order.
+        par_bin_values (np.ndarray): The parameter values assigned to each age bin.
+            Should be the of length age_bin_edges - 1.
+
+    Returns:
+        age_bin_function (callable): A function that takes an age
+            and returns the parameter value for the bin that the age falls into.
+
+    age_bin_edges = np.array([0, 2, 5, 120])
+    par_bin_values = np.array([904.4, 240.9, 0.0])
+    age_stratified_parameter = stratify_parameter_by_age(age_bin_edges, par_bin_values)
+    age_stratified_parameter(25)  # should return 0.0
+    """
+    def age_stratified_parameter(age):
+        bin_index = tyu.digitize_ages(age, age_bin_edges)
+        return par_bin_values[bin_index]
+
+    return age_stratified_parameter

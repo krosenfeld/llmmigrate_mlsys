@@ -8,8 +8,9 @@ to be executed in a specific part of the simulation workflow.
 
 This module exists to emphasize a functional distinction between classes
 that only subsample and/or aggregate simulated data (monitors), and
-classes that can optionally take empirical data as input, perform additional calculations,
-and be used as "components" or "steps" in an optimization process.
+classes that can optionally take as input empirical data and
+perform additional calculations and be used as "components" or "steps" in
+an optimization process.
 """
 
 import numpy as np
@@ -19,11 +20,11 @@ import starsim as ss
 import typhoidsim.defaults as tyd
 import typhoidsim.utils as tyu
 
-__all__ = ["StatesConsistencyMonitor", "HistogramsByAgeSexMonitor"]
+__all__ = ["states_consistency_monitor", "histograms_by_age_sex_monitor"]
 
 class Monitor(ss.Analyzer):
     """
-    Base class for passive measurements/observation processes.
+    Base class for passive measurements / observation processes.
     """
 
     def __init__(self, period=None, **kwargs):
@@ -42,19 +43,18 @@ class Monitor(ss.Analyzer):
         raise NotImplementedError(tyd.sorry_mssg)
 
 
-class HistogramsByAgeSexMonitor(Monitor):
+class histograms_by_age_sex_monitor(Monitor):
     """
     Records statistics (counts) by age and sex for each timestep.
 
     Scaling is a number to adjust the number of cases for imperfect sampling/testing
     in the real world.
 
-    For instance in the Pakistan simulations with EMOD, a value of 0.6 * 0.75 *
-    reporting_rate (EMOD parameter) is used, where 60% indicates blood culture sensitivity
-    and 75% indicates health care seeking. By default, scaling=1.0, as if we had
+    For instance in the Pakistan simulations with EMOD a value of 0.6 * 0.75 *
+    reporting_rate (emod parameter) is used for 60% blood culture sensitivity
+    and 75% health care seeking. By default scaling=1.0, as if we had
     perfect sampling of the whole population.
     """
-
     def __init__(self, age_bins=None, age_bin_labels=None, to_record=None, record_from=None,
                  record_until=None, aggregate_sex=False, aggregate_time=None, scaling=1.0,
                  resampling_period=None, name=None):
@@ -70,6 +70,7 @@ class HistogramsByAgeSexMonitor(Monitor):
         self.scaling = scaling
         self.aggregate_sex = aggregate_sex
         self.aggregate_time = aggregate_time
+        self.resampling_period = resampling_period
         self.ti = 0
         # Attributes that will be set later
         self.monitor_step = None  # number of "dt" that fit in one resampling period
@@ -96,7 +97,7 @@ class HistogramsByAgeSexMonitor(Monitor):
             "sum": np.sum,
             "subsample": None
         }
-        if self.aggregate_time in aggregation_functions:
+        if self.aggregate_time in set(aggregation_functions):
             self.monitor_step = round(self.resampling_period / sim.dt)
             self.monitor_period = self.resampling_period
             self.agg_func = aggregation_functions.get(self.aggregate_time)
@@ -121,7 +122,7 @@ class HistogramsByAgeSexMonitor(Monitor):
         if self.age_bin_labels is None:
             self.age_bin_labels = tyu.generate_age_bin_labels(self.age_bins)
 
-        # Save a mapping between human-readable age bin labels and column indices in the results array
+        # Save a mapping between human-readable age bin label and column index in the results array
         self.age_bin_lbl_to_idx = {lbl: idx for idx, lbl in enumerate(self.age_bin_labels)}
         self.age_bin_centers = (self.age_bins[:-1] + self.age_bins[1:]) / 2.0
 
@@ -140,6 +141,7 @@ class HistogramsByAgeSexMonitor(Monitor):
             if "path" not in specs:
                 raise ValueError(f"Will not be able to record {attrname} because 'path' is "
                                  f"missing from the `to_record` configuration dictionary.")
+
             else:
                 res_dtype = specs["path"] if "dtype" in specs else float
                 if attrname.startswith("ti"):
@@ -151,7 +153,7 @@ class HistogramsByAgeSexMonitor(Monitor):
                 self.attrname_to_stockname[attrname] = attrlbl
 
                 if self.aggregate_sex:
-                    sexes = ["b"]  # Aggregate both sexes
+                    sexes = ["b"]  # aggregate both sexes
                 else:
                     sexes = ["f", "m"]
                 for sex in sexes:
@@ -181,7 +183,7 @@ class HistogramsByAgeSexMonitor(Monitor):
         return
 
     def set_observation_interval(self, sim):
-        """ Set the correction endpoints of the observation period recorded by this monitor """
+        """ Set the correction endpoints of the observation period recorded by this monitor"""
         if self.record_from is None and self.record_until is None:
             start_year = sim.pars.start
             stop_year = sim.pars.end
@@ -194,7 +196,6 @@ class HistogramsByAgeSexMonitor(Monitor):
         else:
             start_year = self.record_from
             stop_year = self.record_until
-
         # Update
         self.record_from = start_year
         self.record_until = stop_year
@@ -296,12 +297,14 @@ class HistogramsByAgeSexMonitor(Monitor):
             if res_name == "yearvec":
                 continue
             for ab_idx in range(res_value.shape[1]):
-                data = {"label": res_name,
-                        "x": res_value[:, ab_idx],
-                        "age_bin_lb": self.age_bins[ab_idx],    # Lower bound
-                        "age_bin_ub": self.age_bins[ab_idx + 1],  # Upper bound
-                        "age_bin_label": self.age_bin_labels[ab_idx],
-                        "year": self.yearvec}
+                data = {
+                    "label": res_name,
+                    "x": res_value[:, ab_idx],
+                    "age_bin_lb": self.age_bins[ab_idx],    # Lower bound
+                    "age_bin_ub": self.age_bins[ab_idx + 1],  # Upper bound
+                    "age_bin_label": self.age_bin_labels[ab_idx],
+                    "year": self.yearvec
+                }
                 dfs.append(pd.DataFrame(data))
         df = pd.concat(dfs, axis=0)
         return df
@@ -318,11 +321,9 @@ class HistogramsByAgeSexMonitor(Monitor):
             fig_kw (dict): passed to ``plt.subplots()``
             plot_kw (dict): passed to ``plt.plot()``
         """
-        
         # Configuration
         flat = self.results.flatten()
         flat.pop('yearvec')
-
         n_cols = np.ceil(np.sqrt(len(flat)))  # Number of columns of axes
         default_figsize = np.array([8, 6])
         figsize_factor = np.clip((n_cols - 3) / 6 + 1, 1, 1.5)  # Scale the default figure size based on the number of rows and columns
@@ -382,7 +383,7 @@ class HistogramsByAgeSexMonitor(Monitor):
         return fig
 
 
-class StatesConsistencyMonitor(Monitor):
+class states_consistency_monitor(Monitor):
     """ Analyzer to track everything -- use for debug purposes """
 
     def __init__(self, *args, **kwargs):
@@ -402,7 +403,8 @@ class StatesConsistencyMonitor(Monitor):
 
         # Mutually exclusive states
         mut_exc_1 = ~(typ.unexposed & typ.susceptible & typ.prepatent & typ.acute &
-                      typ.subclinical & typ.chronic & typ.recovered).any()
+                      typ.subclinical & typ.chronic & typ.recovered
+                      ).any()
         mut_exc_2 = ~(typ.asymptomatic & typ.symptomatic).any()
         mut_exc_3 = ~(typ.susceptible & typ.infected).any()
         mut_exc_4 = ~(typ.unexposed & typ.infected).any()
@@ -425,7 +427,8 @@ class StatesConsistencyMonitor(Monitor):
 
         # Collectively exhaustive
         coll_exh = (typ.unexposed | typ.susceptible | typ.prepatent | typ.acute |
-                    typ.subclinical | typ.chronic | typ.recovered | sim.people.dead).all()
+                    typ.subclinical | typ.chronic | typ.recovered | sim.people.dead
+                    ).all()
 
         if not coll_exh:
             raise ValueError(

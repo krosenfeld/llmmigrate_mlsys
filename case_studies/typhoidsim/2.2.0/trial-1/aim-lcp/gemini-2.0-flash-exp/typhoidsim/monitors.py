@@ -82,39 +82,32 @@ class histograms_by_age_sex_monitor(Monitor):
         self.nags  = None  # Number of age groups to record
         self.yearvec = None  # This monitor yearvec
         self.record = None
-+        self.agg_func = None
-         self.sample = None
--        self._apply = None
-         self.stock_ntpts = None
-         self.stocks = ss.Results(self.name)
-         return
+        self.agg_func = None
+        self.sample = None
+        self.stock_ntpts = None
+        self.stocks = ss.Results(self.name)
+        return
 
     def init_pre(self, sim):
         super().init_pre(sim)
--        self.set_observation_interval(sim)
-+        self.set_observation_interval()
-+
-         aggregation_functions = {
-             "mean": np.mean,
-             "min": np.min,
-@@ -14,15 +14,16 @@
-             "median": np.median,
-             "sum": np.sum,
-             "subsample": None
--        }
-+        }       
-         if self.aggregate_time in set(aggregation_functions):
--            self.monitor_step = round(self.resampling_period/sim.dt)
-+            self.monitor_step = round(self.resampling_period/sim.t.dt)
-             self.monitor_period = self.resampling_period
-             self.agg_func = aggregation_functions.get(self.aggregate_time)
-         else:
-             self.monitor_step = 1.0
--            self.monitor_period = sim.dt
--
-+            self.monitor_period = sim.t.dt
-+
-+
+        self.set_observation_interval()
+
+        aggregation_functions = {
+            "mean": np.mean,
+            "min": np.min,
+            "median": np.median,
+            "sum": np.sum,
+            "subsample": None
+        }       
+        if self.aggregate_time in set(aggregation_functions):
+            self.monitor_step = round(self.resampling_period/sim.t.dt)
+            self.monitor_period = self.resampling_period
+            self.agg_func = aggregation_functions.get(self.aggregate_time)
+        else:
+            self.monitor_step = 1.0
+            self.monitor_period = sim.t.dt
+
+
          # Output year vector
          self.yearvec = sc.inclusiverange(self.record_from, self.record_until, self.monitor_period)
  

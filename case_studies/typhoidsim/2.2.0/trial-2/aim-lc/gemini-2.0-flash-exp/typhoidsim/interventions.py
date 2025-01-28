@@ -1,4 +1,3 @@
-```python
 """
 Define Typhoid-specific treatments and diagnostics (interventions). It includes
 the intervention (eg, campaign that finds eligible people) and also products.

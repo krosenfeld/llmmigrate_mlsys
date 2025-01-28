@@ -96,14 +96,21 @@ def basic_parse_diff(diff_output):
             i += 1
 
     return diffs
+
 class Diff(sc.prettyobj):
-    def __init__(self, file1, file2):
+    def __init__(self, file1, file2, parser=basic_parse_diff):
         self.file1 = sc.makepath(file1)
         self.file2 = sc.makepath(file2)
+        
+        self.check_files()
         self.diff_str = self.create_diff()
-        self.diff_list = basic_parse_diff(self.diff_str)
+        self.diff_list = parser(self.diff_str)
         return
     
+    def check_files(self):
+        assert self.file1.exists(), f"File {self.file1} does not exist"
+        assert self.file2.exists(), f"File {self.file2} does not exist"
+            
     def create_diff(self):
         """ Create the diff """        
         return sc.runcommand(f'diff {self.file1} {self.file2}')

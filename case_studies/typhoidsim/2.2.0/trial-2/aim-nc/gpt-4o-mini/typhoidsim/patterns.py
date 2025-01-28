@@ -131,9 +131,7 @@ class Pattern:
     def initialize(self, trace=None, module=None, sim=None, force=False):
         """Calculate the starting seed and create the RNG"""
 
-        if (
-            self.initialized is True and not force
-        ):  # Don't warn if we have a partially initialized class
+        if self.initialized is True and not force:
             msg = (
                 f"Pattern {self} is already initialized, use force=True if intentional"
             )
@@ -163,10 +161,10 @@ class Pattern:
         Generate a discretised representation of the equation for the domain
         represented by ``var``.
 
-        The argument ``var`` can represent time, or age. It can be a
+        The argument ``var`` can represent time, or age. It can be be a
         single number, a numpy.ndarray or pandas series???
         """
-        self._pars = sc.cp(self.pars['pars'])
+        self._pars = sc.cp(self.pars)
         self._pars['var'] = var
         return ne.evaluate(self.equation, local_dict=self._pars)
 
@@ -242,14 +240,13 @@ class StateVariable(np.ndarray):
         return sc.dataframe({self.name: self})
 
 
-class StateVariables(ss.Dict):
-    """
-    Updated to inherit from ss.Dict for compatibility with starsim v2.2.0
-    """
+class StateVariables(ss.ndict):
 
     def __init__(self, module, strict=True, *args, **kwargs):
         super().__init__(type=StateVariable, strict=strict)
-        self._module = module if not isinstance(module, str) else ss.Module(module)
+        if hasattr(module, 'name'):
+            module = module.name
+        self.setattribute('_module', module)
         return
 
     def append(self, arg, key=None):
@@ -266,12 +263,10 @@ class StateVariables(ss.Dict):
         return
 
     def to_df(self):
-        # Placeholder for dataframe conversion logic
         pass
 
     def __repr__(self, *args, **kwargs):
         return super().__repr__(*args, **kwargs)
 
     def plot(self):
-        # Placeholder for plotting logic
         pass

@@ -1,13 +1,15 @@
 
 # # Field Sampling
 
-# The particle trajectories allow us to study fields like temperature, plastic concentration or chlorophyll from a Lagrangian perspective.
+# The particle trajectories allow us to study fields like temperature, plastic concentration, or chlorophyll from a Lagrangian perspective.
 #
-# In this tutorial we will go through how particles can sample `Fields`, using temperature as an example. Along the way we will get to know the parcels class `Variable` (see [here](https://parcels.readthedocs.io/en/latest/reference/particles.html#parcels.particle.Variable) for the documentation) and some of its methods. This tutorial covers several applications of a sampling setup:
+# In this tutorial, we will go through how particles can sample `Fields`, using temperature as an example. Along the way, we will get to know the parcels class `Variable` (see [here](https://parcels.readthedocs.io/en/latest/reference/particles.html#parcels.particle.Variable) for the documentation) and some of its methods. This tutorial covers several applications of a sampling setup:
 #
 # - [**Basic along trajectory sampling**](#Basic-sampling)
 # - [**Sampling velocity fields**](#Sampling-velocity-fields)
 # - [**Sampling initial conditions**](#Sampling-initial-values)
+# - [**Sampling initial and along-trajectory values with repeated release**](#Sampling-with-repeatdt)
+#
 
 # ## Basic sampling
 #
@@ -142,7 +144,7 @@ pset.execute(SampleVel_correct)
 
 # ## Sampling initial values
 
-# In some simulations only the particles initial value within the field is of interest: the variable does not need to be known along the entire trajectory. To reduce computing we can specify the `to_write` argument to the temperature `Variable`. This argument can have three values: `True`, `False` or `'once'`. It determines whether to write the `Variable` to the output file. If we want to know only the initial value, we can enter `'once'` and only the first value will be written to the output file.
+# In some simulations only the particles' initial value within the field is of interest: the variable does not need to be known along the entire trajectory. To reduce computing, we can specify the `to_write` argument to the temperature `Variable`. This argument can have three values: `True`, `False`, or `'once'`. It determines whether to write the `Variable` to the output file. If we want to know only the initial value, we can enter `'once'` and only the first value will be written to the output file.
 
 
 class SampleParticleOnce(JITParticle):  # Define a new particle class

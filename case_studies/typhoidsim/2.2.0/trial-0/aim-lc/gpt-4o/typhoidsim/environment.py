@@ -11,8 +11,7 @@ import typhoidsim.defaults as tyd
 
 __all__ = ['EnvironmentalPool']
 
-
-class EnvironmentalPool(ss.Module):
+class EnvironmentalPool(ss.Demographics):
     def __init__(self, pars=None, metadata=None, **kwargs):
         super().__init__()
         self.define_pars(
@@ -28,7 +27,7 @@ class EnvironmentalPool(ss.Module):
         )
         self.update_pars(pars, **kwargs)
 
-        # Track a variable that does not track the state of individual agents
+        # Track a variable that does not track the state of individual agents, ~and it's not a Result
         self.sv = typ.StateVariables(self.name)
 
         self.buffer_isteps = 2  # length of the concentration buffer in integer number of timesteps
@@ -61,12 +60,12 @@ class EnvironmentalPool(ss.Module):
 
     def init_env_pool(self, sim):
         self.sv.cfu_conc_buffer[:] = self.pars.init_cfu   # Fill the history
-        self.sv.cfu_conc[sim.t.ti] = self.pars.init_cfu     # Fill initial conditions
+        self.sv.cfu_conc[sim.ti] = self.pars.init_cfu     # Fill initial conditions
         return
 
     def step(self):
         sim = self.sim
-        ti = sim.t.ti
+        ti = sim.ti
         p = self.pars
         # For external changes that may promote bacterial growth
         change_rate = p.decay_rate
@@ -77,6 +76,7 @@ class EnvironmentalPool(ss.Module):
         return
 
     def update_results(self):
-        self.results['cfu_conc'][self.sim.t.ti] = self.sv.cfu_conc[self.sim.t.ti - 1]
-        self.results['cfu_num'][self.sim.t.ti] = self.sv.cfu_conc[self.sim.t.ti - 1] * self.pars.volume
+        ti = self.sim.ti
+        self.results['cfu_conc'][ti] = self.sv.cfu_conc[ti-1]
+        self.results['cfu_num'][ti]  = self.sv.cfu_conc[ti-1] * self.pars.volume
         return
