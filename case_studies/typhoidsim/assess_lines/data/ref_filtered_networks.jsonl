@@ -1,0 +1,10 @@
+{"id": "15c15", "lines": [15, 15], "diff": "15c15\n< __all__ = [\"CommunityNet\"]\n---\n> __all__ = [\"CommunityNet\", \"HouseholdNet\"]\n"}
+{"id": "22c22", "lines": [22, 22], "diff": "22c22\n<         self.default_pars(\n---\n>         self.define_pars(\n"}
+{"id": "25c25", "lines": [25, 25], "diff": "25c25\n<             dur=0  # Duration of zero ensures that new random edges are formed on each time step\n---\n>             dur=ss.dur(0, unit='day'),  # Duration ensures new random edges each time step\n"}
+{"id": "36c36", "lines": [36, 36], "diff": "36c36\n<         self.add_states(\n---\n>         self.define_states(\n"}
+{"id": "121c121", "lines": [121, 121], "diff": "121c121\n<         dur = np.full(len(p1),  self.pars.dur)\n---\n>         dur = np.full(len(p1), self.pars.dur.values)\n"}
+{"id": "125c125", "lines": [125, 125], "diff": "125c125\n<     def update(self):\n---\n>     def step(self):\n"}
+{"id": "208c208", "lines": [208, 208], "diff": "208c208\n<         self.default_pars(\n---\n>         self.define_pars(\n"}
+{"id": "261c261", "lines": [261, 261], "diff": "261c261\n<     def update(self):\n---\n>     def step(self):\n"}
+{"id": "325c324", "lines": [325, 325], "diff": "325c324\n<         av_household_size = np.sum(hhs_bins*hhs_bins)\n---\n>         av_household_size = np.sum(hhs_bins * hhs_props) # CK: is this correct? Change made by LLM\n"}
+{"id": "354c353", "lines": [354, 354], "diff": "354c353\n<             hh_head_age_dist = np.empty()\n---\n>             hh_head_age_dist = np.empty((101, 2))\n"}
