@@ -124,9 +124,7 @@ def plot_tokens():
         # Plot
         plt.plot(df.date, df.repo_tokens/f, 'o-', label='Size of repository', lw=3, alpha=0.5, c='slategray')
         ml, sl, bl = plt.stem(df.date, df.diff_tokens/f, label='Size of diff')
-
-        # Set the color and alpha
-        for line in [ml, sl, bl]:
+        for line in [ml, sl, bl]: # Set the color and alpha for the stem plot
             plt.setp(line, 'color', 'green', 'alpha', 0.7)
 
         # Jazz it up a bit more
