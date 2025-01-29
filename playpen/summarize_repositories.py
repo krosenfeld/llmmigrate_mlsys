@@ -5,35 +5,37 @@ NB: This method will only not capture files that are deleted
 
 import os
 import fnmatch
-import project
 import sciris as sc
-import numpy as np
-import tiktoken
-import aimigrate as aim
 import matplotlib.pyplot as plt
-import seaborn as sns
-import polars as pl
-from tqdm import tqdm
-from datetime import datetime
-from collections import defaultdict
+import project
 
-def check_file(current_file, include=[], exclude=[]):
+repos = [
+    'starsim',
+    'Parcels',
+    'langchain'
+]
+
+include = ['*.py']
+exclude = ['setup.py', 'docs/*', 'tests/*']
+
+
+def check_file(current_file):
     if include and not any(fnmatch.fnmatch(current_file, pattern) for pattern in include):
         return 0
     elif exclude and any(fnmatch.fnmatch(current_file, pattern) for pattern in exclude):
         return 0
     else:
         return 1
-    
-def count_tokens():
-    repos = [
-        'starsim',
-        'Parcels',
-        'langchain'
-    ]
 
-    include = ['*.py']
-    exclude = ['setup.py', 'docs/*', 'tests/*']
+
+def count_tokens():
+    """ Count the number of tokens in each repo and diff """
+
+    # Count-specific imports
+    import numpy as np
+    import tiktoken
+    import aimigrate as aim
+    from tqdm import tqdm
 
     verbose = 0
     patience = 0
@@ -44,13 +46,13 @@ def count_tokens():
     for repo_name in repos:
         print(f"Analyzing {repo_name}")
         repo = project.paths.submodules / repo_name
-        res_ = defaultdict(list)
+        res_ = sc.ddict(list)
         with aim.utils.TemporaryDirectoryChange(repo):
             tags = sc.runcommand("git tag").split()
-            tag_time = [datetime.strptime(sc.runcommand(f'git log -1 --format=%ai {tag.strip()}').strip() , "%Y-%m-%d %H:%M:%S %z") for tag in tags]
+            tag_time = [sc.date(sc.runcommand(f'git log -1 --format=%ai {tag.strip()}').strip(), readformat="%Y-%m-%d %H:%M:%S %z") for tag in tags]
             tags = [tags[ind] for ind in np.argsort(tag_time)]
             tag_time = [tag_time[ind] for ind in np.argsort(tag_time)]
-            # filter for 
+            # filter for
             if verbose:
                 print(f"Tags for {repo}: {tags}")
             for i in tqdm(range(0, len(tags)-1)):
@@ -65,7 +67,7 @@ def count_tokens():
                 file_str = ''
                 file_names = []
                 for current_file in library_files:
-                    if check_file(current_file, include, exclude):
+                    if check_file(current_file):
                         file_names.append(current_file)
                         if current_file.as_posix() in changed_files:
                             diff_str += str(sc.runcommand(f"git diff {'--patience ' if patience else ''}{tag} {next_tag} -- {current_file}"))
@@ -90,36 +92,53 @@ def count_tokens():
 
     print('saving results')
     project.write_json('repository_summaries.json', res)
+    return
+
 
 def plot_tokens():
-    import pyfcf
-    pyfcf.setup_matplotlib(font_size=10)
+    """ Plot output """
+    sc.options(dpi=200, font='Rosario')
 
     data = project.read_json('repository_summaries.json')
-    sns.set_style('ticks')
-    
-    nx = 3
-    fc = pyfcf.FigConfig(nx=nx, ny=1, xs=8.5, ys=3.5, 
-                         xm=[0.64]+2*[0.5]+[0.2], ym=[0.8, 0.3])                        
-    plt.figure(figsize=(fc.xs, fc.ys))
-    for i, (repo, res) in enumerate(data.items()):
-        ax = plt.axes(fc.get_rect(i,0))
-        df = pl.DataFrame(res)
-        df = df.with_columns(pl.col('date').cast(pl.Date).alias('datetime'))
-        ax.plot(df['datetime'], df['diff_tokens'] / 1e6, label='diff')
-        ax.plot(df['datetime'], df['repo_tokens'] / 1e6, label='repository')
-        print('repo:', len(df['datetime']))
-        # rotate x tick labels for better readability
-        plt.xticks(rotation=45)
-    
-        if i == 0:
-            ax.set_ylabel('Tokens (millions)')
-        if i == nx-1:
-            ax.legend(frameon=False)
-        ax.set_title(repo)
-        ax.set_ylim(0, None)        
+    titles = {
+        'starsim':'Starsim',
+        'Parcels':'Parcels',
+        'langchain':'LangChain'
+    }
 
-    plt.savefig('repository_summaries.png')
+    nx = len(data)
+    fig = plt.figure(figsize=(11,4))
+    f = 1e3
+    for i, (repo, res) in enumerate(data.items()):
+        plt.subplot(1, nx, i+1)
+
+        # Convert data
+        df = sc.dataframe(res)
+        df.date = sc.date(df.date)
+        print('repo:', len(df.date))
+
+        # Plot
+        plt.plot(df.date, df.repo_tokens/f, 'o-', label='Size of repository', lw=3, alpha=0.5, c='slategray')
+        ml, sl, bl = plt.stem(df.date, df.diff_tokens/f, label='Size of diff')
+
+        # Set the color and alpha
+        for line in [ml, sl, bl]:
+            plt.setp(line, 'color', 'green', 'alpha', 0.7)
+
+        # Jazz it up a bit more
+        if i == 0:
+            plt.ylabel('Tokens (thousands)')
+            plt.legend(frameon=False)
+        plt.title(titles[repo], fontdict={'weight':'bold'})
+        plt.ylim(0)
+        sc.dateformatter()
+        sc.boxoff()
+        sc.commaticks()
+
+    sc.figlayout()
+    sc.savefig('repository_summaries.png')
+    return fig
+
 
 if __name__ == '__main__':
     os.chdir(sc.thisdir())
