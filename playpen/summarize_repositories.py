@@ -110,7 +110,8 @@ def plot_tokens():
     }
 
     nx = len(data)
-    fig = plt.figure(figsize=(11,4))
+    project.init_figure()
+    fig = plt.figure(figsize=(11, 4))
     f = 1e3
     for i, (repo, res) in enumerate(data.items()):
         plt.subplot(1, nx, i+1)
@@ -138,7 +139,7 @@ def plot_tokens():
         sc.commaticks()
 
     sc.figlayout()
-    sc.savefig('repository_summaries.png')
+    sc.savefig(project.paths.figures / 'repository_summaries.png')
     return fig
 
 
