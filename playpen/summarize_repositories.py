@@ -18,6 +18,8 @@ repos = [
 include = ['*.py']
 exclude = ['setup.py', 'docs/*', 'tests/*']
 
+recount = False
+
 
 def check_file(current_file):
     if include and not any(fnmatch.fnmatch(current_file, pattern) for pattern in include):
@@ -30,6 +32,7 @@ def check_file(current_file):
 
 def count_tokens():
     """ Count the number of tokens in each repo and diff """
+    sc.heading('Recounting tokens, this may take some time ...')
 
     # Count-specific imports
     import numpy as np
@@ -115,7 +118,8 @@ def plot_tokens():
         # Convert data
         df = sc.dataframe(res)
         df.date = sc.date(df.date)
-        print('repo:', len(df.date))
+        title = titles[repo]
+        print(f'Number of data points for {title}:', len(df.date))
 
         # Plot
         plt.plot(df.date, df.repo_tokens/f, 'o-', label='Size of repository', lw=3, alpha=0.5, c='slategray')
@@ -129,7 +133,7 @@ def plot_tokens():
         if i == 0:
             plt.ylabel('Tokens (thousands)')
             plt.legend(frameon=False)
-        plt.title(titles[repo], fontdict={'weight':'bold'})
+        plt.title(title, fontdict={'weight':'bold'})
         plt.ylim(0)
         sc.dateformatter()
         sc.boxoff()
@@ -141,7 +145,9 @@ def plot_tokens():
 
 
 if __name__ == '__main__':
+    T = sc.timer()
     os.chdir(sc.thisdir())
-    # count_tokens() # $$
+    if recount:
+        count_tokens() # $$
     plot_tokens()
-    print('done')
+    T.toc()
