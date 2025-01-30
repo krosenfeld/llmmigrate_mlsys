@@ -1,0 +1,124 @@
+import numpy as np
+import xarray as xr
+import matplotlib.pyplot as plt
+from datetime import timedelta
+
+import parcels
+from parcels import FieldSet, ParticleSet, JITParticle, Variable
+from parcels import AdvectionRK4
+from parcels import OperationCode  # Needed to replace old ErrorCode.Evaluate usage
+
+# Define the new Kernel that mimics Argo vertical movement
+def ArgoVerticalMovement(particle, fieldset, time):
+    driftdepth = 1000  # depth at which float drifts
+    maxdepth = 2000    # maximum descending depth
+    vertical_speed = 0.10   # sink/rise speed in m/s
+    cycletime = 10 * 86400  # full cycle duration in seconds
+    drifttime = 9 * 86400   # time of deep drift in seconds
+
+    if particle.cycle_phase == 0:
+        # Phase 0: Sink to the driftdepth
+        particle.depth += vertical_speed * particle.dt
+        if particle.depth >= driftdepth:
+            particle.cycle_phase = 1
+
+    elif particle.cycle_phase == 1:
+        # Phase 1: Drift at that depth for drifttime seconds
+        particle.drift_age += particle.dt
+        if particle.drift_age >= drifttime:
+            particle.drift_age = 0
+            particle.cycle_phase = 2
+
+    elif particle.cycle_phase == 2:
+        # Phase 2: Sink further to maxdepth
+        particle.depth += vertical_speed * particle.dt
+        if particle.depth >= maxdepth:
+            particle.cycle_phase = 3
+
+    elif particle.cycle_phase == 3:
+        # Phase 3: Rise to the surface
+        particle.depth -= vertical_speed * particle.dt
+        # If the fieldset has temperature, you could sample it here (commented out):
+        # particle.temp = fieldset.temp[time, particle.depth, particle.lat, particle.lon]
+        if particle.depth <= fieldset.mindepth:
+            particle.depth = fieldset.mindepth
+            # particle.temp = np.nan  # Reset temperature if needed
+            particle.cycle_phase = 4
+
+    elif particle.cycle_phase == 4:
+        # Phase 4: Remain at surface until cycletime is reached
+        if particle.cycle_age > cycletime:
+            particle.cycle_phase = 0
+            particle.cycle_age = 0
+
+    # In Parcels v3.x, we check if the kernel is being regularly evaluated:
+    # OperationCode.Evaluate is used as a bitwise flag
+    if particle.state & OperationCode.Evaluate:
+        particle.cycle_age += particle.dt
+
+class ArgoParticle(JITParticle):
+    cycle_phase = Variable("cycle_phase", dtype=np.int32, initial=0)
+    cycle_age = Variable("cycle_age", dtype=np.float32, initial=0)
+    drift_age = Variable("drift_age", dtype=np.float32, initial=0)
+
+
+def main():
+    # Download and load the example GlobCurrent data
+    example_dataset_folder = parcels.download_example_dataset("GlobCurrent_example_data")
+    filenames = {
+        "U": f"{example_dataset_folder}/20*.nc",
+        "V": f"{example_dataset_folder}/20*.nc",
+    }
+    variables = {
+        "U": "eastward_eulerian_current_velocity",
+        "V": "northward_eulerian_current_velocity",
+    }
+    dimensions = {"lat": "lat", "lon": "lon", "time": "time"}
+    fieldset = FieldSet.from_netcdf(filenames, variables, dimensions)
+
+    # Store top-layer depth in fieldset
+    fieldset.mindepth = fieldset.U.depth[0]
+
+    # Create a single Argo float in the Agulhas Current
+    pset = ParticleSet(
+        fieldset=fieldset,
+        pclass=ArgoParticle,
+        lon=[32], lat=[-31], depth=[0],
+    )
+
+    # Combine Argo vertical movement kernel with RK4 advection
+    kernels = ArgoVerticalMovement + pset.Kernel(AdvectionRK4)
+
+    # Save output in Zarr format so xarray can open it via open_zarr
+    output_file = pset.ParticleFile(
+        name="argo_float.zarr",
+        outputdt=timedelta(minutes=30),
+        output_format="zarr",
+    )
+
+    # Run the particles for 30 days, writing output every 30 minutes
+    pset.execute(
+        kernels,
+        runtime=timedelta(days=30),
+        dt=timedelta(minutes=5),
+        output_file=output_file,
+    )
+
+    # Read the resulting Zarr output and plot
+    ds = xr.open_zarr("argo_float.zarr")
+    x = ds["lon"][:].squeeze()
+    y = ds["lat"][:].squeeze()
+    z = ds["z"][:].squeeze()
+    ds.close()
+
+    fig = plt.figure(figsize=(13, 10))
+    ax = plt.axes(projection="3d")
+    scatter_plot = ax.scatter(x, y, z, c=z, s=20, marker="o")
+    ax.set_xlabel("Longitude")
+    ax.set_ylabel("Latitude")
+    ax.set_zlabel("Depth (m)")
+    ax.set_zlim(np.max(z), 0)
+    plt.show()
+
+if __name__ == "__main__":
+    main()
