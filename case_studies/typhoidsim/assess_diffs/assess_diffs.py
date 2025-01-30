@@ -5,6 +5,8 @@ Compare the performance of the different migrations
 import numpy as np
 import sciris as sc
 import matplotlib.pyplot as plt
+# from thefuzz import fuzz as fz # For string distance
+# import jellyfish as jf
 import project
 
 # Set folders
@@ -54,7 +56,7 @@ def find_diffs(dir1, dir2, files, verbose=True):
     # Convert from list of dicts to dict of lists
     keys = diffs[0].keys()  # Get all keys from the first dict
     out = sc.objdict({key: [d[key] for d in diffs] for key in keys})
-    out.uid = [(l,s) for l,s in zip(out.label, out.start1)]
+    out.uids = [(l,s) for l,s in zip(out.label, out.start1)]
 
     return out
 
@@ -62,9 +64,10 @@ def find_diffs(dir1, dir2, files, verbose=True):
 #%% Build up index of changes
 if __name__ == '__main__':
 
+    T = sc.timer()
 
-    target_diffs = find_diffs(original, final, files)
-    print(f'Found {len(target_diffs[0])} target diffs')
+    human = find_diffs(original, final, files)
+    print(f'Found {len(human[0])} target diffs')
 
     sc.heading('Finding all diffs ...')
     diffs = sc.objdict()
@@ -83,59 +86,70 @@ if __name__ == '__main__':
 
 
     sc.heading('Quantifying performance...')
-    verbose = True
-    old_perf = sc.objdict()
-    new_perf = sc.objdict()
-    for key,odiff in diffs.items():
-        f1,f2 = key
-        if f2 != 'original':
-            old = [entry['old'] for entry in diffs[('original', 'final')]]
-            new = [entry['new'] for entry in diffs[('original', 'final')]]
-            old_count = 0
-            new_count = 0
-            n_target = len(target_diffs)
-            for i,entry in enumerate(odiff):
-                is_old = entry['old'] in old
-                is_new = entry['new'] in new
-                if is_old:
-                    old_count += 1
-                if is_new:
-                    new_count += 1
+    loc = sc.objdict()
+    loc_remaining = sc.dcp(human.uids)
+    loc.n_changes = len(loc_remaining)
+    for key in orig_folders:
+        diff = diffs[('original', key)]
+        for uid in diff.uids:
+            if uid in loc_remaining:
+                loc_remaining.remove(uid)
+        loc[key] = loc.n_changes - len(loc_remaining)
+    print('Location performance:')
+    print(loc)
 
-                # debug
-                if f2 == 'migrated_new1':
-                    if is_old and is_new:
-                        sc.printgreen(f'{i} {old_count} {new_count} Matched both: {entry["new"]}')
-                    elif is_old:
-                        sc.printblue(f'{i} {old_count} {new_count} Matched old, not new: {entry["new"]}')
-                    elif is_new:
-                        sc.printred(f'{i} {old_count} {new_count} Matched NEW, not old: {entry["new"]}')
-                    else:
-                        print(f'{i} {old_count} {new_count} Did not match: {entry["old"]}')
-            old_perf[key] = old_count/len(odiff)
-            new_perf[key] = new_count/len(odiff)
+    acc = sc.objdict()
+    acc_remaining = sc.dcp(human.v2)
+    acc.n_changes = len(acc_remaining)
+    for key in orig_folders:
+        diff = diffs[('original', key)]
+        for v2 in diff.v2:
+            if v2 in acc_remaining:
+                acc_remaining.remove(v2)
+        acc[key] = loc.n_changes - len(acc_remaining)
+    print('Accuracy performance:')
+    print(acc)
 
-    sc.heading('Performance on finding change location')
-    sc.pp(old_perf)
 
-    sc.heading('Performance on finding correct change')
-    sc.pp(new_perf)
+    # TODO: use fuzzy string matching to calculate distance
+
+    # def strdist(s1, s2):
+    #     return 1.0 - fz.ratio(s1, s2)/100
+
+    # def strdist(s1, s2):
+    #     return 1.0 - jf.damerau_levenshtein_distance(s1, s2)/100
+
+    # dist = sc.objdict()
+    # dist_remaining = [strdist(s1,s2) for s1,s2 in zip(human.v1, human.v2)]
+    # dist.tot_dist = sum(dist_remaining)
+    # for key in orig_folders:
+    #     diff = diffs[('original', key)]
+    #     for v2 in diff.v2:
+    #         if v2 in dist_remaining:
+    #             dist_remaining.remove(v2)
+    #     acc[key] = loc.n_changes - len(acc_remaining)
+    # print('Distance performance:')
+    # print(dist)
+
 
     #%% Plotting
     sc.options(dpi=200, font='Rosario')
     plt.figure()
-    labels = ['Human', 'LLM (code diffs 1)', 'LLM (code diffs 2)', 'LLM (test diffs 1)', 'LLM (test diffs 2)']
-    location = old_perf[:]*100
-    correct = new_perf[:]*100
-    y = -np.arange(len(labels))
     h = 0.4
+    loc_data = loc[1:]/loc[0]*100
+    acc_data = acc[1:]/acc[0]*100
+    y = np.arange(len(loc_data))+1
 
-    plt.barh(y+h/2, location, height=h, label='Location')
-    plt.barh(y-h/2, correct, height=h, label='Content')
-    plt.yticks(y, labels)
-    plt.xlabel('Accuracy (%)')
-    plt.legend()
+    plt.bar(y-h/2, loc_data, width=h, label='Location accuracy')
+    plt.bar(y+h/2, acc_data, width=h, label='Content accuracy')
+    plt.ylim(0,100)
+    plt.xticks(y)
+    plt.xlabel('Number of runs (cumulative)')
+    plt.ylabel('Accuracy (%)')
+    plt.legend(frameon=False, loc='upper left')
     sc.boxoff()
     sc.figlayout()
     sc.savefig('typhoidsim_assessment.png')
+
+    T.toc()
 
