@@ -18,11 +18,11 @@ def latex_with_lines(df, *args, **kwargs):
 
 project.init_figure()
 
-metrics = ['recall', 'precision', 'accuracy']
+metrics = ['recall', 'precision']#  'accuracy']
 case_studies = ["typhoidsim", "parcels_tutorials", "briefgpt"]
 methods = {'aim-nc':'black box', 'aim-rc':'with code', 'aim-lc':'with diff'}
 models = ["gpt-4o-mini", "gpt-4o", "o1"]
-name_dict = {'typhoidsim': 'TyphoidSim\n(Starsim)', 'parcels_tutorials': 'Tutorials\n(Parcels)', 'briefgpt': 'BriefGPT\n(LangChain)'}
+name_dict = {'typhoidsim': 'Typhoidsim\n(Starsim)', 'parcels_tutorials': 'Tutorials\n(Parcels)', 'briefgpt': 'BriefGPT\n(LangChain)'}
 
 # load datasets
 df = None
@@ -58,7 +58,7 @@ for case_study in case_studies:
 # fig.tight_layout()
 # plt.savefig(project.paths.figures / 'line_assessment_all.png')
 
-fig, axes = plt.subplots(1, len(metrics), figsize=(11, 3.5))
+fig, axes = plt.subplots(1, len(metrics), figsize=(8.5, 3.25))
 for ix, metric in enumerate(metrics):
     group = df.filter((pl.col('model') == 'gpt-4o'))
     group = group.with_columns(pl.struct(['method']).map_elements(lambda x: methods[x['method']], return_dtype=pl.Utf8).alias('method'))
