@@ -83,6 +83,9 @@ df = df.group_by(['model','method', 'trial']).agg(pl.sum('nref'), pl.sum('nsol')
 df = df.with_columns((pl.col('tp') / pl.col('nref')).alias('tpr'))
 df = df.with_columns((pl.col('fp') / pl.col('nsol')).alias('fpr'))
 
+# save results
+df.write_csv(root_dir / 'assess_lines' / 'data' / 'changed_lines.csv')
+
 num_models = len(models)
 nx = 3
 ny = np.ceil(num_models / nx).astype(int)
