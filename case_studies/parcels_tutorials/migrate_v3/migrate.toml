@@ -1,0 +1,9 @@
+[config]
+module = 'Parcels'
+v_from = 'v2.4.2'
+v_to = 'v3.1.0'
+files = ['example_analyticaladvection.py',
+        'example_argofloats.py',
+        'example_diffusion.py']
+num_trials = 10
+models = ['gpt-4o', 'gpt-4o-mini', 'o1']
