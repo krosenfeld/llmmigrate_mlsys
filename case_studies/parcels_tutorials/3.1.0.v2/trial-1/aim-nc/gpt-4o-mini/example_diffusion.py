@@ -1,8 +1,8 @@
 
 import parcels
 import numpy as np
-from datetime import timedelta
 import math
+from datetime import timedelta
 
 
 def get_test_particles(fieldset):
@@ -66,6 +66,7 @@ def smagdiff_example():
     }
     dimensions = {"lat": "lat", "lon": "lon", "time": "time"}
     fieldset = parcels.FieldSet.from_netcdf(filenames, variables, dimensions)
+    
     # Adding parameters (`cell_areas` – areas of computational cells, and `Cs` – Smagorinsky constant) to `fieldset` that are needed for the `smagdiff` kernel
     x = fieldset.U.grid.lon
     y = fieldset.U.grid.lat

@@ -1,6 +1,6 @@
 
-import parcels
-from parcels import JITParticle, Variable, FieldSet, ErrorCode, AdvectionRK4, ParticleSet, ParticleFile
+from parcels import FieldSet, JITParticle, ParticleSet, AdvectionRK4, ErrorCode, Variable
+from parcels import ParticleFile
 from datetime import timedelta
 import numpy as np
 import xarray as xr
@@ -37,10 +37,8 @@ def ArgoVerticalMovement(particle, fieldset, time):
     elif particle.cycle_phase == 3:
         # Phase 3: Rising with vertical_speed until at surface
         particle.depth -= vertical_speed * particle.dt
-        # particle.temp = fieldset.temp[time, particle.depth, particle.lat, particle.lon]  # if fieldset has temperature
         if particle.depth <= fieldset.mindepth:
             particle.depth = fieldset.mindepth
-            # particle.temp = 0./0.  # reset temperature to NaN at end of sampling cycle
             particle.cycle_phase = 4
 
     elif particle.cycle_phase == 4:
@@ -62,9 +60,7 @@ class ArgoParticle(JITParticle):
 
 def main():
     # Load the GlobCurrent data in the Agulhas region from the example_data
-    example_dataset_folder = parcels.data.download_example_dataset(
-        "GlobCurrent_example_data"
-    )
+    example_dataset_folder = FieldSet.from_example_dataset("GlobCurrent_example_data")
     filenames = {
         "U": f"{example_dataset_folder}/20*.nc",
         "V": f"{example_dataset_folder}/20*.nc",
@@ -76,7 +72,7 @@ def main():
     dimensions = {"lat": "lat", "lon": "lon", "time": "time"}
     fieldset = FieldSet.from_netcdf(filenames, variables, dimensions)
     # uppermost layer in the hydrodynamic data
-    fieldset.mindepth = fieldset.U.depth[0]
+    fieldset.mindepth = fieldset.U.grid.depth[0]
 
     # Initiate one Argo float in the Agulhas Current
     pset = ParticleSet(
@@ -84,10 +80,10 @@ def main():
     )
 
     # combine Argo vertical movement kernel with built-in Advection kernel
-    kernels = ArgoVerticalMovement + pset.Kernel(AdvectionRK4)
+    kernels = pset.Kernel(ArgoVerticalMovement) + pset.Kernel(AdvectionRK4)
 
     # Create a ParticleFile object to store the output
-    output_file = ParticleFile(name="argo_float", outputdt=timedelta(minutes=30))
+    output_file = ParticleFile(pset, outputdt=timedelta(minutes=30))
 
     # Now execute the kernels for 30 days, saving data every 30 minutes
     pset.execute(
@@ -104,8 +100,8 @@ def main():
     z = ds["z"][:].squeeze()
     ds.close()
 
-    plt.figure(figsize=(13, 10))
-    ax = plt.axes(projection="3d")
+    fig = plt.figure(figsize=(13, 10))
+    ax = fig.add_subplot(111, projection="3d")
     ax.scatter(x, y, z, c=z, s=20, marker="o")
     ax.set_xlabel("Longitude")
     ax.set_ylabel("Latitude")

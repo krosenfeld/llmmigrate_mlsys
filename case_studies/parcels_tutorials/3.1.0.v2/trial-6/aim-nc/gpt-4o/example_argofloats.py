@@ -1,7 +1,7 @@
 
 import parcels
-from parcels import FieldSet, ParticleSet, JITParticle, Kernel, ErrorCode
-from parcels.tools.error import ErrorCode
+from parcels import FieldSet, JITParticle, Variable, ErrorCode
+from parcels import AdvectionRK4_3D, ParticleFile
 from datetime import timedelta
 import numpy as np
 import xarray as xr
@@ -38,10 +38,8 @@ def ArgoVerticalMovement(particle, fieldset, time):
     elif particle.cycle_phase == 3:
         # Phase 3: Rising with vertical_speed until at surface
         particle.depth -= vertical_speed * particle.dt
-        # particle.temp = fieldset.temp[time, particle.depth, particle.lat, particle.lon]  # if fieldset has temperature
         if particle.depth <= fieldset.mindepth:
             particle.depth = fieldset.mindepth
-            # particle.temp = 0./0.  # reset temperature to NaN at end of sampling cycle
             particle.cycle_phase = 4
 
     elif particle.cycle_phase == 4:
@@ -56,9 +54,9 @@ def ArgoVerticalMovement(particle, fieldset, time):
 
 class ArgoParticle(JITParticle):
     # Phase of cycle: init_descend=0, drift=1, profile_descend=2, profile_ascend=3, transmit=4
-    cycle_phase = parcels.Variable("cycle_phase", dtype=np.int32, initial=0.0)
-    cycle_age = parcels.Variable("cycle_age", dtype=np.float32, initial=0.0)
-    drift_age = parcels.Variable("drift_age", dtype=np.float32, initial=0.0)
+    cycle_phase = Variable("cycle_phase", dtype=np.int32, initial=0)
+    cycle_age = Variable("cycle_age", dtype=np.float32, initial=0.0)
+    drift_age = Variable("drift_age", dtype=np.float32, initial=0.0)
 
 
 def main():
@@ -80,15 +78,15 @@ def main():
     fieldset.mindepth = fieldset.U.depth[0]
 
     # Initiate one Argo float in the Agulhas Current
-    pset = ParticleSet.from_list(
+    pset = parcels.ParticleSet(
         fieldset=fieldset, pclass=ArgoParticle, lon=[32], lat=[-31], depth=[0]
     )
 
     # combine Argo vertical movement kernel with built-in Advection kernel
-    kernels = pset.Kernel(ArgoVerticalMovement) + pset.Kernel(parcels.AdvectionRK4)
+    kernels = ArgoVerticalMovement + pset.Kernel(AdvectionRK4_3D)
 
     # Create a ParticleFile object to store the output
-    output_file = pset.ParticleFile(name="argo_float", outputdt=timedelta(minutes=30))
+    output_file = ParticleFile(name="argo_float", outputdt=timedelta(minutes=30))
 
     # Now execute the kernels for 30 days, saving data every 30 minutes
     pset.execute(
@@ -99,7 +97,7 @@ def main():
     )
 
     # Now we can plot the trajectory of the Argo float with some simple calls to netCDF4 and matplotlib
-    ds = xr.open_zarr("argo_float.zarr")
+    ds = xr.open_dataset("argo_float.nc")
     x = ds["lon"][:].squeeze()
     y = ds["lat"][:].squeeze()
     z = ds["z"][:].squeeze()

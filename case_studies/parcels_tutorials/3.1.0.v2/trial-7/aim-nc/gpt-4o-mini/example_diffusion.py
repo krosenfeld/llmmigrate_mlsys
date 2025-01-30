@@ -3,18 +3,17 @@ import parcels
 import numpy as np
 import math
 from datetime import timedelta
-
+from parcels import FieldSet, ParticleSet, JITParticle, Field, ParcelsRandom, ErrorCode
 
 def get_test_particles(fieldset):
-    return parcels.ParticleSet.from_list(
+    return ParticleSet.from_list(
         fieldset,
-        pclass=parcels.JITParticle,
+        pclass=JITParticle,
         lon=np.zeros(100),
         lat=np.ones(100) * 0.75,
         time=np.zeros(100),
         lonlatdepth_dtype=np.float64,
     )
-
 
 # kernel for Smagorinsky diffusion method
 def smagdiff(particle, fieldset, time):
@@ -36,20 +35,18 @@ def smagdiff(particle, fieldset, time):
     A = A / sq_deg_to_sq_m
     Kh = fieldset.Cs * A * math.sqrt(dudx**2 + 0.5 * (dudy + dvdx) ** 2 + dvdy**2)
 
-    dlat = parcels.random.normalvariate(0.0, 1.0) * math.sqrt(
+    dlat = ParcelsRandom.normalvariate(0.0, 1.0) * math.sqrt(
         2 * math.fabs(particle.dt) * Kh
     )
-    dlon = parcels.random.normalvariate(0.0, 1.0) * math.sqrt(
+    dlon = ParcelsRandom.normalvariate(0.0, 1.0) * math.sqrt(
         2 * math.fabs(particle.dt) * Kh
     )
 
     particle.lat += dlat
     particle.lon += dlon
 
-
 def DeleteParticle(particle, fieldset, time):
     particle.delete()
-
 
 def smagdiff_example():
     example_dataset_folder = parcels.download_example_dataset(
@@ -65,12 +62,12 @@ def smagdiff_example():
         "V": "northward_eulerian_current_velocity",
     }
     dimensions = {"lat": "lat", "lon": "lon", "time": "time"}
-    fieldset = parcels.FieldSet.from_netcdf(filenames, variables, dimensions)
-    
+    fieldset = FieldSet.from_netcdf(filenames, variables, dimensions)
+
     # Adding parameters (`cell_areas` – areas of computational cells, and `Cs` – Smagorinsky constant) to `fieldset` that are needed for the `smagdiff` kernel
     x = fieldset.U.grid.lon
     y = fieldset.U.grid.lat
-    cell_areas = parcels.Field(
+    cell_areas = Field(
         name="cell_areas", data=fieldset.U.cell_areas(), lon=x, lat=y
     )
     fieldset.add_field(cell_areas)
@@ -80,9 +77,9 @@ def smagdiff_example():
     lon = 29
     lat = -33
     repeatdt = timedelta(hours=12)
-    pset = parcels.ParticleSet(
+    pset = ParticleSet(
         fieldset=fieldset,
-        pclass=parcels.JITParticle,
+        pclass=JITParticle,
         lon=lon,
         lat=lat,
         repeatdt=repeatdt,
@@ -94,9 +91,8 @@ def smagdiff_example():
         kernels,
         runtime=timedelta(days=5),
         dt=timedelta(minutes=5),
-        recovery={parcels.ErrorCode.ErrorOutOfBounds: DeleteParticle},
+        recovery={ErrorCode.ErrorOutOfBounds: DeleteParticle},
     )
-
 
 def basic_diffusion_example():
     # Average diffusivity
@@ -134,7 +130,7 @@ def basic_diffusion_example():
         "Kh_meridional": Kh_meridional,
     }
     dims = {"lon": 1, "lat": np.linspace(-0.01, 1.01, ydim, dtype=np.float32)}
-    fieldset = parcels.FieldSet.from_data(
+    fieldset = FieldSet.from_data(
         data, dims, mesh="flat", allow_time_extrapolation=True
     )
     fieldset.add_constant("dres", 0.00005)
@@ -143,7 +139,7 @@ def basic_diffusion_example():
     dt = 0.001
     testParticles = get_test_particles(fieldset)
     # Random seed for reproducibility
-    parcels.random.seed(1636)
+    ParcelsRandom.seed(1636)
     testParticles.execute(
         parcels.AdvectionDiffusionM1,
         runtime=timedelta(seconds=0.3),
@@ -154,7 +150,7 @@ def basic_diffusion_example():
     # execute the simulation with the `AdvectionDiffusionEM` kernel instead.
     dt = 0.001
     testParticles = get_test_particles(fieldset)
-    parcels.random.seed(1636)
+    ParcelsRandom.seed(1636)
     testParticles.execute(
         parcels.AdvectionDiffusionEM,
         runtime=timedelta(seconds=0.3),
@@ -162,11 +158,9 @@ def basic_diffusion_example():
         verbose_progress=True,
     )
 
-
 def main():
     basic_diffusion_example()
     smagdiff_example()
-
 
 if __name__ == "__main__":
     main()

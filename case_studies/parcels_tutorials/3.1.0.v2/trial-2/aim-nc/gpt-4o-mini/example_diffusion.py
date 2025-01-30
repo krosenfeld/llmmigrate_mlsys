@@ -66,8 +66,8 @@ def smagdiff_example():
     }
     dimensions = {"lat": "lat", "lon": "lon", "time": "time"}
     fieldset = parcels.FieldSet.from_netcdf(filenames, variables, dimensions)
-
-    # Adding parameters (`cell_areas` – areas of computational cells, and `Cs` – Smagorinsky constant) to `fieldset`
+    
+    # Adding parameters (`cell_areas` – areas of computational cells, and `Cs` – Smagorinsky constant) to `fieldset` that are needed for the `smagdiff` kernel
     x = fieldset.U.grid.lon
     y = fieldset.U.grid.lat
     cell_areas = parcels.Field(
@@ -102,7 +102,7 @@ def basic_diffusion_example():
     # Average diffusivity
     K_bar = 0.5
     # Profile steepness
-    alpha = 1.0
+    alpha = 1.0  # Profile steepness
     # Basin scale
     L = 1.0
     # Number of grid cells in y_direction
@@ -117,7 +117,7 @@ def basic_diffusion_example():
             beta[yi] = y_K[yi] * np.power(L - 2 * y_K[yi], 1 / alpha)
         elif y_K[yi] >= L / 2:
             beta[yi] = (L - y_K[yi]) * np.power(2 * y_K[yi] - L, 1 / alpha)
-
+    
     Kh_meridional = (
         0.1
         * (2 * (1 + alpha) * (1 + 2 * alpha))

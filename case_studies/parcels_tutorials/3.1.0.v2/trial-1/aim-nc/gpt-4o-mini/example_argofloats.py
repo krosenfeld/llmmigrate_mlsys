@@ -41,8 +41,7 @@ def ArgoVerticalMovement(particle, fieldset, time):
 
     elif particle.cycle_phase == 4:
         # Phase 4: Transmitting at surface until cycletime is reached
-        particle.cycle_age += particle.dt
-        if particle.cycle_age >= cycletime:
+        if particle.cycle_age > cycletime:
             particle.cycle_phase = 0
             particle.cycle_age = 0
 
@@ -52,9 +51,9 @@ def ArgoVerticalMovement(particle, fieldset, time):
 
 class ArgoParticle(parcels.JITParticle):
     # Phase of cycle: init_descend=0, drift=1, profile_descend=2, profile_ascend=3, transmit=4
-    cycle_phase = parcels.Variable("cycle_phase", dtype=np.int32, initial=0)
-    cycle_age = parcels.Variable("cycle_age", dtype=np.float32, initial=0.0)
-    drift_age = parcels.Variable("drift_age", dtype=np.float32, initial=0.0)
+    cycle_phase = parcels.variable("cycle_phase", dtype=np.int32, initial=0)
+    cycle_age = parcels.variable("cycle_age", dtype=np.float32, initial=0)
+    drift_age = parcels.variable("drift_age", dtype=np.float32, initial=0)
 
 
 def main():
@@ -94,11 +93,11 @@ def main():
         output_file=output_file,
     )
 
-    # Now we can plot the trajectory of the Argo float
+    # Now we can plot the trajectory of the Argo float with some simple calls to netCDF4 and matplotlib
     ds = xr.open_zarr("argo_float.zarr")
     x = ds["lon"][:].squeeze()
     y = ds["lat"][:].squeeze()
-    z = ds["depth"][:].squeeze()
+    z = ds["depth"][:].squeeze()  # Change to "depth" instead of "z"
     ds.close()
 
     plt.figure(figsize=(13, 10))

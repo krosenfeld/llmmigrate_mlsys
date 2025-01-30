@@ -9,11 +9,15 @@ root_dir = Path(__file__).resolve().parents[1]
 sys.path.append((root_dir / 'scripts').as_posix())
 from example_argofloats import ArgoVerticalMovement, ArgoParticle
 
-def test_main():
+@pytest.fixture(scope="module")
+def example_dataset_folder():
     # Load the GlobCurrent data in the Agulhas region from the example_data
     example_dataset_folder = parcels.download_example_dataset(
         "GlobCurrent_example_data"
     )
+    return example_dataset_folder
+
+def test_main(example_dataset_folder):
     filenames = {
         "U": f"{example_dataset_folder}/20*.nc",
         "V": f"{example_dataset_folder}/20*.nc",

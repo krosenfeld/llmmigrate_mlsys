@@ -46,15 +46,15 @@ def ArgoVerticalMovement(particle, fieldset, time):
             particle.cycle_phase = 0
             particle.cycle_age = 0
 
-    # Update cycle_age regardless of state
-    particle.cycle_age += particle.dt
+    if particle.state == parcels.ErrorCode.Evaluate:
+        particle.cycle_age += particle.dt  # update cycle_age
 
 
 class ArgoParticle(parcels.JITParticle):
     # Phase of cycle: init_descend=0, drift=1, profile_descend=2, profile_ascend=3, transmit=4
     cycle_phase = parcels.Variable("cycle_phase", dtype=np.int32, initial=0)
-    cycle_age = parcels.Variable("cycle_age", dtype=np.float32, initial=0.0)
-    drift_age = parcels.Variable("drift_age", dtype=np.float32, initial=0.0)
+    cycle_age = parcels.Variable("cycle_age", dtype=np.float32, initial=0)
+    drift_age = parcels.Variable("drift_age", dtype=np.float32, initial=0)
 
 
 def main():
@@ -98,7 +98,7 @@ def main():
     ds = xr.open_zarr("argo_float.zarr")
     x = ds["lon"][:].squeeze()
     y = ds["lat"][:].squeeze()
-    z = ds["depth"][:].squeeze()
+    z = ds["depth"][:].squeeze()  # Changed from "z" to "depth"
     ds.close()
 
     plt.figure(figsize=(13, 10))

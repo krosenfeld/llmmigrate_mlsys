@@ -1,9 +1,8 @@
 
 import parcels
 import numpy as np
-import math
 from datetime import timedelta
-
+import math
 
 def get_test_particles(fieldset):
     return parcels.ParticleSet.from_list(
@@ -14,7 +13,6 @@ def get_test_particles(fieldset):
         time=np.zeros(100),
         lonlatdepth_dtype=np.float64,
     )
-
 
 # kernel for Smagorinsky diffusion method
 def smagdiff(particle, fieldset, time):
@@ -46,13 +44,11 @@ def smagdiff(particle, fieldset, time):
     particle.lat += dlat
     particle.lon += dlon
 
-
 def DeleteParticle(particle, fieldset, time):
     particle.delete()
 
-
 def smagdiff_example():
-    example_dataset_folder = parcels.download_example_dataset(
+    example_dataset_folder = parcels.FieldSet.download_example_dataset(
         "GlobCurrent_example_data"
     )
     # read velocity files from netcdf files
@@ -79,11 +75,11 @@ def smagdiff_example():
     lon = 29
     lat = -33
     repeatdt = timedelta(hours=12)
-    pset = parcels.ParticleSet.from_list(
+    pset = parcels.ParticleSet(
         fieldset=fieldset,
         pclass=parcels.JITParticle,
-        lon=[lon],
-        lat=[lat],
+        lon=lon,
+        lat=lat,
         repeatdt=repeatdt,
     )
 
@@ -95,7 +91,6 @@ def smagdiff_example():
         dt=timedelta(minutes=5),
         recovery={parcels.ErrorCode.ErrorOutOfBounds: DeleteParticle},
     )
-
 
 def basic_diffusion_example():
     # Average diffusivity
@@ -161,11 +156,9 @@ def basic_diffusion_example():
         verbose_progress=True,
     )
 
-
 def main():
     basic_diffusion_example()
     smagdiff_example()
-
 
 if __name__ == "__main__":
     main()

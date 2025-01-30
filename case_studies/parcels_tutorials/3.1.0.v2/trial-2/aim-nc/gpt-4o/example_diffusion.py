@@ -1,25 +1,22 @@
 
 import parcels
 import numpy as np
-from datetime import timedelta
 import math
+from datetime import timedelta
 
 
 def get_test_particles(fieldset):
     return parcels.ParticleSet.from_list(
-        fieldset=fieldset,
+        fieldset,
         pclass=parcels.JITParticle,
         lon=np.zeros(100),
         lat=np.ones(100) * 0.75,
         time=np.zeros(100),
-        lonlatdepth_dtype=np.float64,
     )
 
 
-# Kernel for Smagorinsky diffusion method
 def smagdiff(particle, fieldset, time):
     dx = 0.01
-    # Gradients are computed by using a local central difference
     updx, vpdx = fieldset.UV[time, particle.depth, particle.lat, particle.lon + dx]
     umdx, vmdx = fieldset.UV[time, particle.depth, particle.lat, particle.lon - dx]
     updy, vpdy = fieldset.UV[time, particle.depth, particle.lat + dx, particle.lon]
@@ -51,10 +48,9 @@ def DeleteParticle(particle, fieldset, time):
 
 
 def smagdiff_example():
-    example_dataset_folder = parcels.download_example_dataset(
+    example_dataset_folder = parcels.download_ExampleDataset(
         "GlobCurrent_example_data"
     )
-    # Read velocity files from netcdf files
     filenames = {
         "U": f"{example_dataset_folder}/20*.nc",
         "V": f"{example_dataset_folder}/20*.nc",
@@ -65,8 +61,7 @@ def smagdiff_example():
     }
     dimensions = {"lat": "lat", "lon": "lon", "time": "time"}
     fieldset = parcels.FieldSet.from_netcdf(filenames, variables, dimensions)
-    
-    # Adding parameters (`cell_areas` – areas of computational cells, and `Cs` – Smagorinsky constant) to `fieldset` that are needed for the `smagdiff` kernel
+
     x = fieldset.U.grid.lon
     y = fieldset.U.grid.lat
     cell_areas = parcels.Field(
@@ -75,7 +70,6 @@ def smagdiff_example():
     fieldset.add_field(cell_areas)
     fieldset.add_constant("Cs", 0.1)
 
-    # Release particles at one location every 12 hours
     lon = 29
     lat = -33
     repeatdt = timedelta(hours=12)
@@ -87,8 +81,7 @@ def smagdiff_example():
         repeatdt=repeatdt,
     )
 
-    kernels = pset.Kernel(parcels.kernels.advection_rk4) + pset.Kernel(smagdiff)
-    # Modeling the particles moving during 5 days using advection (`AdvectionRK4`) and diffusion (`smagdiff`) kernels.
+    kernels = pset.Kernel(parcels.AdvectionRK4) + smagdiff
     pset.execute(
         kernels,
         runtime=timedelta(days=5),
@@ -98,17 +91,11 @@ def smagdiff_example():
 
 
 def basic_diffusion_example():
-    # Average diffusivity
     K_bar = 0.5
-    # Profile steepness
-    alpha = 1.0  # Profile steepness
-    # Basin scale
+    alpha = 1.0
     L = 1.0
-    # Number of grid cells in y_direction
     Ny = 103
-    # y-coordinates used for setting diffusivity
     y_K = np.linspace(0.0, 1.0, 101)
-    # Placeholder for fraction term in K(y) formula
     beta = np.zeros(y_K.shape)
 
     for yi in range(len(y_K)):
@@ -124,7 +111,6 @@ def basic_diffusion_example():
     )
     Kh_meridional = np.concatenate((np.array([0]), Kh_meridional, np.array([0])))
 
-    # Create a flat fieldset
     _, ydim = (1, Ny)
     data = {
         "U": np.zeros(ydim),
@@ -138,24 +124,21 @@ def basic_diffusion_example():
     )
     fieldset.add_constant("dres", 0.00005)
 
-    # Simulate the advection and diffusion of the particles using the `AdvectionDiffusionM1` kernel.
     dt = 0.001
     testParticles = get_test_particles(fieldset)
-    # Random seed for reproducibility
     parcels.random.seed(1636)
     testParticles.execute(
-        parcels.kernels.advection_diffusion_m1,
+        parcels.AdvectionDiffusionM1,
         runtime=timedelta(seconds=0.3),
         dt=timedelta(seconds=dt),
         verbose_progress=True,
     )
 
-    # Execute the simulation with the `AdvectionDiffusionEM` kernel instead.
     dt = 0.001
     testParticles = get_test_particles(fieldset)
     parcels.random.seed(1636)
     testParticles.execute(
-        parcels.kernels.advection_diffusion_em,
+        parcels.AdvectionDiffusionEM,
         runtime=timedelta(seconds=0.3),
         dt=timedelta(seconds=dt),
         verbose_progress=True,

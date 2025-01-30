@@ -1,14 +1,13 @@
 
 import parcels
-from parcels import FieldSet, JITParticle, ErrorCode, Variable
-from parcels.kernel import AdvectionRK4
-from parcels.particlefile import ParticleFile
-from parcels.particleset import ParticleSet
+from parcels import FieldSet, JITParticle, ErrorCode, AdvectionRK4
+from parcels import Variable
+from parcels import ParticleSet
+from parcels.field import Field
 from datetime import timedelta
 import numpy as np
-import xarray as xr
 import matplotlib.pyplot as plt
-
+import xarray as xr
 
 # Define the new Kernel that mimics Argo vertical movement
 def ArgoVerticalMovement(particle, fieldset, time):
@@ -53,17 +52,16 @@ def ArgoVerticalMovement(particle, fieldset, time):
     if particle.state == ErrorCode.Evaluate:
         particle.cycle_age += particle.dt  # update cycle_age
 
-
 class ArgoParticle(JITParticle):
-    # Phase of cycle: init_descend=0, drift=1, profile_descend=2, profile_ascend=3, transmit=4
-    cycle_phase = Variable("cycle_phase", dtype=np.int32, initial=0)
+    cycle_phase = Variable("cycle_phase", dtype=np.int32, initial=0.0)
     cycle_age = Variable("cycle_age", dtype=np.float32, initial=0.0)
     drift_age = Variable("drift_age", dtype=np.float32, initial=0.0)
 
-
 def main():
     # Load the GlobCurrent data in the Agulhas region from the example_data
-    example_dataset_folder = parcels.download_example_dataset("GlobCurrent_example_data")
+    example_dataset_folder = parcels.download_example_dataset(
+        "GlobCurrent_example_data"
+    )
     filenames = {
         "U": f"{example_dataset_folder}/20*.nc",
         "V": f"{example_dataset_folder}/20*.nc",
@@ -86,7 +84,7 @@ def main():
     kernels = ArgoVerticalMovement + pset.Kernel(AdvectionRK4)
 
     # Create a ParticleFile object to store the output
-    output_file = ParticleFile(name="argo_float", outputdt=timedelta(minutes=30))
+    output_file = pset.ParticleFile(name="argo_float", outputdt=timedelta(minutes=30))
 
     # Now execute the kernels for 30 days, saving data every 30 minutes
     pset.execute(
@@ -96,8 +94,8 @@ def main():
         output_file=output_file,
     )
 
-    # Now we can plot the trajectory of the Argo float with some simple calls to netCDF4 and matplotlib
-    ds = xr.open_dataset("argo_float.nc", engine="scipy")
+    # Now we can plot the trajectory of the Argo float with some simple calls to xarray and matplotlib
+    ds = xr.open_zarr("argo_float.zarr")
     x = ds["lon"][:].squeeze()
     y = ds["lat"][:].squeeze()
     z = ds["z"][:].squeeze()
@@ -111,7 +109,6 @@ def main():
     ax.set_zlabel("Depth (m)")
     ax.set_zlim(np.max(z), 0)
     plt.show()
-
 
 if __name__ == "__main__":
     main()

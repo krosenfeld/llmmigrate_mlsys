@@ -1,13 +1,13 @@
 
 import parcels
 import numpy as np
-from datetime import timedelta as delta
+from datetime import timedelta
 import matplotlib.pyplot as plt
 
 
 def radialrotation_fieldset(xdim=201, ydim=201):
     # Coordinates of the test fieldset (on C-grid in m)
-    a = b = 20000
+    a = b = 20000 
     lon = np.linspace(-a / 2, a / 2, xdim, dtype=np.float32)
     lat = np.linspace(-b / 2, b / 2, ydim, dtype=np.float32)
     dx, dy = lon[2] - lon[1], lat[2] - lat[1]
@@ -20,7 +20,7 @@ def radialrotation_fieldset(xdim=201, ydim=201):
     def calc_r_phi(ln, lt):
         return np.sqrt(ln**2 + lt**2), np.arctan2(ln, lt)
 
-    omega = 2 * np.pi / delta(days=1).total_seconds()
+    omega = 2 * np.pi / timedelta(days=1).total_seconds()
     for i in range(lon.size):
         for j in range(lat.size):
             r, phi = calc_r_phi(lon[i], lat[j])
@@ -146,12 +146,9 @@ def UpdateR(particle, fieldset, time):
     particle.radius = fieldset.R[time, particle.depth, particle.lat, particle.lon]
 
 
-class MyParticle(parcels.ScipyParticle):
-    fieldsetRR = radialrotation_fieldset()
+class MyParticle(parcels.JITParticle):
     radius = parcels.Variable("radius", dtype=np.float32, initial=0.0)
-    radius_start = parcels.Variable(
-        "radius_start", dtype=np.float32, initial=lambda particle: particle.fieldsetRR.R
-    )
+    radius_start = parcels.Variable("radius_start", dtype=np.float32, initial=0.0)
 
 
 def ZonalBC(particle, fieldset, time):
@@ -164,72 +161,64 @@ def ZonalBC(particle, fieldset, time):
 def main(args=None):
     fieldsetRR = radialrotation_fieldset()
 
-    pset = parcels.ParticleSet.from_list(fieldset=fieldsetRR, pclass=MyParticle, lon=[0], lat=[4000], time=0)
+    pset = parcels.ParticleSet.from_field(fieldset=fieldsetRR, pclass=MyParticle, lon=0, lat=4e3)
 
     pset.execute(
-        pset.Kernel(UpdateR) + parcels.AdvectionAnalytical,
-        runtime=delta(hours=24),
-        dt=np.inf,
+        pset.Kernel(UpdateR) + parcels.kernels.AdvectionAnalytical,
+        runtime=timedelta(hours=24),
+        dt=timedelta(hours=1),
     )
 
-    print(f"Particle radius at start of run {pset.particles[0].radius_start}")
-    print(f"Particle radius at end of run {pset.particles[0].radius}")
-    print(f"Change in Particle radius {pset.particles[0].radius - pset.particles[0].radius_start}")
+    print(f"Particle radius at start of run {pset.particleset.radius_start[0]}")
+    print(f"Particle radius at end of run {pset.particleset.radius[0]}")
+    print(f"Change in Particle radius {pset.particleset.radius[0] - pset.particleset.radius_start[0]}")
 
     fieldsetDG = doublegyre_fieldset(times=np.arange(0, 3.1, 0.1))
 
-    # Now simulate a set of particles on this fieldset, using the `AdvectionAnalytical` kernel
     X, Y = np.meshgrid(np.arange(0.15, 1.85, 0.1), np.arange(0.15, 0.85, 0.1))
-    psetAA = parcels.ParticleSet.from_list(fieldset=fieldsetDG, pclass=parcels.ScipyParticle, lon=X.flatten(), lat=Y.flatten())
+    psetAA = parcels.ParticleSet.from_list(fieldset=fieldsetDG, pclass=parcels.JITParticle, lon=X.flatten(), lat=Y.flatten())
 
     psetAA.execute(
-        parcels.AdvectionAnalytical,
-        dt=np.inf,
-        runtime=delta(days=3),
+        parcels.kernels.AdvectionAnalytical,
+        dt=timedelta(hours=1),
+        runtime=timedelta(days=3),
     )
 
-    # Now, we can also compute these trajectories with the `AdvectionRK4` kernel
     psetRK4 = parcels.ParticleSet.from_list(fieldset=fieldsetDG, pclass=parcels.JITParticle, lon=X.flatten(), lat=Y.flatten())
-    psetRK4.execute(parcels.AdvectionRK4, dt=0.01, runtime=delta(days=3))
+    psetRK4.execute(parcels.kernels.AdvectionRK4, dt=timedelta(hours=1), runtime=timedelta(days=3))
 
     plt.figure()
-    plt.plot(psetRK4.particles.lon, psetRK4.particles.lat, "r.", label="RK4")
-    plt.plot(psetAA.particles.lon, psetAA.particles.lat, "b.", label="Analytical")
+    plt.plot(psetRK4.lon, psetRK4.lat, "r.", label="RK4")
+    plt.plot(psetAA.lon, psetAA.lat, "b.", label="Analytical")
     plt.legend()
     plt.show()
 
     fieldsetBJ = bickleyjet_fieldset(times=np.arange(0, 1.1, 0.1) * 86400)
 
-    # Add a zonal halo for periodic boundary conditions in the zonal direction
     fieldsetBJ.add_constant("halo_west", fieldsetBJ.U.grid.lon[0])
     fieldsetBJ.add_constant("halo_east", fieldsetBJ.U.grid.lon[-1])
     fieldsetBJ.add_periodic_halo(zonal=True)
 
-    # And simulate a set of particles on this fieldset, using the `AdvectionAnalytical` kernel
     X, Y = np.meshgrid(np.arange(0, 19900, 100), np.arange(-100, 100, 100))
 
-    psetAA = parcels.ParticleSet.from_list(
-        fieldset=fieldsetBJ, pclass=parcels.ScipyParticle, lon=X.flatten(), lat=Y.flatten(), time=0
-    )
+    psetAA = parcels.ParticleSet.from_list(fieldset=fieldsetBJ, pclass=parcels.JITParticle, lon=X.flatten(), lat=Y.flatten(), time=0)
 
     psetAA.execute(
-        parcels.AdvectionAnalytical + psetAA.Kernel(ZonalBC),
-        dt=np.inf,
-        runtime=delta(days=1),
+        parcels.kernels.AdvectionAnalytical + psetAA.Kernel(ZonalBC),
+        dt=timedelta(hours=1),
+        runtime=timedelta(days=1),
     )
 
-    # Like with the double gyre above, we can also compute these trajectories with the `AdvectionRK4` kernel
     psetRK4 = parcels.ParticleSet.from_list(fieldset=fieldsetBJ, pclass=parcels.JITParticle, lon=X.flatten(), lat=Y.flatten())
     psetRK4.execute(
-        parcels.AdvectionRK4 + psetRK4.Kernel(ZonalBC),
-        dt=delta(minutes=5),
-        runtime=delta(days=1),
+        parcels.kernels.AdvectionRK4 + psetRK4.Kernel(ZonalBC),
+        dt=timedelta(minutes=5),
+        runtime=timedelta(days=1),
     )
 
-    # And finally, we can again compare the end locations from the `AdvectionRK4` and `AdvectionAnalytical` simulations
     plt.figure()
-    plt.plot(psetRK4.particles.lon, psetRK4.particles.lat, "r.", label="RK4")
-    plt.plot(psetAA.particles.lon, psetAA.particles.lat, "b.", label="Analytical")
+    plt.plot(psetRK4.lon, psetRK4.lat, "r.", label="RK4")
+    plt.plot(psetAA.lon, psetAA.lat, "b.", label="Analytical")
     plt.legend()
     plt.show()
 

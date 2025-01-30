@@ -17,7 +17,7 @@ def get_test_particles(fieldset):
 
 
 # kernel for Smagorinsky diffusion method
-def smagdiff(particle: parcels.JITParticle, fieldset: parcels.FieldSet, time: float):
+def smagdiff(particle, fieldset, time):
     dx = 0.01
     # gradients are computed by using a local central difference.
     updx, vpdx = fieldset.UV[time, particle.depth, particle.lat, particle.lon + dx]
@@ -32,7 +32,7 @@ def smagdiff(particle: parcels.JITParticle, fieldset: parcels.FieldSet, time: fl
     dvdy = (vpdy - vmdy) / (2 * dx)
 
     A = fieldset.cell_areas[time, 0, particle.lat, particle.lon]
-    sq_deg_to_sq_m = (1852 * 60) ** 2 * math.cos(particle.lat * math.pi / 180)
+    sq_deg_to_sq_m = (1852 * 60) ** 2 * math.cos(np.radians(particle.lat))
     A = A / sq_deg_to_sq_m
     Kh = fieldset.Cs * A * math.sqrt(dudx**2 + 0.5 * (dudy + dvdx) ** 2 + dvdy**2)
 
@@ -47,7 +47,7 @@ def smagdiff(particle: parcels.JITParticle, fieldset: parcels.FieldSet, time: fl
     particle.lon += dlon
 
 
-def DeleteParticle(particle: parcels.JITParticle, fieldset: parcels.FieldSet, time: float):
+def DeleteParticle(particle, fieldset, time):
     particle.delete()
 
 
@@ -66,6 +66,7 @@ def smagdiff_example():
     }
     dimensions = {"lat": "lat", "lon": "lon", "time": "time"}
     fieldset = parcels.FieldSet.from_netcdf(filenames, variables, dimensions)
+    
     # Adding parameters (`cell_areas` – areas of computational cells, and `Cs` – Smagorinsky constant) to `fieldset` that are needed for the `smagdiff` kernel
     x = fieldset.U.grid.lon
     y = fieldset.U.grid.lat

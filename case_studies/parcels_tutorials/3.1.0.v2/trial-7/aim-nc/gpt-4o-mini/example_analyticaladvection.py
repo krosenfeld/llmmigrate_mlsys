@@ -1,7 +1,7 @@
 
 import parcels
 import numpy as np
-from datetime import timedelta as delta
+from datetime import timedelta
 import matplotlib.pyplot as plt
 
 
@@ -20,7 +20,7 @@ def radialrotation_fieldset(xdim=201, ydim=201):
     def calc_r_phi(ln, lt):
         return np.sqrt(ln**2 + lt**2), np.arctan2(ln, lt)
 
-    omega = 2 * np.pi / delta(days=1).total_seconds()
+    omega = 2 * np.pi / timedelta(days=1).total_seconds()
     for i in range(lon.size):
         for j in range(lat.size):
             r, phi = calc_r_phi(lon[i], lat[j])
@@ -146,13 +146,13 @@ def UpdateR(particle, fieldset, time):
     particle.radius = fieldset.R[time, particle.depth, particle.lat, particle.lon]
 
 
-class MyParticle(parcels.JITParticle):
+class MyParticle(parcels.JITParticle):  # Changed to JITParticle for better performance
     radius = parcels.Variable("radius", dtype=np.float32, initial=0.0)
     radius_start = parcels.Variable("radius_start", dtype=np.float32, initial=0.0)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.radius_start = self.radius  # Set initial radius
+        self.radius_start = self.radius
 
 
 def ZonalBC(particle, fieldset, time):
@@ -169,7 +169,7 @@ def main(args=None):
 
     pset.execute(
         pset.Kernel(UpdateR) + parcels.AdvectionAnalytical,
-        runtime=delta(hours=24),
+        runtime=timedelta(hours=24),
         dt=np.inf,
     )
 
@@ -216,15 +216,15 @@ def main(args=None):
     psetAA.execute(
         parcels.AdvectionAnalytical + psetAA.Kernel(ZonalBC),
         dt=np.inf,
-        runtime=delta(days=1),
+        runtime=timedelta(days=1),
     )
 
     # Like with the double gyre above, we can also compute these trajectories with the `AdvectionRK4` kernel
     psetRK4 = parcels.ParticleSet(fieldsetBJ, pclass=parcels.JITParticle, lon=X, lat=Y)
     psetRK4.execute(
         parcels.AdvectionRK4 + psetRK4.Kernel(ZonalBC),
-        dt=delta(minutes=5),
-        runtime=delta(days=1),
+        dt=timedelta(minutes=5),
+        runtime=timedelta(days=1),
     )
 
     # And finally, we can again compare the end locations from the `AdvectionRK4` and `AdvectionAnalytical` simulations

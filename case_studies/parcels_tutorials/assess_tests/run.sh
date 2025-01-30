@@ -22,7 +22,7 @@ do
         mkdir sandbox
         cp -r template/* sandbox
 
-        src_dir="../3.1.0.v2/trial-$i/$method/$model"
+        src_dir="../3.1.0.v3/trial-$i/$method/$model"
         echo "Assessing $src_dir"
         cp -r ${src_dir}/* sandbox/scripts
 

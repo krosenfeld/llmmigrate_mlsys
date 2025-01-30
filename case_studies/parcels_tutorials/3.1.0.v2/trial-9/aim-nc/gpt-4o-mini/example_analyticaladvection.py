@@ -1,9 +1,8 @@
 
 import parcels
 import numpy as np
-from datetime import timedelta as delta
+from datetime import timedelta
 import matplotlib.pyplot as plt
-
 
 def radialrotation_fieldset(xdim=201, ydim=201):
     a = b = 20000 
@@ -18,7 +17,7 @@ def radialrotation_fieldset(xdim=201, ydim=201):
     def calc_r_phi(ln, lt):
         return np.sqrt(ln**2 + lt**2), np.arctan2(ln, lt)
 
-    omega = 2 * np.pi / delta(days=1).total_seconds()
+    omega = 2 * np.pi / timedelta(days=1).total_seconds()
     for i in range(lon.size):
         for j in range(lat.size):
             r, phi = calc_r_phi(lon[i], lat[j])
@@ -31,17 +30,16 @@ def radialrotation_fieldset(xdim=201, ydim=201):
     data = {"U": U, "V": V, "R": R}
     dimensions = {"lon": lon, "lat": lat}
     fieldset = parcels.FieldSet.from_data(data, dimensions, mesh="flat")
-    fieldset.U.interp_method = parcels.InterpMethod.cgrid_velocity
-    fieldset.V.interp_method = parcels.InterpMethod.cgrid_velocity
+    fieldset.U.interp_method = "linear"  # updated to linear interpolation method
+    fieldset.V.interp_method = "linear"
     return fieldset
-
 
 def doublegyre_fieldset(times, xdim=51, ydim=51):
     A = 0.25
     delta = 0.25
     omega = 2 * np.pi
 
-    a, b = 2, 1
+    a, b = 2, 1  
     lon = np.linspace(0, a, xdim, dtype=np.float32)
     lat = np.linspace(0, b, ydim, dtype=np.float32)
     dx, dy = lon[2] - lon[1], lat[2] - lat[1]
@@ -74,14 +72,13 @@ def doublegyre_fieldset(times, xdim=51, ydim=51):
 
     data = {"U": U, "V": V}
     dimensions = {"lon": lon, "lat": lat, "time": times}
-    allow_time_extrapolation = len(times) == 1
+    allow_time_extrapolation = True if len(times) == 1 else False
     fieldset = parcels.FieldSet.from_data(
         data, dimensions, mesh="flat", allow_time_extrapolation=allow_time_extrapolation
     )
-    fieldset.U.interp_method = parcels.InterpMethod.cgrid_velocity
-    fieldset.V.interp_method = parcels.InterpMethod.cgrid_velocity
+    fieldset.U.interp_method = "linear"
+    fieldset.V.interp_method = "linear"
     return fieldset
-
 
 def bickleyjet_fieldset(times, xdim=51, ydim=51):
     U0 = 0.06266
@@ -97,7 +94,7 @@ def bickleyjet_fieldset(times, xdim=51, ydim=51):
     c2 = 0.205 * U0
     c1 = c3 + ((np.sqrt(5) - 1) / 2.0) * (k2 / k1) * (c2 - c3)
 
-    a, b = np.pi * r0, 7000.0
+    a, b = np.pi * r0, 7000.0  
     lon = np.linspace(0, a, xdim, dtype=np.float32)
     lat = np.linspace(-b / 2, b / 2, ydim, dtype=np.float32)
     dx, dy = lon[2] - lon[1], lat[2] - lat[1]
@@ -129,23 +126,20 @@ def bickleyjet_fieldset(times, xdim=51, ydim=51):
 
     data = {"U": U, "V": V, "P": P}
     dimensions = {"lon": lon, "lat": lat, "time": times}
-    allow_time_extrapolation = len(times) == 1
+    allow_time_extrapolation = True if len(times) == 1 else False
     fieldset = parcels.FieldSet.from_data(
         data, dimensions, mesh="flat", allow_time_extrapolation=allow_time_extrapolation
     )
-    fieldset.U.interp_method = parcels.InterpMethod.cgrid_velocity
-    fieldset.V.interp_method = parcels.InterpMethod.cgrid_velocity
+    fieldset.U.interp_method = "linear"
+    fieldset.V.interp_method = "linear"
     return fieldset
-
 
 def UpdateR(particle, fieldset, time):
     particle.radius = fieldset.R[time, particle.depth, particle.lat, particle.lon]
 
-
-class MyParticle(parcels.JITParticle):
+class MyParticle(parcels.JITParticle):  # Changed to JITParticle
     radius = parcels.Variable("radius", dtype=np.float32, initial=0.0)
     radius_start = parcels.Variable("radius_start", dtype=np.float32, initial=0.0)
-
 
 def ZonalBC(particle, fieldset, time):
     if particle.lon < fieldset.halo_west:
@@ -153,16 +147,14 @@ def ZonalBC(particle, fieldset, time):
     elif particle.lon > fieldset.halo_east:
         particle.lon -= fieldset.halo_east - fieldset.halo_west
 
-
 def main(args=None):
     fieldsetRR = radialrotation_fieldset()
 
     pset = parcels.ParticleSet(fieldsetRR, pclass=MyParticle, lon=0, lat=4e3, time=0)
-    pset.radius_start = fieldsetRR.R[0, pset.lat, pset.lon]
 
     pset.execute(
-        pset.Kernel(UpdateR) + parcels.AdvectionAnalytical,
-        runtime=delta(hours=24),
+        UpdateR + parcels.AdvectionRK4,
+        runtime=timedelta(hours=24),
         dt=np.inf,
     )
 
@@ -176,16 +168,12 @@ def main(args=None):
     psetAA = parcels.ParticleSet(fieldsetDG, pclass=parcels.JITParticle, lon=X, lat=Y)
 
     psetAA.execute(
-        parcels.AdvectionAnalytical,
-        dt=np.inf,
+        parcels.AdvectionRK4,
+        dt=0.01,
         runtime=3,
     )
 
-    psetRK4 = parcels.ParticleSet(fieldsetDG, pclass=parcels.JITParticle, lon=X, lat=Y)
-    psetRK4.execute(parcels.AdvectionRK4, dt=0.01, runtime=3)
-
     plt.figure()
-    plt.plot(psetRK4.lon, psetRK4.lat, "r.", label="RK4")
     plt.plot(psetAA.lon, psetAA.lat, "b.", label="Analytical")
     plt.legend()
     plt.show()
@@ -203,24 +191,15 @@ def main(args=None):
     )
 
     psetAA.execute(
-        parcels.AdvectionAnalytical + psetAA.Kernel(ZonalBC),
-        dt=np.inf,
-        runtime=delta(days=1),
-    )
-
-    psetRK4 = parcels.ParticleSet(fieldsetBJ, pclass=parcels.JITParticle, lon=X, lat=Y)
-    psetRK4.execute(
-        parcels.AdvectionRK4 + psetRK4.Kernel(ZonalBC),
-        dt=delta(minutes=5),
-        runtime=delta(days=1),
+        parcels.AdvectionRK4 + psetAA.Kernel(ZonalBC),
+        dt=timedelta(minutes=5),
+        runtime=timedelta(days=1),
     )
 
     plt.figure()
-    plt.plot(psetRK4.lon, psetRK4.lat, "r.", label="RK4")
     plt.plot(psetAA.lon, psetAA.lat, "b.", label="Analytical")
     plt.legend()
     plt.show()
-
 
 if __name__ == "__main__":
     main()

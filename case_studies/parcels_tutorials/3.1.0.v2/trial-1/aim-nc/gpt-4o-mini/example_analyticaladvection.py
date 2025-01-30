@@ -1,7 +1,7 @@
 
 import parcels
 import numpy as np
-from datetime import timedelta as delta
+from datetime import timedelta
 import matplotlib.pyplot as plt
 
 
@@ -10,7 +10,7 @@ def radialrotation_fieldset(xdim=201, ydim=201):
     a = b = 20000 
     lon = np.linspace(-a / 2, a / 2, xdim, dtype=np.float32)
     lat = np.linspace(-b / 2, b / 2, ydim, dtype=np.float32)
-    dx, dy = lon[2] - lon[1], lat[2] - lat[1]
+    dx, dy = lon[1] - lon[0], lat[1] - lat[0]
 
     # Define arrays R (radius), U (zonal velocity) and V (meridional velocity)
     U = np.zeros((lat.size, lon.size), dtype=np.float32)
@@ -20,7 +20,7 @@ def radialrotation_fieldset(xdim=201, ydim=201):
     def calc_r_phi(ln, lt):
         return np.sqrt(ln**2 + lt**2), np.arctan2(ln, lt)
 
-    omega = 2 * np.pi / delta(days=1).total_seconds()
+    omega = 2 * np.pi / timedelta(days=1).total_seconds()
     for i in range(lon.size):
         for j in range(lat.size):
             r, phi = calc_r_phi(lon[i], lat[j])
@@ -47,7 +47,7 @@ def doublegyre_fieldset(times, xdim=51, ydim=51):
     a, b = 2, 1  # domain size
     lon = np.linspace(0, a, xdim, dtype=np.float32)
     lat = np.linspace(0, b, ydim, dtype=np.float32)
-    dx, dy = lon[2] - lon[1], lat[2] - lat[1]
+    dx, dy = lon[1] - lon[0], lat[1] - lat[0]
 
     U = np.zeros((times.size, lat.size, lon.size), dtype=np.float32)
     V = np.zeros((times.size, lat.size, lon.size), dtype=np.float32)
@@ -77,9 +77,8 @@ def doublegyre_fieldset(times, xdim=51, ydim=51):
 
     data = {"U": U, "V": V}
     dimensions = {"lon": lon, "lat": lat, "time": times}
-    allow_time_extrapolation = len(times) == 1
     fieldset = parcels.FieldSet.from_data(
-        data, dimensions, mesh="flat", allow_time_extrapolation=allow_time_extrapolation
+        data, dimensions, mesh="flat", allow_time_extrapolation=len(times) == 1
     )
     fieldset.U.interp_method = "cgrid_velocity"
     fieldset.V.interp_method = "cgrid_velocity"
@@ -104,7 +103,7 @@ def bickleyjet_fieldset(times, xdim=51, ydim=51):
     a, b = np.pi * r0, 7000.0  # domain size
     lon = np.linspace(0, a, xdim, dtype=np.float32)
     lat = np.linspace(-b / 2, b / 2, ydim, dtype=np.float32)
-    dx, dy = lon[2] - lon[1], lat[2] - lat[1]
+    dx, dy = lon[1] - lon[0], lat[1] - lat[0]
 
     U = np.zeros((times.size, lat.size, lon.size), dtype=np.float32)
     V = np.zeros((times.size, lat.size, lon.size), dtype=np.float32)
@@ -123,8 +122,8 @@ def bickleyjet_fieldset(times, xdim=51, ydim=51):
                 F1 = f1 * np.exp(1j * k1 * x1)
                 F2 = f2 * np.exp(1j * k2 * x1)
                 F3 = f3 * np.exp(1j * k3 * x1)
-                G = np.real(np.sum([F1, F2, F3]))
-                G_x = np.real(np.sum([1j * k1 * F1, 1j * k2 * F2, 1j * k3 * F3]))
+                G = np.real(F1 + F2 + F3)
+                G_x = np.real(1j * k1 * F1 + 1j * k2 * F2 + 1j * k3 * F3)
                 U[t, j, i] = (
                     U0 / (np.cosh(x2 / L) ** 2)
                     + 2 * U0 * np.sinh(x2 / L) / (np.cosh(x2 / L) ** 3) * G
@@ -133,9 +132,8 @@ def bickleyjet_fieldset(times, xdim=51, ydim=51):
 
     data = {"U": U, "V": V, "P": P}
     dimensions = {"lon": lon, "lat": lat, "time": times}
-    allow_time_extrapolation = len(times) == 1
     fieldset = parcels.FieldSet.from_data(
-        data, dimensions, mesh="flat", allow_time_extrapolation=allow_time_extrapolation
+        data, dimensions, mesh="flat", allow_time_extrapolation=len(times) == 1
     )
     fieldset.U.interp_method = "cgrid_velocity"
     fieldset.V.interp_method = "cgrid_velocity"
@@ -146,9 +144,13 @@ def UpdateR(particle, fieldset, time):
     particle.radius = fieldset.R[time, particle.depth, particle.lat, particle.lon]
 
 
-class MyParticle(parcels.JITParticle):  # Changed to JITParticle for performance
+class MyParticle(parcels.JITParticle):  # Changed to JITParticle for better performance
     radius = parcels.Variable("radius", dtype=np.float32, initial=0.0)
     radius_start = parcels.Variable("radius_start", dtype=np.float32, initial=0.0)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.radius_start = self.radius
 
 
 def ZonalBC(particle, fieldset, time):
@@ -165,7 +167,7 @@ def main(args=None):
 
     pset.execute(
         pset.Kernel(UpdateR) + parcels.AdvectionAnalytical,
-        runtime=delta(hours=24),
+        runtime=timedelta(hours=24),
         dt=np.inf,
     )
 
@@ -212,15 +214,15 @@ def main(args=None):
     psetAA.execute(
         parcels.AdvectionAnalytical + psetAA.Kernel(ZonalBC),
         dt=np.inf,
-        runtime=delta(days=1),
+        runtime=timedelta(days=1),
     )
 
     # Like with the double gyre above, we can also compute these trajectories with the `AdvectionRK4` kernel
     psetRK4 = parcels.ParticleSet(fieldsetBJ, pclass=parcels.JITParticle, lon=X, lat=Y)
     psetRK4.execute(
         parcels.AdvectionRK4 + psetRK4.Kernel(ZonalBC),
-        dt=delta(minutes=5),
-        runtime=delta(days=1),
+        dt=timedelta(minutes=5),
+        runtime=timedelta(days=1),
     )
 
     # And finally, we can again compare the end locations from the `AdvectionRK4` and `AdvectionAnalytical` simulations

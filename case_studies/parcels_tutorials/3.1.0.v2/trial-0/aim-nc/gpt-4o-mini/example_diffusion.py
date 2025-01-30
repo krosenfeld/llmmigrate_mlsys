@@ -12,7 +12,7 @@ def get_test_particles(fieldset):
         lon=np.zeros(100),
         lat=np.ones(100) * 0.75,
         time=np.zeros(100),
-        lonlatdepth_dtype=np.float64,
+        lonlat_dtype=np.float64,
     )
 
 
@@ -36,18 +36,18 @@ def smagdiff(particle, fieldset, time):
     A = A / sq_deg_to_sq_m
     Kh = fieldset.Cs * A * math.sqrt(dudx**2 + 0.5 * (dudy + dvdx) ** 2 + dvdy**2)
 
-    dlat = parcels.Random.normalvariate(0.0, 1.0) * math.sqrt(
-        2 * abs(particle.dt) * Kh
+    dlat = parcels.random.normalvariate(0.0, 1.0) * math.sqrt(
+        2 * math.fabs(particle.dt) * Kh
     )
-    dlon = parcels.Random.normalvariate(0.0, 1.0) * math.sqrt(
-        2 * abs(particle.dt) * Kh
+    dlon = parcels.random.normalvariate(0.0, 1.0) * math.sqrt(
+        2 * math.fabs(particle.dt) * Kh
     )
 
     particle.lat += dlat
     particle.lon += dlon
 
 
-def delete_particle(particle, fieldset, time):
+def DeleteParticle(particle, fieldset, time):
     particle.delete()
 
 
@@ -66,8 +66,7 @@ def smagdiff_example():
     }
     dimensions = {"lat": "lat", "lon": "lon", "time": "time"}
     fieldset = parcels.FieldSet.from_netcdf(filenames, variables, dimensions)
-
-    # Adding parameters (`cell_areas` – areas of computational cells, and `Cs` – Smagorinsky constant) to `fieldset`
+    # Adding parameters (`cell_areas` – areas of computational cells, and `Cs` – Smagorinsky constant) to `fieldset` that are needed for the `smagdiff` kernel
     x = fieldset.U.grid.lon
     y = fieldset.U.grid.lat
     cell_areas = parcels.Field(
@@ -94,7 +93,7 @@ def smagdiff_example():
         kernels,
         runtime=timedelta(days=5),
         dt=timedelta(minutes=5),
-        recovery={parcels.ErrorCode.ErrorOutOfBounds: delete_particle},
+        recovery={parcels.ErrorCode.ErrorOutOfBounds: DeleteParticle},
     )
 
 
@@ -143,7 +142,7 @@ def basic_diffusion_example():
     dt = 0.001
     testParticles = get_test_particles(fieldset)
     # Random seed for reproducibility
-    parcels.Random.seed(1636)
+    parcels.random.seed(1636)
     testParticles.execute(
         parcels.AdvectionDiffusionM1,
         runtime=timedelta(seconds=0.3),
@@ -154,7 +153,7 @@ def basic_diffusion_example():
     # execute the simulation with the `AdvectionDiffusionEM` kernel instead.
     dt = 0.001
     testParticles = get_test_particles(fieldset)
-    parcels.Random.seed(1636)
+    parcels.random.seed(1636)
     testParticles.execute(
         parcels.AdvectionDiffusionEM,
         runtime=timedelta(seconds=0.3),

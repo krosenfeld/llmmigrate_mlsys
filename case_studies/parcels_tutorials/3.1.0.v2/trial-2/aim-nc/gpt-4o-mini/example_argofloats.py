@@ -42,11 +42,12 @@ def ArgoVerticalMovement(particle, fieldset, time):
 
     elif particle.cycle_phase == 4:
         # Phase 4: Transmitting at surface until cycletime is reached
+        particle.cycle_age += particle.dt
         if particle.cycle_age > cycletime:
             particle.cycle_phase = 0
             particle.cycle_age = 0
 
-    if particle.state == parcels.error.Evaluate:
+    if particle.state == parcels.ErrorCode.Evaluate:
         particle.cycle_age += particle.dt  # update cycle_age
 
 
@@ -94,11 +95,11 @@ def main():
         output_file=output_file,
     )
 
-    # Now we can plot the trajectory of the Argo float with some simple calls to netCDF4 and matplotlib
+    # Now we can plot the trajectory of the Argo float with some simple calls to xarray and matplotlib
     ds = xr.open_zarr("argo_float.zarr")
     x = ds["lon"][:].squeeze()
     y = ds["lat"][:].squeeze()
-    z = ds["depth"][:].squeeze()  # Corrected to 'depth' instead of 'z'
+    z = ds["depth"][:].squeeze()
     ds.close()
 
     plt.figure(figsize=(13, 10))

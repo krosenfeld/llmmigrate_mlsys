@@ -5,6 +5,7 @@ import numpy as np
 import xarray as xr
 import matplotlib.pyplot as plt
 
+
 # Define the new Kernel that mimics Argo vertical movement
 def ArgoVerticalMovement(particle, fieldset, time):
     driftdepth = 1000  # maximum depth in m
@@ -97,7 +98,7 @@ def main():
     ds = xr.open_zarr("argo_float.zarr")
     x = ds["lon"][:].squeeze()
     y = ds["lat"][:].squeeze()
-    z = ds["z"][:].squeeze()
+    z = ds["depth"][:].squeeze()  # Updated to reflect depth variable correctly
     ds.close()
 
     plt.figure(figsize=(13, 10))

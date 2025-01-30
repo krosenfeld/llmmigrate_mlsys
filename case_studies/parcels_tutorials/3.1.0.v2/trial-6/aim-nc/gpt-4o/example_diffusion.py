@@ -7,18 +7,19 @@ from datetime import timedelta
 
 def get_test_particles(fieldset):
     return parcels.ParticleSet.from_list(
-        fieldset,
+        fieldset=fieldset,
         pclass=parcels.JITParticle,
         lon=np.zeros(100),
         lat=np.ones(100) * 0.75,
         time=np.zeros(100),
+        lonlatdepth_dtype=np.float64,
     )
 
 
-# kernel for Smagorinsky diffusion method
+# Kernel for Smagorinsky diffusion method
 def smagdiff(particle, fieldset, time):
     dx = 0.01
-    # gradients are computed by using a local central difference.
+    # Gradients are computed by using a local central difference.
     updx, vpdx = fieldset.UV[time, particle.depth, particle.lat, particle.lon + dx]
     umdx, vmdx = fieldset.UV[time, particle.depth, particle.lat, particle.lon - dx]
     updy, vpdy = fieldset.UV[time, particle.depth, particle.lat + dx, particle.lon]
@@ -51,10 +52,10 @@ def DeleteParticle(particle, fieldset, time):
 
 
 def smagdiff_example():
-    example_dataset_folder = parcels.fieldset.download_example_dataset(
+    example_dataset_folder = parcels.download_example_dataset(
         "GlobCurrent_example_data"
     )
-    # read velocity files from netcdf files
+    # Read velocity files from netcdf files
     filenames = {
         "U": f"{example_dataset_folder}/20*.nc",
         "V": f"{example_dataset_folder}/20*.nc",
@@ -81,8 +82,8 @@ def smagdiff_example():
     pset = parcels.ParticleSet(
         fieldset=fieldset,
         pclass=parcels.JITParticle,
-        lon=lon,
-        lat=lat,
+        lon=[lon],  # Ensure lon and lat are lists
+        lat=[lat],
         repeatdt=repeatdt,
     )
 
@@ -100,14 +101,14 @@ def basic_diffusion_example():
     # Average diffusivity
     K_bar = 0.5
     # Profile steepness
-    alpha = 1.0  # Profile steepness
+    alpha = 1.0
     # Basin scale
     L = 1.0
     # Number of grid cells in y_direction
     Ny = 103
     # y-coordinates used for setting diffusivity
     y_K = np.linspace(0.0, 1.0, 101)
-    # placeholder for fraction term in K(y) formula
+    # Placeholder for fraction term in K(y) formula
     beta = np.zeros(y_K.shape)
 
     for yi in range(len(y_K)):
@@ -137,7 +138,7 @@ def basic_diffusion_example():
     )
     fieldset.add_constant("dres", 0.00005)
 
-    # simulate the advection and diffusion of the particles using the `AdvectionDiffusionM1` kernel.
+    # Simulate the advection and diffusion of the particles using the `AdvectionDiffusionM1` kernel.
     dt = 0.001
     testParticles = get_test_particles(fieldset)
     # Random seed for reproducibility
@@ -149,8 +150,7 @@ def basic_diffusion_example():
         verbose_progress=True,
     )
 
-    # execute the simulation with the `AdvectionDiffusionEM` kernel instead.
-    dt = 0.001
+    # Execute the simulation with the `AdvectionDiffusionEM` kernel instead.
     testParticles = get_test_particles(fieldset)
     parcels.random.seed(1636)
     testParticles.execute(

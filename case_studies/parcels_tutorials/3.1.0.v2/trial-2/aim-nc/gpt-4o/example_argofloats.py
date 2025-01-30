@@ -1,6 +1,5 @@
 
 import parcels
-from parcels import FieldSet, ParticleSet, JITParticle, Variable, AdvectionRK4, ErrorCode
 from datetime import timedelta
 import numpy as np
 import xarray as xr
@@ -49,20 +48,19 @@ def ArgoVerticalMovement(particle, fieldset, time):
             particle.cycle_phase = 0
             particle.cycle_age = 0
 
-    if particle.state == ErrorCode.Evaluate:
+    if particle.state == parcels.ErrorCode.Evaluate:
         particle.cycle_age += particle.dt  # update cycle_age
 
 
-class ArgoParticle(JITParticle):
-    # Phase of cycle: init_descend=0, drift=1, profile_descend=2, profile_ascend=3, transmit=4
-    cycle_phase = Variable("cycle_phase", dtype=np.int32, initial=0.0)
-    cycle_age = Variable("cycle_age", dtype=np.float32, initial=0.0)
-    drift_age = Variable("drift_age", dtype=np.float32, initial=0.0)
+class ArgoParticle(parcels.JITParticle):
+    cycle_phase = parcels.Variable("cycle_phase", dtype=np.int32, initial=0)
+    cycle_age = parcels.Variable("cycle_age", dtype=np.float32, initial=0.0)
+    drift_age = parcels.Variable("drift_age", dtype=np.float32, initial=0.0)
 
 
 def main():
     # Load the GlobCurrent data in the Agulhas region from the example_data
-    example_dataset_folder = parcels.fieldset.download_example_dataset(
+    example_dataset_folder = parcels.download_example_dataset(
         "GlobCurrent_example_data"
     )
     filenames = {
@@ -74,17 +72,17 @@ def main():
         "V": "northward_eulerian_current_velocity",
     }
     dimensions = {"lat": "lat", "lon": "lon", "time": "time"}
-    fieldset = FieldSet.from_netcdf(filenames, variables, dimensions)
+    fieldset = parcels.FieldSet.from_netcdf(filenames, variables, dimensions)
     # uppermost layer in the hydrodynamic data
-    fieldset.mindepth = fieldset.U.grid.zdim[0]
+    fieldset.mindepth = fieldset.U.depth[0]
 
     # Initiate one Argo float in the Agulhas Current
-    pset = ParticleSet(
+    pset = parcels.ParticleSet(
         fieldset=fieldset, pclass=ArgoParticle, lon=[32], lat=[-31], depth=[0]
     )
 
     # combine Argo vertical movement kernel with built-in Advection kernel
-    kernels = ArgoVerticalMovement + pset.Kernel(AdvectionRK4)
+    kernels = ArgoVerticalMovement + pset.Kernel(parcels.AdvectionRK4)
 
     # Create a ParticleFile object to store the output
     output_file = pset.ParticleFile(name="argo_float", outputdt=timedelta(minutes=30))
@@ -97,11 +95,11 @@ def main():
         output_file=output_file,
     )
 
-    # Now we can plot the trajectory of the Argo float with some simple calls to netCDF4 and matplotlib
+    # Now we can plot the trajectory of the Argo float with some simple calls to xarray and matplotlib
     ds = xr.open_dataset("argo_float.nc")
-    x = ds["lon"][:].squeeze()
-    y = ds["lat"][:].squeeze()
-    z = ds["z"][:].squeeze()
+    x = ds["lon"].values.squeeze()
+    y = ds["lat"].values.squeeze()
+    z = ds["z"].values.squeeze()
     ds.close()
 
     plt.figure(figsize=(13, 10))

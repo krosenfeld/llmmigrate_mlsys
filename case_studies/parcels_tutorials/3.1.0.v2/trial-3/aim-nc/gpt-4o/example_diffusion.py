@@ -4,18 +4,21 @@ import numpy as np
 import math
 from datetime import timedelta
 
+
 def get_test_particles(fieldset):
-    return parcels.ParticleSet(
+    return parcels.ParticleSet.from_list(
         fieldset=fieldset,
         pclass=parcels.JITParticle,
         lon=np.zeros(100),
         lat=np.ones(100) * 0.75,
+        time=np.zeros(100),
     )
 
-# Kernel for Smagorinsky diffusion method
+
+# kernel for Smagorinsky diffusion method
 def smagdiff(particle, fieldset, time):
     dx = 0.01
-    # Gradients are computed by using a local central difference
+    # gradients are computed by using a local central difference.
     updx, vpdx = fieldset.UV[time, particle.depth, particle.lat, particle.lon + dx]
     umdx, vmdx = fieldset.UV[time, particle.depth, particle.lat, particle.lon - dx]
     updy, vpdy = fieldset.UV[time, particle.depth, particle.lat + dx, particle.lon]
@@ -23,6 +26,7 @@ def smagdiff(particle, fieldset, time):
 
     dudx = (updx - umdx) / (2 * dx)
     dudy = (updy - umdy) / (2 * dx)
+
     dvdx = (vpdx - vmdx) / (2 * dx)
     dvdy = (vpdy - vmdy) / (2 * dx)
 
@@ -31,18 +35,24 @@ def smagdiff(particle, fieldset, time):
     A = A / sq_deg_to_sq_m
     Kh = fieldset.Cs * A * math.sqrt(dudx**2 + 0.5 * (dudy + dvdx) ** 2 + dvdy**2)
 
-    dlat = parcels.random.normalvariate(0.0, 1.0) * math.sqrt(2 * abs(particle.dt) * Kh)
-    dlon = parcels.random.normalvariate(0.0, 1.0) * math.sqrt(2 * abs(particle.dt) * Kh)
+    dlat = parcels.random.normalvariate(0.0, 1.0) * math.sqrt(
+        2 * math.fabs(particle.dt) * Kh
+    )
+    dlon = parcels.random.normalvariate(0.0, 1.0) * math.sqrt(
+        2 * math.fabs(particle.dt) * Kh
+    )
 
     particle.lat += dlat
     particle.lon += dlon
 
+
 def DeleteParticle(particle, fieldset, time):
     particle.delete()
 
+
 def smagdiff_example():
-    example_dataset_folder = parcels.data_download('GlobCurrent_example_data')
-    # Read velocity files from netcdf files
+    example_dataset_folder = parcels.fieldset.download_example_data("GlobCurrent_example_data")
+    # read velocity files from netcdf files
     filenames = {
         "U": f"{example_dataset_folder}/20*.nc",
         "V": f"{example_dataset_folder}/20*.nc",
@@ -53,10 +63,12 @@ def smagdiff_example():
     }
     dimensions = {"lat": "lat", "lon": "lon", "time": "time"}
     fieldset = parcels.FieldSet.from_netcdf(filenames, variables, dimensions)
-    # Adding parameters (`cell_areas` – areas of computational cells, and `Cs` – Smagorinsky constant) to `fieldset`
+    # Adding parameters (`cell_areas` – areas of computational cells, and `Cs` – Smagorinsky constant) to `fieldset` that are needed for the `smagdiff` kernel
     x = fieldset.U.grid.lon
     y = fieldset.U.grid.lat
-    cell_areas = parcels.Field(name="cell_areas", data=fieldset.U.cell_areas(), lon=x, lat=y)
+    cell_areas = parcels.Field(
+        name="cell_areas", data=fieldset.U.cell_areas(), lon=x, lat=y
+    )
     fieldset.add_field(cell_areas)
     fieldset.add_constant("Cs", 0.1)
 
@@ -73,7 +85,7 @@ def smagdiff_example():
     )
 
     kernels = pset.Kernel(parcels.AdvectionRK4) + pset.Kernel(smagdiff)
-    # Modeling the particles moving during 5 days using advection (`AdvectionRK4`) and diffusion (`smagdiff`) kernels
+    # Modeling the particles moving during 5 days using advection (`AdvectionRK4`) and diffusion (`smagdiff`) kernels.
     pset.execute(
         kernels,
         runtime=timedelta(days=5),
@@ -81,18 +93,19 @@ def smagdiff_example():
         recovery={parcels.ErrorCode.ErrorOutOfBounds: DeleteParticle},
     )
 
+
 def basic_diffusion_example():
     # Average diffusivity
     K_bar = 0.5
     # Profile steepness
-    alpha = 1.0
+    alpha = 1.0  # Profile steepness
     # Basin scale
     L = 1.0
     # Number of grid cells in y_direction
     Ny = 103
     # y-coordinates used for setting diffusivity
     y_K = np.linspace(0.0, 1.0, 101)
-    # Placeholder for fraction term in K(y) formula
+    # placeholder for fraction term in K(y) formula
     beta = np.zeros(y_K.shape)
 
     for yi in range(len(y_K)):
@@ -101,7 +114,10 @@ def basic_diffusion_example():
         elif y_K[yi] >= L / 2:
             beta[yi] = (L - y_K[yi]) * np.power(2 * y_K[yi] - L, 1 / alpha)
     Kh_meridional = (
-        0.1 * (2 * (1 + alpha) * (1 + 2 * alpha)) / (alpha**2 * np.power(L, 1 + 1 / alpha)) * beta
+        0.1
+        * (2 * (1 + alpha) * (1 + 2 * alpha))
+        / (alpha**2 * np.power(L, 1 + 1 / alpha))
+        * beta
     )
     Kh_meridional = np.concatenate((np.array([0]), Kh_meridional, np.array([0])))
 
@@ -119,7 +135,7 @@ def basic_diffusion_example():
     )
     fieldset.add_constant("dres", 0.00005)
 
-    # Simulate the advection and diffusion of the particles using the `AdvectionDiffusionM1` kernel
+    # simulate the advection and diffusion of the particles using the `AdvectionDiffusionM1` kernel.
     dt = 0.001
     testParticles = get_test_particles(fieldset)
     # Random seed for reproducibility
@@ -131,7 +147,7 @@ def basic_diffusion_example():
         verbose_progress=True,
     )
 
-    # Execute the simulation with the `AdvectionDiffusionEM` kernel instead
+    # execute the simulation with the `AdvectionDiffusionEM` kernel instead.
     dt = 0.001
     testParticles = get_test_particles(fieldset)
     parcels.random.seed(1636)
@@ -142,9 +158,11 @@ def basic_diffusion_example():
         verbose_progress=True,
     )
 
+
 def main():
     basic_diffusion_example()
     smagdiff_example()
+
 
 if __name__ == "__main__":
     main()

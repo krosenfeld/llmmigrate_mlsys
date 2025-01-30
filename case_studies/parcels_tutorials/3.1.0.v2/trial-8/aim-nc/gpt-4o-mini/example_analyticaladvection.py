@@ -1,7 +1,7 @@
 
 import parcels
 import numpy as np
-from datetime import timedelta as delta
+from datetime import timedelta
 import matplotlib.pyplot as plt
 
 
@@ -20,7 +20,7 @@ def radialrotation_fieldset(xdim=201, ydim=201):
     def calc_r_phi(ln, lt):
         return np.sqrt(ln**2 + lt**2), np.arctan2(ln, lt)
 
-    omega = 2 * np.pi / delta(days=1).total_seconds()
+    omega = 2 * np.pi / timedelta(days=1).total_seconds()
     for i in range(lon.size):
         for j in range(lat.size):
             r, phi = calc_r_phi(lon[i], lat[j])
@@ -33,6 +33,8 @@ def radialrotation_fieldset(xdim=201, ydim=201):
     data = {"U": U, "V": V, "R": R}
     dimensions = {"lon": lon, "lat": lat}
     fieldset = parcels.FieldSet.from_data(data, dimensions, mesh="flat")
+    fieldset.U.interp_method = "cgrid_velocity"
+    fieldset.V.interp_method = "cgrid_velocity"
     return fieldset
 
 
@@ -75,7 +77,12 @@ def doublegyre_fieldset(times, xdim=51, ydim=51):
 
     data = {"U": U, "V": V}
     dimensions = {"lon": lon, "lat": lat, "time": times}
-    fieldset = parcels.FieldSet.from_data(data, dimensions, mesh="flat")
+    allow_time_extrapolation = len(times) == 1
+    fieldset = parcels.FieldSet.from_data(
+        data, dimensions, mesh="flat", allow_time_extrapolation=allow_time_extrapolation
+    )
+    fieldset.U.interp_method = "cgrid_velocity"
+    fieldset.V.interp_method = "cgrid_velocity"
     return fieldset
 
 
@@ -101,7 +108,8 @@ def bickleyjet_fieldset(times, xdim=51, ydim=51):
 
     U = np.zeros((times.size, lat.size, lon.size), dtype=np.float32)
     V = np.zeros((times.size, lat.size, lon.size), dtype=np.float32)
-    
+    P = np.zeros((times.size, lat.size, lon.size), dtype=np.float32)
+
     for i in range(lon.size):
         for j in range(lat.size):
             x1 = lon[i] - dx / 2
@@ -115,17 +123,22 @@ def bickleyjet_fieldset(times, xdim=51, ydim=51):
                 F1 = f1 * np.exp(1j * k1 * x1)
                 F2 = f2 * np.exp(1j * k2 * x1)
                 F3 = f3 * np.exp(1j * k3 * x1)
-                G = np.real(np.sum([F1, F2, F3]))
-                G_x = np.real(np.sum([1j * k1 * F1, 1j * k2 * F2, 1j * k3 * F3]))
+                G = np.real(F1 + F2 + F3)
+                G_x = np.real(1j * k1 * F1 + 1j * k2 * F2 + 1j * k3 * F3)
                 U[t, j, i] = (
                     U0 / (np.cosh(x2 / L) ** 2)
                     + 2 * U0 * np.sinh(x2 / L) / (np.cosh(x2 / L) ** 3) * G
                 )
                 V[t, j, i] = U0 * L * (1.0 / np.cosh(x2 / L)) ** 2 * G_x
 
-    data = {"U": U, "V": V}
+    data = {"U": U, "V": V, "P": P}
     dimensions = {"lon": lon, "lat": lat, "time": times}
-    fieldset = parcels.FieldSet.from_data(data, dimensions, mesh="flat")
+    allow_time_extrapolation = len(times) == 1
+    fieldset = parcels.FieldSet.from_data(
+        data, dimensions, mesh="flat", allow_time_extrapolation=allow_time_extrapolation
+    )
+    fieldset.U.interp_method = "cgrid_velocity"
+    fieldset.V.interp_method = "cgrid_velocity"
     return fieldset
 
 
@@ -148,13 +161,12 @@ def ZonalBC(particle, fieldset, time):
 def main(args=None):
     fieldsetRR = radialrotation_fieldset()
 
-    # Initialize the particle set
-    pset = parcels.ParticleSet(fieldsetRR, pclass=MyParticle, lon=0, lat=4000, time=0)
+    pset = parcels.ParticleSet(fieldsetRR, pclass=MyParticle, lon=0, lat=4e3, time=0)
+    pset.radius_start = fieldsetRR.R[0, pset.lat, pset.lon]
 
-    # Execute the model
     pset.execute(
         pset.Kernel(UpdateR) + parcels.AdvectionAnalytical,
-        runtime=delta(hours=24),
+        runtime=timedelta(hours=24),
         dt=np.inf,
     )
 
@@ -201,15 +213,15 @@ def main(args=None):
     psetAA.execute(
         parcels.AdvectionAnalytical + psetAA.Kernel(ZonalBC),
         dt=np.inf,
-        runtime=delta(days=1),
+        runtime=timedelta(days=1),
     )
 
     # Like with the double gyre above, we can also compute these trajectories with the `AdvectionRK4` kernel
     psetRK4 = parcels.ParticleSet(fieldsetBJ, pclass=parcels.JITParticle, lon=X, lat=Y)
     psetRK4.execute(
         parcels.AdvectionRK4 + psetRK4.Kernel(ZonalBC),
-        dt=delta(minutes=5),
-        runtime=delta(days=1),
+        dt=timedelta(minutes=5),
+        runtime=timedelta(days=1),
     )
 
     # And finally, we can again compare the end locations from the `AdvectionRK4` and `AdvectionAnalytical` simulations

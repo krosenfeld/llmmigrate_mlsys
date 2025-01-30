@@ -1,13 +1,13 @@
 
 import parcels
 import numpy as np
-import math
 from datetime import timedelta
+import math
 
 
 def get_test_particles(fieldset):
     return parcels.ParticleSet.from_list(
-        fieldset=fieldset,
+        fieldset,
         pclass=parcels.JITParticle,
         lon=np.zeros(100),
         lat=np.ones(100) * 0.75,
@@ -24,7 +24,7 @@ def smagdiff(particle, fieldset, time):
     umdx, vmdx = fieldset.UV[time, particle.depth, particle.lat, particle.lon - dx]
     updy, vpdy = fieldset.UV[time, particle.depth, particle.lat + dx, particle.lon]
     umdy, vmdy = fieldset.UV[time, particle.depth, particle.lat - dx, particle.lon]
-    
+
     dudx = (updx - umdx) / (2 * dx)
     dudy = (updy - umdy) / (2 * dx)
 
@@ -87,7 +87,7 @@ def smagdiff_example():
         repeatdt=repeatdt,
     )
 
-    kernels = pset.Kernel(parcels.AdvectionRK4) + pset.Kernel(smagdiff)
+    kernels = pset.Kernel(parcels.kernels.AdvectionRK4) + pset.Kernel(smagdiff)
     # Modeling the particles moving during 5 days using advection (`AdvectionRK4`) and diffusion (`smagdiff`) kernels.
     pset.execute(
         kernels,
@@ -144,7 +144,7 @@ def basic_diffusion_example():
     # Random seed for reproducibility
     parcels.random.seed(1636)
     testParticles.execute(
-        parcels.AdvectionDiffusionM1,
+        parcels.kernels.AdvectionDiffusionM1,
         runtime=timedelta(seconds=0.3),
         dt=timedelta(seconds=dt),
         verbose_progress=True,
@@ -155,7 +155,7 @@ def basic_diffusion_example():
     testParticles = get_test_particles(fieldset)
     parcels.random.seed(1636)
     testParticles.execute(
-        parcels.AdvectionDiffusionEM,
+        parcels.kernels.AdvectionDiffusionEM,
         runtime=timedelta(seconds=0.3),
         dt=timedelta(seconds=dt),
         verbose_progress=True,

@@ -1,7 +1,7 @@
 
 import parcels
 import numpy as np
-from datetime import timedelta as delta
+from datetime import timedelta
 import matplotlib.pyplot as plt
 
 
@@ -20,7 +20,7 @@ def radialrotation_fieldset(xdim=201, ydim=201):
     def calc_r_phi(ln, lt):
         return np.sqrt(ln**2 + lt**2), np.arctan2(ln, lt)
 
-    omega = 2 * np.pi / delta(days=1).total_seconds()
+    omega = 2 * np.pi / timedelta(days=1).total_seconds()
     for i in range(lon.size):
         for j in range(lat.size):
             r, phi = calc_r_phi(lon[i], lat[j])
@@ -143,10 +143,10 @@ def bickleyjet_fieldset(times, xdim=51, ydim=51):
 
 
 def UpdateR(particle, fieldset, time):
-    particle.radius = fieldset.R[particle.lon, particle.lat, particle.depth, time]
+    particle.radius = fieldset.R[time, particle.depth, particle.lat, particle.lon]
 
 
-class MyParticle(parcels.JITParticle):  # Changed from ScipyParticle to JITParticle for performance
+class MyParticle(parcels.ScipyParticle):
     fieldsetRR = radialrotation_fieldset()
     radius = parcels.Variable("radius", dtype=np.float32, initial=0.0)
     radius_start = parcels.Variable(
@@ -164,23 +164,23 @@ def ZonalBC(particle, fieldset, time):
 def main(args=None):
     fieldsetRR = radialrotation_fieldset()
 
-    pset = parcels.ParticleSet(fieldset=fieldsetRR, pclass=MyParticle, lon=0, lat=4e3, time=0)
+    pset = parcels.ParticleSet.from_list(fieldsetRR, pclass=MyParticle, lon=[0], lat=[4e3], time=[0])
 
     pset.execute(
         pset.Kernel(UpdateR) + parcels.AdvectionAnalytical,
-        runtime=delta(hours=24),
+        runtime=timedelta(hours=24),
         dt=np.inf,
     )
 
-    print(f"Particle radius at start of run {pset.radius_start[0]}")
-    print(f"Particle radius at end of run {pset.radius[0]}")
-    print(f"Change in Particle radius {pset.radius[0] - pset.radius_start[0]}")
+    print(f"Particle radius at start of run {pset.particles[0].radius_start}")
+    print(f"Particle radius at end of run {pset.particles[0].radius}")
+    print(f"Change in Particle radius {pset.particles[0].radius - pset.particles[0].radius_start}")
 
     fieldsetDG = doublegyre_fieldset(times=np.arange(0, 3.1, 0.1))
 
     # Now simulate a set of particles on this fieldset, using the `AdvectionAnalytical` kernel
     X, Y = np.meshgrid(np.arange(0.15, 1.85, 0.1), np.arange(0.15, 0.85, 0.1))
-    psetAA = parcels.ParticleSet(fieldset=fieldsetDG, pclass=parcels.JITParticle, lon=X, lat=Y)
+    psetAA = parcels.ParticleSet.from_list(fieldsetDG, pclass=parcels.ScipyParticle, lon=X.flatten(), lat=Y.flatten())
 
     psetAA.execute(
         parcels.AdvectionAnalytical,
@@ -189,7 +189,7 @@ def main(args=None):
     )
 
     # Now, we can also compute these trajectories with the `AdvectionRK4` kernel
-    psetRK4 = parcels.ParticleSet(fieldset=fieldsetDG, pclass=parcels.JITParticle, lon=X, lat=Y)
+    psetRK4 = parcels.ParticleSet.from_list(fieldsetDG, pclass=parcels.JITParticle, lon=X.flatten(), lat=Y.flatten())
     psetRK4.execute(parcels.AdvectionRK4, dt=0.01, runtime=3)
 
     plt.figure()
@@ -208,22 +208,22 @@ def main(args=None):
     # And simulate a set of particles on this fieldset, using the `AdvectionAnalytical` kernel
     X, Y = np.meshgrid(np.arange(0, 19900, 100), np.arange(-100, 100, 100))
 
-    psetAA = parcels.ParticleSet(
-        fieldset=fieldsetBJ, pclass=parcels.JITParticle, lon=X, lat=Y, time=0
+    psetAA = parcels.ParticleSet.from_list(
+        fieldsetBJ, pclass=parcels.ScipyParticle, lon=X.flatten(), lat=Y.flatten(), time=[0] * X.size
     )
 
     psetAA.execute(
         parcels.AdvectionAnalytical + psetAA.Kernel(ZonalBC),
         dt=np.inf,
-        runtime=delta(days=1),
+        runtime=timedelta(days=1),
     )
 
     # Like with the double gyre above, we can also compute these trajectories with the `AdvectionRK4` kernel
-    psetRK4 = parcels.ParticleSet(fieldset=fieldsetBJ, pclass=parcels.JITParticle, lon=X, lat=Y)
+    psetRK4 = parcels.ParticleSet.from_list(fieldsetBJ, pclass=parcels.JITParticle, lon=X.flatten(), lat=Y.flatten())
     psetRK4.execute(
         parcels.AdvectionRK4 + psetRK4.Kernel(ZonalBC),
-        dt=delta(minutes=5),
-        runtime=delta(days=1),
+        dt=timedelta(minutes=5),
+        runtime=timedelta(days=1),
     )
 
     # And finally, we can again compare the end locations from the `AdvectionRK4` and `AdvectionAnalytical` simulations

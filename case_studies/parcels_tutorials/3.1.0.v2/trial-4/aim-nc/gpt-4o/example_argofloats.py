@@ -1,10 +1,12 @@
 
 import parcels
+from parcels import FieldSet, ParticleSet, JITParticle, ErrorCode, AdvectionRK4, Kernel
+from parcels import Variable
 from datetime import timedelta
 import numpy as np
 import xarray as xr
 import matplotlib.pyplot as plt
-from parcels import FieldSet, JITParticle, ParticleSet, Variable, ErrorCode, AdvectionRK4
+
 
 # Define the new Kernel that mimics Argo vertical movement
 def ArgoVerticalMovement(particle, fieldset, time):
@@ -59,7 +61,9 @@ class ArgoParticle(JITParticle):
 
 def main():
     # Load the GlobCurrent data in the Agulhas region from the example_data
-    example_dataset_folder = parcels.download_example_dataset("GlobCurrent_example_data")
+    example_dataset_folder = parcels.download_example_dataset(
+        "GlobCurrent_example_data"
+    )
     filenames = {
         "U": f"{example_dataset_folder}/20*.nc",
         "V": f"{example_dataset_folder}/20*.nc",
@@ -79,7 +83,7 @@ def main():
     )
 
     # combine Argo vertical movement kernel with built-in Advection kernel
-    kernels = ArgoVerticalMovement + AdvectionRK4
+    kernels = pset.Kernel(ArgoVerticalMovement) + pset.Kernel(AdvectionRK4)
 
     # Create a ParticleFile object to store the output
     output_file = pset.ParticleFile(name="argo_float", outputdt=timedelta(minutes=30))

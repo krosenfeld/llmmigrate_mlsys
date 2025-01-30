@@ -5,6 +5,7 @@ import numpy as np
 import xarray as xr
 import matplotlib.pyplot as plt
 
+
 # Define the new Kernel that mimics Argo vertical movement
 def ArgoVerticalMovement(particle, fieldset, time):
     driftdepth = 1000  # maximum depth in m
@@ -41,12 +42,10 @@ def ArgoVerticalMovement(particle, fieldset, time):
 
     elif particle.cycle_phase == 4:
         # Phase 4: Transmitting at surface until cycletime is reached
-        particle.cycle_age += particle.dt
-        if particle.cycle_age >= cycletime:
+        if particle.cycle_age > cycletime:
             particle.cycle_phase = 0
             particle.cycle_age = 0
 
-    # Update cycle_age if the particle is in an active state
     if particle.state == parcels.ErrorCode.Evaluate:
         particle.cycle_age += particle.dt  # update cycle_age
 
@@ -54,8 +53,8 @@ def ArgoVerticalMovement(particle, fieldset, time):
 class ArgoParticle(parcels.JITParticle):
     # Phase of cycle: init_descend=0, drift=1, profile_descend=2, profile_ascend=3, transmit=4
     cycle_phase = parcels.Variable("cycle_phase", dtype=np.int32, initial=0)
-    cycle_age = parcels.Variable("cycle_age", dtype=np.float32, initial=0.0)
-    drift_age = parcels.Variable("drift_age", dtype=np.float32, initial=0.0)
+    cycle_age = parcels.Variable("cycle_age", dtype=np.float32, initial=0)
+    drift_age = parcels.Variable("drift_age", dtype=np.float32, initial=0)
 
 
 def main():
@@ -99,7 +98,7 @@ def main():
     ds = xr.open_zarr("argo_float.zarr")
     x = ds["lon"][:].squeeze()
     y = ds["lat"][:].squeeze()
-    z = ds["depth"][:].squeeze()  # Change 'z' to 'depth' for clarity
+    z = ds["depth"][:].squeeze()  # Changed to "depth" instead of "z" as per the new data structure
     ds.close()
 
     plt.figure(figsize=(13, 10))

@@ -3,12 +3,12 @@ import parcels
 import numpy as np
 import math
 from datetime import timedelta
-from parcels import FieldSet, ParticleSet, JITParticle, AdvectionRK4, AdvectionDiffusionM1, AdvectionDiffusionEM, ParcelsRandom, ErrorCode
+from parcels import AdvectionRK4, ErrorCode, FieldSet, JITParticle, Kernel, ParticleSet, ParcelsRandom
 
 
 def get_test_particles(fieldset):
     return ParticleSet.from_list(
-        fieldset=fieldset,
+        fieldset,
         pclass=JITParticle,
         lon=np.zeros(100),
         lat=np.ones(100) * 0.75,
@@ -102,7 +102,7 @@ def basic_diffusion_example():
     # Average diffusivity
     K_bar = 0.5
     # Profile steepness
-    alpha = 1.0
+    alpha = 1.0  # Profile steepness
     # Basin scale
     L = 1.0
     # Number of grid cells in y_direction
@@ -145,7 +145,7 @@ def basic_diffusion_example():
     # Random seed for reproducibility
     ParcelsRandom.seed(1636)
     testParticles.execute(
-        AdvectionDiffusionM1,
+        parcels.AdvectionDiffusionM1,
         runtime=timedelta(seconds=0.3),
         dt=timedelta(seconds=dt),
         verbose_progress=True,
@@ -156,7 +156,7 @@ def basic_diffusion_example():
     testParticles = get_test_particles(fieldset)
     ParcelsRandom.seed(1636)
     testParticles.execute(
-        AdvectionDiffusionEM,
+        parcels.AdvectionDiffusionEM,
         runtime=timedelta(seconds=0.3),
         dt=timedelta(seconds=dt),
         verbose_progress=True,

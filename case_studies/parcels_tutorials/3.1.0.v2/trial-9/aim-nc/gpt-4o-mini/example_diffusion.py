@@ -3,6 +3,7 @@ import parcels
 import numpy as np
 import math
 from datetime import timedelta
+from parcels import ParcelsRandom
 
 
 def get_test_particles(fieldset):
@@ -19,7 +20,7 @@ def get_test_particles(fieldset):
 # kernel for Smagorinsky diffusion method
 def smagdiff(particle, fieldset, time):
     dx = 0.01
-    # gradients are computed by using a local central difference.
+    # gradients are computed using local central difference.
     updx, vpdx = fieldset.UV[time, particle.depth, particle.lat, particle.lon + dx]
     umdx, vmdx = fieldset.UV[time, particle.depth, particle.lat, particle.lon - dx]
     updy, vpdy = fieldset.UV[time, particle.depth, particle.lat + dx, particle.lon]
@@ -36,10 +37,10 @@ def smagdiff(particle, fieldset, time):
     A = A / sq_deg_to_sq_m
     Kh = fieldset.Cs * A * math.sqrt(dudx**2 + 0.5 * (dudy + dvdx) ** 2 + dvdy**2)
 
-    dlat = parcels.random.normalvariate(0.0, 1.0) * math.sqrt(
+    dlat = ParcelsRandom.normalvariate(0.0, 1.0) * math.sqrt(
         2 * math.fabs(particle.dt) * Kh
     )
-    dlon = parcels.random.normalvariate(0.0, 1.0) * math.sqrt(
+    dlon = ParcelsRandom.normalvariate(0.0, 1.0) * math.sqrt(
         2 * math.fabs(particle.dt) * Kh
     )
 
@@ -66,7 +67,8 @@ def smagdiff_example():
     }
     dimensions = {"lat": "lat", "lon": "lon", "time": "time"}
     fieldset = parcels.FieldSet.from_netcdf(filenames, variables, dimensions)
-    # Adding parameters (`cell_areas` – areas of computational cells, and `Cs` – Smagorinsky constant) to `fieldset` that are needed for the `smagdiff` kernel
+    
+    # Adding parameters (`cell_areas` – areas of computational cells, and `Cs` – Smagorinsky constant) to `fieldset`
     x = fieldset.U.grid.lon
     y = fieldset.U.grid.lat
     cell_areas = parcels.Field(
@@ -88,6 +90,7 @@ def smagdiff_example():
     )
 
     kernels = pset.Kernel(parcels.AdvectionRK4) + pset.Kernel(smagdiff)
+    
     # Modeling the particles moving during 5 days using advection (`AdvectionRK4`) and diffusion (`smagdiff`) kernels.
     pset.execute(
         kernels,
@@ -142,7 +145,7 @@ def basic_diffusion_example():
     dt = 0.001
     testParticles = get_test_particles(fieldset)
     # Random seed for reproducibility
-    parcels.random.seed(1636)
+    parcels.ParcelsRandom.seed(1636)
     testParticles.execute(
         parcels.AdvectionDiffusionM1,
         runtime=timedelta(seconds=0.3),
@@ -153,7 +156,7 @@ def basic_diffusion_example():
     # execute the simulation with the `AdvectionDiffusionEM` kernel instead.
     dt = 0.001
     testParticles = get_test_particles(fieldset)
-    parcels.random.seed(1636)
+    parcels.ParcelsRandom.seed(1636)
     testParticles.execute(
         parcels.AdvectionDiffusionEM,
         runtime=timedelta(seconds=0.3),

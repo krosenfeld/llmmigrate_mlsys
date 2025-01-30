@@ -42,7 +42,6 @@ def ArgoVerticalMovement(particle, fieldset, time):
 
     elif particle.cycle_phase == 4:
         # Phase 4: Transmitting at surface until cycletime is reached
-        particle.cycle_age += particle.dt
         if particle.cycle_age > cycletime:
             particle.cycle_phase = 0
             particle.cycle_age = 0
@@ -60,9 +59,7 @@ class ArgoParticle(parcels.JITParticle):
 
 def main():
     # Load the GlobCurrent data in the Agulhas region from the example_data
-    example_dataset_folder = parcels.download_example_dataset(
-        "GlobCurrent_example_data"
-    )
+    example_dataset_folder = parcels.download_example_dataset("GlobCurrent_example_data")
     filenames = {
         "U": f"{example_dataset_folder}/20*.nc",
         "V": f"{example_dataset_folder}/20*.nc",
@@ -77,9 +74,7 @@ def main():
     fieldset.mindepth = fieldset.U.depth[0]
 
     # Initiate one Argo float in the Agulhas Current
-    pset = parcels.ParticleSet(
-        fieldset=fieldset, pclass=ArgoParticle, lon=[32], lat=[-31], depth=[0]
-    )
+    pset = parcels.ParticleSet(fieldset=fieldset, pclass=ArgoParticle, lon=[32], lat=[-31], depth=[0])
 
     # combine Argo vertical movement kernel with built-in Advection kernel
     kernels = ArgoVerticalMovement + pset.Kernel(parcels.AdvectionRK4)
@@ -99,7 +94,7 @@ def main():
     ds = xr.open_zarr("argo_float.zarr")
     x = ds["lon"][:].squeeze()
     y = ds["lat"][:].squeeze()
-    z = ds["depth"][:].squeeze()  # Note: updated to "depth" to match the output variable in v3.1.0
+    z = ds["depth"][:].squeeze()  # Corrected to use "depth" instead of "z"
     ds.close()
 
     plt.figure(figsize=(13, 10))

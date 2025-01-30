@@ -3,7 +3,6 @@ import parcels
 import numpy as np
 from datetime import timedelta
 import math
-import random
 
 
 def get_test_particles(fieldset):
@@ -17,28 +16,32 @@ def get_test_particles(fieldset):
     )
 
 
-# kernel for Smagorinsky diffusion method
+# Kernel for Smagorinsky diffusion method
 def smagdiff(particle, fieldset, time):
     dx = 0.01
-    # gradients are computed by using a local central difference.
-    updx = fieldset.UV[time, particle.depth, particle.lat, particle.lon + dx]
-    umdx = fieldset.UV[time, particle.depth, particle.lat, particle.lon - dx]
-    updy = fieldset.UV[time, particle.depth, particle.lat + dx, particle.lon]
-    umdy = fieldset.UV[time, particle.depth, particle.lat - dx, particle.lon]
+    # Gradients are computed by using a local central difference.
+    updx, vpdx = fieldset.UV[time, particle.depth, particle.lat, particle.lon + dx]
+    umdx, vmdx = fieldset.UV[time, particle.depth, particle.lat, particle.lon - dx]
+    updy, vpdy = fieldset.UV[time, particle.depth, particle.lat + dx, particle.lon]
+    umdy, vmdy = fieldset.UV[time, particle.depth, particle.lat - dx, particle.lon]
 
-    dudx = (updx[0] - umdx[0]) / (2 * dx)
-    dudy = (updy[0] - umdy[0]) / (2 * dx)
+    dudx = (updx - umdx) / (2 * dx)
+    dudy = (updy - umdy) / (2 * dx)
 
-    dvdx = (updx[1] - umdx[1]) / (2 * dx)
-    dvdy = (updy[1] - umdy[1]) / (2 * dx)
+    dvdx = (vpdx - vmdx) / (2 * dx)
+    dvdy = (vpdy - vmdy) / (2 * dx)
 
     A = fieldset.cell_areas[time, 0, particle.lat, particle.lon]
     sq_deg_to_sq_m = (1852 * 60) ** 2 * math.cos(particle.lat * math.pi / 180)
     A = A / sq_deg_to_sq_m
     Kh = fieldset.Cs * A * math.sqrt(dudx**2 + 0.5 * (dudy + dvdx) ** 2 + dvdy**2)
 
-    dlat = random.gauss(0.0, 1.0) * math.sqrt(2 * math.fabs(particle.dt) * Kh)
-    dlon = random.gauss(0.0, 1.0) * math.sqrt(2 * math.fabs(particle.dt) * Kh)
+    dlat = parcels.random.normalvariate(0.0, 1.0) * math.sqrt(
+        2 * math.fabs(particle.dt) * Kh
+    )
+    dlon = parcels.random.normalvariate(0.0, 1.0) * math.sqrt(
+        2 * math.fabs(particle.dt) * Kh
+    )
 
     particle.lat += dlat
     particle.lon += dlon
@@ -49,8 +52,10 @@ def DeleteParticle(particle, fieldset, time):
 
 
 def smagdiff_example():
-    example_dataset_folder = parcels.download_example_dataset("GlobCurrent_example_data")
-    # read velocity files from netcdf files
+    example_dataset_folder = parcels.download_example_dataset(
+        "GlobCurrent_example_data"
+    )
+    # Read velocity files from netcdf files
     filenames = {
         "U": f"{example_dataset_folder}/20*.nc",
         "V": f"{example_dataset_folder}/20*.nc",
@@ -104,7 +109,7 @@ def basic_diffusion_example():
     Ny = 103
     # y-coordinates used for setting diffusivity
     y_K = np.linspace(0.0, 1.0, 101)
-    # placeholder for fraction term in K(y) formula
+    # Placeholder for fraction term in K(y) formula
     beta = np.zeros(y_K.shape)
 
     for yi in range(len(y_K)):
@@ -112,7 +117,7 @@ def basic_diffusion_example():
             beta[yi] = y_K[yi] * np.power(L - 2 * y_K[yi], 1 / alpha)
         elif y_K[yi] >= L / 2:
             beta[yi] = (L - y_K[yi]) * np.power(2 * y_K[yi] - L, 1 / alpha)
-
+    
     Kh_meridional = (
         0.1
         * (2 * (1 + alpha) * (1 + 2 * alpha))
@@ -135,11 +140,11 @@ def basic_diffusion_example():
     )
     fieldset.add_constant("dres", 0.00005)
 
-    # simulate the advection and diffusion of the particles using the `AdvectionDiffusionM1` kernel.
+    # Simulate the advection and diffusion of the particles using the `AdvectionDiffusionM1` kernel.
     dt = 0.001
     testParticles = get_test_particles(fieldset)
     # Random seed for reproducibility
-    random.seed(1636)
+    parcels.random.seed(1636)
     testParticles.execute(
         parcels.AdvectionDiffusionM1,
         runtime=timedelta(seconds=0.3),
@@ -147,10 +152,10 @@ def basic_diffusion_example():
         verbose_progress=True,
     )
 
-    # execute the simulation with the `AdvectionDiffusionEM` kernel instead.
+    # Execute the simulation with the `AdvectionDiffusionEM` kernel instead.
     dt = 0.001
     testParticles = get_test_particles(fieldset)
-    random.seed(1636)
+    parcels.random.seed(1636)
     testParticles.execute(
         parcels.AdvectionDiffusionEM,
         runtime=timedelta(seconds=0.3),
