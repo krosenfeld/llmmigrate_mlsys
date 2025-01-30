@@ -1,12 +1,11 @@
 
 import PyPDF2
-from io import StringIO
-import os
-import streamlit as st
 
-from langchain.vectorstores import FAISS
-from langchain.chat_models import ChatOpenAI
-from langchain.embeddings import OpenAIEmbeddings
+from io import StringIO
+
+from langchain_community.vectorstores import FAISS
+from langchain_community.chat_models import ChatOpenAI
+from langchain_community.embeddings import OpenAIEmbeddings
 
 from chat_utils import (
     load_chat_embeddings,
@@ -15,7 +14,11 @@ from chat_utils import (
     doc_loader,
 )
 
+import streamlit as st
+
 from my_prompts import file_map, file_combine, youtube_map, youtube_combine
+
+import os
 
 from summary_utils import (
     doc_to_text,
@@ -30,12 +33,14 @@ def pdf_to_text(pdf_file):
     Convert a PDF file to a string of text.
 
     :param pdf_file: The PDF file to convert.
+
     :return: A string of text.
     """
     pdf_reader = PyPDF2.PdfReader(pdf_file)
     text = StringIO()
-    for page in pdf_reader.pages:
-        text.write(page.extract_text())
+    for i in range(len(pdf_reader.pages)):
+        p = pdf_reader.pages[i]
+        text.write(p.extract_text())
     return text.getvalue().encode("utf-8")
 
 
@@ -57,13 +62,17 @@ def token_limit(doc, maximum=200000):
     Check if a document has more tokens than a specified maximum.
 
     :param doc: The langchain Document object to check.
+
     :param maximum: The maximum number of tokens allowed.
+
     :return: True if the document has less than the maximum number of tokens, False otherwise.
     """
     text = doc_to_text(doc)
     count = token_counter(text)
     print(count)
-    return count <= maximum
+    if count > maximum:
+        return False
+    return True
 
 
 def token_minimum(doc, minimum=2000):
@@ -71,20 +80,19 @@ def token_minimum(doc, minimum=2000):
     Check if a document has more tokens than a specified minimum.
 
     :param doc: The langchain Document object to check.
+
     :param minimum: The minimum number of tokens allowed.
+
     :return: True if the document has more than the minimum number of tokens, False otherwise.
     """
     text = doc_to_text(doc)
     count = token_counter(text)
-    return count >= minimum
+    if count < minimum:
+        return False
+    return True
 
 
 def validate_api_key(model_name="gpt-4"):
-    """
-    Validate the OpenAI API key.
-
-    :return: True if the API key is valid, False otherwise.
-    """
     try:
         ChatOpenAI(model_name=model_name).invoke("Hi")
         print("API Key is valid")
@@ -93,14 +101,14 @@ def validate_api_key(model_name="gpt-4"):
         print(e)
         st.warning("API key is invalid or OpenAI is having issues.")
         print("Invalid API key.")
-        return False
 
 
 def create_chat_model_for_summary(use_gpt_4):
     """
-    Create a chat model ensuring that the token limit of the overall summary is not exceeded.
+    Create a chat model ensuring that the token limit of the overall summary is not exceeded - GPT-4 has a higher token limit.
 
     :param use_gpt_4: Whether to use GPT-4 or not.
+
     :return: A chat model.
     """
     if use_gpt_4:
@@ -111,12 +119,14 @@ def create_chat_model_for_summary(use_gpt_4):
 
 def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=True):
     """
-    Processes the summarize button, and displays the summary if input and doc size are valid.
+    Processes the summarize button, and displays the summary if input and doc size are valid
 
-    :param file_or_transcript: The file uploaded by the user or the transcript from the YouTube URL.
+    :param file_or_transcript: The file uploaded by the user or the transcript from the YouTube URL
+
     :param use_gpt_4: Whether to use GPT-4 or not.
+
     :param find_clusters: Whether to find optimal clusters or not, experimental.
-    :param file: Boolean indicating if the input is a file.
+
     :return: None
     """
     if not validate_input(file_or_transcript, use_gpt_4):
@@ -168,7 +178,8 @@ def validate_doc_size(doc):
     """
     Validates the size of the document.
 
-    :param doc: Document to validate.
+    :param doc: doc to validate.
+
     :return: True if the doc is valid, False otherwise.
     """
     if not token_limit(doc, 800000):
@@ -186,7 +197,9 @@ def validate_input(file_or_transcript, use_gpt_4):
     Validates the user input, and displays warnings if the input is invalid.
 
     :param file_or_transcript: The file uploaded by the user or the YouTube URL entered by the user.
+
     :param use_gpt_4: Whether the user wants to use GPT-4.
+
     :return: True if the input is valid, False otherwise.
     """
     if file_or_transcript is None:
@@ -205,14 +218,6 @@ def validate_input(file_or_transcript, use_gpt_4):
 
 
 def generate_answer(db=None, llm_model=None, hypothetical=False):
-    """
-    Generate an answer based on user input and the given database.
-
-    :param db: The database to search for the answer.
-    :param llm_model: The language model to use for generating the answer.
-    :param hypothetical: Boolean indicating if the answer is hypothetical.
-    :return: The generated answer and sources if any.
-    """
     user_message = st.session_state.text_input
     if db and user_message.strip() != "":
         with st.spinner("Generating answer..."):
@@ -231,12 +236,6 @@ def generate_answer(db=None, llm_model=None, hypothetical=False):
 
 
 def load_db_from_file_and_create_if_not_exists(file_path):
-    """
-    Load chat embeddings from the specified file, creating them if they do not exist.
-
-    :param file_path: The path to the embeddings file.
-    :return: The loaded database.
-    """
     with st.spinner("Loading chat embeddings..."):
         try:
             db = load_chat_embeddings(file_path)
@@ -253,12 +252,6 @@ def load_db_from_file_and_create_if_not_exists(file_path):
 
 
 def load_dir_chat_embeddings(file_path):
-    """
-    Load chat embeddings from a directory.
-
-    :param file_path: The path of the directory containing the embeddings.
-    :return: The loaded database or None if loading failed.
-    """
     name = os.path.split(file_path)[1].split(".")[0]
     embeddings = OpenAIEmbeddings()
     try:

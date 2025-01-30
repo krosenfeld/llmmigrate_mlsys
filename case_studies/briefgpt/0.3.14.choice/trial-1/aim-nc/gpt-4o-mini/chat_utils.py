@@ -5,6 +5,7 @@ from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain.embeddings import OpenAIEmbeddings
 from langchain.vectorstores import FAISS
 from langchain.llms import OpenAI
+from langchain.document_loaders import DocumentLoader
 
 from fuzzywuzzy import fuzz
 
@@ -18,6 +19,7 @@ from summary_utils import doc_loader, remove_special_tokens, directory_loader
 nltk.download("stopwords")
 nltk.download("punkt")
 
+
 def create_and_save_directory_embeddings(directory_path, name):
     embeddings = OpenAIEmbeddings()
     splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
@@ -27,6 +29,7 @@ def create_and_save_directory_embeddings(directory_path, name):
     db = FAISS.from_documents(processed_split_docs, embeddings)
     db.save_local(folder_path="directory_embeddings", index_name=name)
     return db
+
 
 def create_and_save_chat_embeddings(file_path):
     name = os.path.split(file_path)[1].split(".")[0]
@@ -38,6 +41,7 @@ def create_and_save_chat_embeddings(file_path):
     db = FAISS.from_documents(processed_split_docs, embeddings)
     db.save_local(folder_path="embeddings", index_name=name)
 
+
 def load_chat_embeddings(file_path):
     name = os.path.split(file_path)[1].split(".")[0]
     embeddings = OpenAIEmbeddings()
@@ -46,9 +50,11 @@ def load_chat_embeddings(file_path):
     )
     return db
 
+
 def results_from_db(db: FAISS, question, num_results=10):
     results = db.similarity_search(question, k=num_results)
     return results
+
 
 def rerank_fuzzy_matching(question, results, num_results=5):
     filtered_question = filter_stopwords(question)
@@ -64,11 +70,13 @@ def rerank_fuzzy_matching(question, results, num_results=5):
 
     return reranked[:num_results]
 
+
 def filter_stopwords(question):
     words = word_tokenize(question)
-    filtered_words = [word for word in words if word.lower() not in stopwords.words("english")]
+    filtered_words = [word for word in words if word not in stopwords.words("english")]
     filtered_sentence = " ".join(filtered_words)
     return filtered_sentence
+
 
 def qa_from_db(question, db, llm_name, hypothetical):
     llm = create_llm(llm_name)
@@ -91,6 +99,7 @@ def qa_from_db(question, db, llm_name, hypothetical):
     output = llm(message)
     return output, formatted_sources
 
+
 def source_formatter(sources):
     formatted_strings = []
     for doc in sources:
@@ -103,12 +112,14 @@ def source_formatter(sources):
     final_string = "\n\n\n".join(formatted_strings)
     return final_string
 
+
 def create_llm(llm_name):
     if type(llm_name) is not str:
         return llm_name
     else:
         llm = OpenAI(model_name=llm_name)
     return llm
+
 
 def hypothetical_document_embeddings(question, llm):
     message = f"{hypothetical_prompt} {question} :"

@@ -17,7 +17,7 @@ def create_and_save_local(file_path, model_name):
     splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
     split_docs = splitter.split_documents(doc)
     processed_split_docs = remove_special_tokens(split_docs)
-    db = FAISS.from_texts(processed_split_docs, embeddings)
+    db = FAISS.from_documents(documents=processed_split_docs, embedding=embeddings)
     db.save_local(folder_path="local_embeddings", index_name=name)
 
 

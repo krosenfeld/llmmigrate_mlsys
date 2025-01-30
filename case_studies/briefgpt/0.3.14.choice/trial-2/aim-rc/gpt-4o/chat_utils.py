@@ -3,10 +3,9 @@ import os
 from langchain_text_splitters.character import RecursiveCharacterTextSplitter
 from langchain_community.embeddings.openai import OpenAIEmbeddings
 from langchain_community.vectorstores.faiss import FAISS
-from langchain_core.language_models.chat_models import ChatOpenAI
+from langchain_core.language_models.llms import OpenAI
 
 from fuzzywuzzy import fuzz
-
 import nltk
 from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
@@ -22,9 +21,9 @@ def create_and_save_directory_embeddings(directory_path, name):
     embeddings = OpenAIEmbeddings()
     splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
     docs = directory_loader(directory_path)
-    split_docs = splitter.split_text(docs)
+    split_docs = splitter.split_documents(docs)
     processed_split_docs = remove_special_tokens(split_docs)
-    db = FAISS.from_texts(processed_split_docs, embeddings)
+    db = FAISS.from_texts([doc.page_content for doc in processed_split_docs], embeddings)
     db.save_local(folder_path="directory_embeddings", index_name=name)
     return db
 
@@ -34,21 +33,23 @@ def create_and_save_chat_embeddings(file_path):
     embeddings = OpenAIEmbeddings()
     doc = doc_loader(file_path)
     splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-    split_docs = splitter.split_text(doc)
+    split_docs = splitter.split_documents(doc)
     processed_split_docs = remove_special_tokens(split_docs)
-    db = FAISS.from_texts(processed_split_docs, embeddings)
+    db = FAISS.from_texts([doc.page_content for doc in processed_split_docs], embeddings)
     db.save_local(folder_path="embeddings", index_name=name)
 
 
 def load_chat_embeddings(file_path):
     name = os.path.split(file_path)[1].split(".")[0]
     embeddings = OpenAIEmbeddings()
-    db = FAISS.load_local(folder_path="embeddings", index_name=name, embeddings=embeddings)
+    db = FAISS.load_local(
+        folder_path="embeddings", index_name=name, embeddings=embeddings
+    )
     return db
 
 
 def results_from_db(db: FAISS, question, num_results=10):
-    results = db.similarity_search(query=question, k=num_results)
+    results = db.similarity_search(question, k=num_results)
     return results
 
 
@@ -69,7 +70,7 @@ def rerank_fuzzy_matching(question, results, num_results=5):
 
 def filter_stopwords(question):
     words = word_tokenize(question)
-    filtered_words = [word for word in words if word.lower() not in stopwords.words("english")]
+    filtered_words = [word for word in words if word not in stopwords.words("english")]
     filtered_sentence = " ".join(filtered_words)
     return filtered_sentence
 
@@ -78,7 +79,9 @@ def qa_from_db(question, db, llm_name, hypothetical):
     llm = create_llm(llm_name)
     if hypothetical:
         hypothetical_llm = create_llm(llm_name)
-        hypothetical_answer = hypothetical_document_embeddings(question, hypothetical_llm)
+        hypothetical_answer = hypothetical_document_embeddings(
+            question, hypothetical_llm
+        )
         results = results_from_db(db, hypothetical_answer)
     else:
         results = results_from_db(db, question)
@@ -89,9 +92,8 @@ def qa_from_db(question, db, llm_name, hypothetical):
         message = f"{chat_prompt} ---------- Context: {reranked_content} -------- User Question: {question} ---------- Response:"
     else:
         message = f"Answer the user question based on the context. Question: {question} Context: {reranked_content[:2]} Answer:"
-    
     formatted_sources = source_formatter(reranked_results)
-    output = llm.invoke(message)
+    output = llm(message)
     return output, formatted_sources
 
 
@@ -99,7 +101,9 @@ def source_formatter(sources):
     formatted_strings = []
     for doc in sources:
         source_name = doc.metadata["source"].split("\\")[-1]
-        source_content = doc.page_content.replace("\n", " ")  # Replacing newlines with spaces
+        source_content = doc.page_content.replace(
+            "\n", " "
+        )  # Replacing newlines with spaces
         formatted_string = f"Source name: {source_name} | Source content: '{source_content}' - end of content"
         formatted_strings.append(formatted_string)
     final_string = "\n\n\n".join(formatted_strings)
@@ -107,15 +111,15 @@ def source_formatter(sources):
 
 
 def create_llm(llm_name):
-    if isinstance(llm_name, str):
-        llm = ChatOpenAI(model_name=llm_name)
+    if not isinstance(llm_name, str):
+        return llm_name
     else:
-        llm = llm_name
+        llm = OpenAI(model_name=llm_name)
     return llm
 
 
 def hypothetical_document_embeddings(question, llm):
     message = f"{hypothetical_prompt} {question} :"
-    output = llm.invoke(message)
+    output = llm(message)
     print("output: ", output)
     return output

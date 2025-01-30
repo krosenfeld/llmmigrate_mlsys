@@ -1,13 +1,10 @@
 
 import PyPDF2
 from io import StringIO
-import os
-import sys
 
-import streamlit as st
-from langchain_community.vectorstores import FAISS
-from langchain_community.embeddings import OpenAIEmbeddings
+from langchain.vectorstores import FAISS
 from langchain_community.chat_models import ChatOpenAI
+from langchain_community.embeddings import OpenAIEmbeddings
 
 from chat_utils import (
     load_chat_embeddings,
@@ -16,7 +13,12 @@ from chat_utils import (
     doc_loader,
 )
 
+import streamlit as st
+
 from my_prompts import file_map, file_combine, youtube_map, youtube_combine
+
+import os
+
 from summary_utils import (
     doc_to_text,
     token_counter,
@@ -30,12 +32,14 @@ def pdf_to_text(pdf_file):
     Convert a PDF file to a string of text.
 
     :param pdf_file: The PDF file to convert.
+
     :return: A string of text.
     """
     pdf_reader = PyPDF2.PdfReader(pdf_file)
     text = StringIO()
-    for page in pdf_reader.pages:
-        text.write(page.extract_text())
+    for i in range(len(pdf_reader.pages)):
+        p = pdf_reader.pages[i]
+        text.write(p.extract_text())
     return text.getvalue().encode("utf-8")
 
 
@@ -46,7 +50,7 @@ def check_gpt_4():
     :return: True if the user has access to GPT-4, False otherwise.
     """
     try:
-        ChatOpenAI(model_name="gpt-4").call_as_llm("Hi")
+        ChatOpenAI(model_name="gpt-4").invoke("Hi")
         return True
     except Exception:
         return False
@@ -57,7 +61,9 @@ def token_limit(doc, maximum=200000):
     Check if a document has more tokens than a specified maximum.
 
     :param doc: The langchain Document object to check.
+
     :param maximum: The maximum number of tokens allowed.
+
     :return: True if the document has less than the maximum number of tokens, False otherwise.
     """
     text = doc_to_text(doc)
@@ -71,7 +77,9 @@ def token_minimum(doc, minimum=2000):
     Check if a document has more tokens than a specified minimum.
 
     :param doc: The langchain Document object to check.
+
     :param minimum: The minimum number of tokens allowed.
+
     :return: True if the document has more than the minimum number of tokens, False otherwise.
     """
     text = doc_to_text(doc)
@@ -79,37 +87,42 @@ def token_minimum(doc, minimum=2000):
     return count >= minimum
 
 
-def validate_api_key(model_name="gpt-4-mini"):
+def validate_api_key(model_name="gpt-4"):
     try:
-        ChatOpenAI(model_name=model_name).call_as_llm("Hi")
+        ChatOpenAI(model_name=model_name).invoke("Hi")
         print("API Key is valid")
         return True
     except Exception as e:
         print(e)
         st.warning("API key is invalid or OpenAI is having issues.")
-        return False
+        print("Invalid API key.")
 
 
 def create_chat_model_for_summary(use_gpt_4):
     """
-    Create a chat model ensuring that the token limit of the overall summary is not exceeded - GPT-4 has a higher token limit.
+    Create a chat model ensuring that the token limit of the overall summary is not exceeded.
 
     :param use_gpt_4: Whether to use GPT-4 or not.
+
     :return: A chat model.
     """
     if use_gpt_4:
         return ChatOpenAI(temperature=0, max_tokens=500, model_name="gpt-4")
     else:
-        return ChatOpenAI(temperature=0, max_tokens=250, model_name="gpt-4-mini")
+        return ChatOpenAI(temperature=0, max_tokens=250, model_name="gpt-3.5-turbo")
 
 
 def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=True):
     """
     Processes the summarize button, and displays the summary if input and doc size are valid.
 
-    :param file_or_transcript: The file uploaded by the user or the transcript from the YouTube URL
+    :param file_or_transcript: The file uploaded by the user or the transcript from the YouTube URL.
+
     :param use_gpt_4: Whether to use GPT-4 or not.
+
     :param find_clusters: Whether to find optimal clusters or not, experimental.
+
+    :return: None
     """
     if not validate_input(file_or_transcript, use_gpt_4):
         return
@@ -119,7 +132,7 @@ def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=
             doc = doc_loader(file_or_transcript)
             map_prompt = file_map
             combine_prompt = file_combine
-            _, tail = os.path.split(file_or_transcript)
+            head, tail = os.path.split(file_or_transcript)
             name = tail.split(".")[0]
         else:
             doc = file_or_transcript
@@ -135,15 +148,18 @@ def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=
             return
 
         summary = doc_to_final_summary(
-            doc, 10, initial_prompt_list, final_prompt_list, use_gpt_4, find_clusters
-        ) if find_clusters else doc_to_final_summary(
-            doc, 10, initial_prompt_list, final_prompt_list, use_gpt_4
+            doc,
+            10,
+            initial_prompt_list,
+            final_prompt_list,
+            use_gpt_4,
+            find_clusters=find_clusters,
         )
 
         st.markdown(summary, unsafe_allow_html=True)
         with open(f"summaries/{name}_summary.txt", "w") as f:
             f.write(summary)
-        st.text(f"Summary saved to summaries/{name}_summary.txt")
+        st.text(f" Summary saved to summaries/{name}_summary.txt")
 
 
 def validate_doc_size(doc):
@@ -151,6 +167,7 @@ def validate_doc_size(doc):
     Validates the size of the document.
 
     :param doc: doc to validate.
+
     :return: True if the doc is valid, False otherwise.
     """
     if not token_limit(doc, 800000):
@@ -168,7 +185,9 @@ def validate_input(file_or_transcript, use_gpt_4):
     Validates the user input, and displays warnings if the input is invalid.
 
     :param file_or_transcript: The file uploaded by the user or the YouTube URL entered by the user.
+
     :param use_gpt_4: Whether the user wants to use GPT-4.
+
     :return: True if the input is valid, False otherwise.
     """
     if file_or_transcript is None:

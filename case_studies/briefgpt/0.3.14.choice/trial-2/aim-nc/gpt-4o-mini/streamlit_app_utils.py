@@ -1,9 +1,7 @@
 
 import PyPDF2
 from io import StringIO
-import os
 
-import streamlit as st
 from langchain.embeddings import OpenAIEmbeddings
 from langchain.vectorstores import FAISS
 from langchain.chat_models import ChatOpenAI
@@ -15,7 +13,12 @@ from chat_utils import (
     doc_loader,
 )
 
+import streamlit as st
+
 from my_prompts import file_map, file_combine, youtube_map, youtube_combine
+
+import os
+
 from summary_utils import (
     doc_to_text,
     token_counter,
@@ -34,8 +37,9 @@ def pdf_to_text(pdf_file):
     """
     pdf_reader = PyPDF2.PdfReader(pdf_file)
     text = StringIO()
-    for page in pdf_reader.pages:
-        text.write(page.extract_text())
+    for i in range(len(pdf_reader.pages)):
+        p = pdf_reader.pages[i]
+        text.write(p.extract_text())
     return text.getvalue().encode("utf-8")
 
 
@@ -92,7 +96,6 @@ def validate_api_key(model_name="gpt-4-mini"):
         print(e)
         st.warning("API key is invalid or OpenAI is having issues.")
         print("Invalid API key.")
-        return False
 
 
 def create_chat_model_for_summary(use_gpt_4):
@@ -129,7 +132,7 @@ def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=
             doc = doc_loader(file_or_transcript)
             map_prompt = file_map
             combine_prompt = file_combine
-            _, tail = os.path.split(file_or_transcript)
+            head, tail = os.path.split(file_or_transcript)
             name = tail.split(".")[0]
 
         else:
@@ -145,19 +148,25 @@ def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=
         if not validate_doc_size(doc):
             return
 
-        summary = doc_to_final_summary(
-            doc,
-            10,
-            initial_prompt_list,
-            final_prompt_list,
-            use_gpt_4,
-            find_clusters=find_clusters,
-        )
+        if find_clusters:
+            summary = doc_to_final_summary(
+                doc,
+                10,
+                initial_prompt_list,
+                final_prompt_list,
+                use_gpt_4,
+                find_clusters,
+            )
+
+        else:
+            summary = doc_to_final_summary(
+                doc, 10, initial_prompt_list, final_prompt_list, use_gpt_4
+            )
 
         st.markdown(summary, unsafe_allow_html=True)
         with open(f"summaries/{name}_summary.txt", "w") as f:
             f.write(summary)
-        st.text(f"Summary saved to summaries/{name}_summary.txt")
+        st.text(f" Summary saved to summaries/{name}_summary.txt")
 
 
 def validate_doc_size(doc):
@@ -241,7 +250,9 @@ def load_dir_chat_embeddings(file_path):
     name = os.path.split(file_path)[1].split(".")[0]
     embeddings = OpenAIEmbeddings()
     try:
-        db = FAISS.load_local(folder_path="directory_embeddings", index_name=name, embeddings=embeddings)
+        db = FAISS.load_local(
+            folder_path="directory_embeddings", index_name=name, embeddings=embeddings
+        )
         st.success("Embeddings loaded successfully.")
     except Exception:
         st.warning("Loading embeddings failed. Please try again.")

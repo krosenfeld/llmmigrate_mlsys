@@ -1,20 +1,23 @@
 
 import os
-import nltk
+
+from langchain_community.embeddings.openai import OpenAIEmbeddings
+from langchain_community.vectorstores.faiss import FAISS
+from langchain_community.chat_models import ChatOpenAI
+from langchain_community.text_splitters import RecursiveCharacterTextSplitter
+
 from fuzzywuzzy import fuzz
+
+import nltk
 from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
-from langchain_community.embeddings import OpenAIEmbeddings
-from langchain_community.vectorstores import FAISS
-from langchain_community.text_splitters import RecursiveCharacterTextSplitter
-from langchain_core.callbacks import AsyncCallbackManager
-from langchain_core.messages import HumanMessage
 
 from my_prompts import chat_prompt, hypothetical_prompt
 from summary_utils import doc_loader, remove_special_tokens, directory_loader
 
 nltk.download("stopwords")
 nltk.download("punkt")
+
 
 def create_and_save_directory_embeddings(directory_path, name):
     embeddings = OpenAIEmbeddings()
@@ -26,6 +29,7 @@ def create_and_save_directory_embeddings(directory_path, name):
     db.save_local(folder_path="directory_embeddings", index_name=name)
     return db
 
+
 def create_and_save_chat_embeddings(file_path):
     name = os.path.split(file_path)[1].split(".")[0]
     embeddings = OpenAIEmbeddings()
@@ -36,6 +40,7 @@ def create_and_save_chat_embeddings(file_path):
     db = FAISS.from_documents(processed_split_docs, embeddings)
     db.save_local(folder_path="embeddings", index_name=name)
 
+
 def load_chat_embeddings(file_path):
     name = os.path.split(file_path)[1].split(".")[0]
     embeddings = OpenAIEmbeddings()
@@ -44,9 +49,11 @@ def load_chat_embeddings(file_path):
     )
     return db
 
+
 def results_from_db(db: FAISS, question, num_results=10):
     results = db.similarity_search(question, k=num_results)
     return results
+
 
 def rerank_fuzzy_matching(question, results, num_results=5):
     filtered_question = filter_stopwords(question)
@@ -62,11 +69,13 @@ def rerank_fuzzy_matching(question, results, num_results=5):
 
     return reranked[:num_results]
 
+
 def filter_stopwords(question):
     words = word_tokenize(question)
     filtered_words = [word for word in words if word not in stopwords.words("english")]
     filtered_sentence = " ".join(filtered_words)
     return filtered_sentence
+
 
 def qa_from_db(question, db, llm_name, hypothetical):
     llm = create_llm(llm_name)
@@ -81,33 +90,37 @@ def qa_from_db(question, db, llm_name, hypothetical):
     reranked_results = rerank_fuzzy_matching(question, results)
     reranked_content = [result.page_content for result in reranked_results]
 
-    formatted_message = format_message(llm_name, question, reranked_content)
-    output = llm(formatted_message)
-    return output, format_sources(reranked_results)
-
-def format_message(llm_name, question, reranked_content):
     if isinstance(llm_name, str):
         message = f"{chat_prompt} ---------- Context: {reranked_content} -------- User Question: {question} ---------- Response:"
     else:
         message = f"Answer the user question based on the context. Question: {question} Context: {reranked_content[:2]} Answer:"
-    return message
+    
+    formatted_sources = source_formatter(reranked_results)
+    output = llm.invoke(message)
+    return output, formatted_sources
 
-def format_sources(sources):
+
+def source_formatter(sources):
     formatted_strings = []
     for doc in sources:
         source_name = doc.metadata["source"].split("\\")[-1]
-        source_content = doc.page_content.replace("\n", " ")
+        source_content = doc.page_content.replace(
+            "\n", " "
+        )  # Replacing newlines with spaces
         formatted_string = f"Source name: {source_name} | Source content: '{source_content}' - end of content"
         formatted_strings.append(formatted_string)
-    return "\n\n\n".join(formatted_strings)
+    final_string = "\n\n\n".join(formatted_strings)
+    return final_string
+
 
 def create_llm(llm_name):
     if isinstance(llm_name, str):
-        return OpenAI(model_name=llm_name)
+        return ChatOpenAI(model_name=llm_name)
     return llm_name
+
 
 def hypothetical_document_embeddings(question, llm):
     message = f"{hypothetical_prompt} {question} :"
-    output = llm(message)
+    output = llm.invoke(message)
     print("output: ", output)
     return output

@@ -2,7 +2,7 @@
 import os
 
 from langchain_community.vectorstores import FAISS
-from langchain_community.embeddings import HuggingFaceInstructEmbeddings
+from langchain_community.embeddings import OpenAIEmbeddings
 from langchain_community.text_splitters import RecursiveCharacterTextSplitter
 
 from summary_utils import doc_loader, remove_special_tokens
@@ -12,10 +12,10 @@ import streamlit as st
 
 def create_and_save_local(file_path, model_name):
     name = os.path.split(file_path)[1].split(".")[0]
-    embeddings = HuggingFaceInstructEmbeddings(model_name=model_name)
+    embeddings = OpenAIEmbeddings(model=model_name)
     doc = doc_loader(file_path)
     splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-    split_docs = splitter.split_text(doc)  # Changed to split_text to match the API
+    split_docs = splitter.split_text(doc)
     processed_split_docs = remove_special_tokens(split_docs)
     db = FAISS.from_texts(processed_split_docs, embedding=embeddings)
     db.save_local(folder_path="local_embeddings", index_name=name)
@@ -23,7 +23,7 @@ def create_and_save_local(file_path, model_name):
 
 def load_local_embeddings(file_path, model_name):
     name = os.path.split(file_path)[1].split(".")[0]
-    embeddings = HuggingFaceInstructEmbeddings(model_name=model_name)
+    embeddings = OpenAIEmbeddings(model=model_name)
     db = FAISS.load_local(
         folder_path="local_embeddings", index_name=name, embedding=embeddings
     )

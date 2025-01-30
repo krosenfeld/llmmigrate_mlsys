@@ -23,26 +23,21 @@ nltk.download("punkt")
 def create_and_save_directory_embeddings(directory_path, name):
     embeddings = OpenAIEmbeddings()
     splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-    
     docs = directory_loader(directory_path)
     split_docs = splitter.split_documents(docs)
     processed_split_docs = remove_special_tokens(split_docs)
-    
     db = FAISS.from_documents(processed_split_docs, embeddings)
     db.save_local(folder_path="directory_embeddings", index_name=name)
-    
     return db
 
 
 def create_and_save_chat_embeddings(file_path):
     name = os.path.split(file_path)[1].split(".")[0]
     embeddings = OpenAIEmbeddings()
-    
     doc = doc_loader(file_path)
     splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
     split_docs = splitter.split_documents(doc)
     processed_split_docs = remove_special_tokens(split_docs)
-    
     db = FAISS.from_documents(processed_split_docs, embeddings)
     db.save_local(folder_path="embeddings", index_name=name)
 
@@ -50,11 +45,9 @@ def create_and_save_chat_embeddings(file_path):
 def load_chat_embeddings(file_path):
     name = os.path.split(file_path)[1].split(".")[0]
     embeddings = OpenAIEmbeddings()
-    
     db = FAISS.load_local(
         folder_path="embeddings", index_name=name, embeddings=embeddings
     )
-    
     return db
 
 
@@ -67,7 +60,6 @@ def rerank_fuzzy_matching(question, results, num_results=5):
     filtered_question = filter_stopwords(question)
     if filtered_question == "":
         return results[-5:]
-    
     scores_and_results = []
     for result in results:
         score = fuzz.partial_ratio(question, result.page_content)
@@ -88,7 +80,6 @@ def filter_stopwords(question):
 
 def qa_from_db(question, db, llm_name, hypothetical):
     llm = create_llm(llm_name)
-    
     if hypothetical:
         hypothetical_llm = create_llm(llm_name)
         hypothetical_answer = hypothetical_document_embeddings(
@@ -97,7 +88,6 @@ def qa_from_db(question, db, llm_name, hypothetical):
         results = results_from_db(db, hypothetical_answer)
     else:
         results = results_from_db(db, question)
-    
     reranked_results = rerank_fuzzy_matching(question, results)
     reranked_content = [result.page_content for result in reranked_results]
 
@@ -105,23 +95,20 @@ def qa_from_db(question, db, llm_name, hypothetical):
         message = f"Answer the user question based on the context. Question: {question} Context: {reranked_content[:2]} Answer:"
     else:
         message = f"{chat_prompt} ---------- Context: {reranked_content} -------- User Question: {question} ---------- Response:"
-    
     formatted_sources = source_formatter(reranked_results)
     output = llm(message)
-    
     return output, formatted_sources
 
 
 def source_formatter(sources):
     formatted_strings = []
     for doc in sources:
-        source_name = os.path.basename(doc.metadata["source"])  # Updated to use os.path.basename
+        source_name = doc.metadata["source"].split("\\")[-1]
         source_content = doc.page_content.replace(
             "\n", " "
         )  # Replacing newlines with spaces
         formatted_string = f"Source name: {source_name} | Source content: '{source_content}' - end of content"
         formatted_strings.append(formatted_string)
-    
     final_string = "\n\n\n".join(formatted_strings)
     return final_string
 
@@ -130,8 +117,7 @@ def create_llm(llm_name):
     if type(llm_name) is not str:
         return llm_name
     else:
-        llm = OpenAI(model=llm_name)  # Updated to use 'model' instead of 'model_name'
-    
+        llm = OpenAI(model_name=llm_name)
     return llm
 
 

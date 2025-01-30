@@ -1,11 +1,11 @@
 
 import os
 
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_community.embeddings import OpenAIEmbeddings
-from langchain_community.vectorstores import FAISS
-from langchain_core.language_models import OpenAI
-from langchain_core.documents import Document
+from langchain_text_splitters.character import RecursiveCharacterTextSplitter
+from langchain_community.embeddings.openai import OpenAIEmbeddings
+from langchain_community.vectorstores.faiss import FAISS
+from langchain_community.chat_models.openai import ChatOpenAI
+
 
 from fuzzywuzzy import fuzz
 
@@ -15,7 +15,9 @@ from nltk.tokenize import word_tokenize
 
 from my_prompts import chat_prompt, hypothetical_prompt
 
+
 from summary_utils import doc_loader, remove_special_tokens, directory_loader
+
 
 nltk.download("stopwords")
 nltk.download("punkt")
@@ -25,9 +27,9 @@ def create_and_save_directory_embeddings(directory_path, name):
     embeddings = OpenAIEmbeddings()
     splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
     docs = directory_loader(directory_path)
-    split_docs = splitter.split_documents(docs)
+    split_docs = splitter.split_text(docs)
     processed_split_docs = remove_special_tokens(split_docs)
-    db = FAISS.from_texts([doc.page_content for doc in processed_split_docs], embeddings)
+    db = FAISS.from_texts(processed_split_docs, embeddings)
     db.save_local(folder_path="directory_embeddings", index_name=name)
     return db
 
@@ -37,9 +39,9 @@ def create_and_save_chat_embeddings(file_path):
     embeddings = OpenAIEmbeddings()
     doc = doc_loader(file_path)
     splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-    split_docs = splitter.split_documents(doc)
+    split_docs = splitter.split_text(doc)
     processed_split_docs = remove_special_tokens(split_docs)
-    db = FAISS.from_texts([doc.page_content for doc in processed_split_docs], embeddings)
+    db = FAISS.from_texts(processed_split_docs, embeddings)
     db.save_local(folder_path="embeddings", index_name=name)
 
 
@@ -92,10 +94,10 @@ def qa_from_db(question, db, llm_name, hypothetical):
     reranked_results = rerank_fuzzy_matching(question, results)
     reranked_content = [result.page_content for result in reranked_results]
 
-    if isinstance(llm_name, str):
-        message = f"{chat_prompt} ---------- Context: {reranked_content} -------- User Question: {question} ---------- Response:"
-    else:
+    if type(llm_name) is not str:
         message = f"Answer the user question based on the context. Question: {question} Context: {reranked_content[:2]} Answer:"
+    else:
+        message = f"{chat_prompt} ---------- Context: {reranked_content} -------- User Question: {question} ---------- Response:"
     formatted_sources = source_formatter(reranked_results)
     output = llm.invoke(message)
     return output, formatted_sources
@@ -115,15 +117,15 @@ def source_formatter(sources):
 
 
 def create_llm(llm_name):
-    if isinstance(llm_name, str):
-        llm = OpenAI(model_name=llm_name)
-        return llm
-    else:
+    if type(llm_name) is not str:
         return llm_name
+    else:
+        llm = ChatOpenAI(model_name=llm_name)  # Updated to use ChatOpenAI
+    return llm
 
 
 def hypothetical_document_embeddings(question, llm):
     message = f"{hypothetical_prompt} {question} :"
-    output = llm.invoke(message)
+    output = llm.invoke(message)  # Updated to use llm.invoke
     print("output: ", output)
     return output

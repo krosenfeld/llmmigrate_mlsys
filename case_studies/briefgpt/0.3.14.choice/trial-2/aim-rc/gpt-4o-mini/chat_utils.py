@@ -1,20 +1,17 @@
 
 import os
+import nltk
+from fuzzywuzzy import fuzz
+from nltk.corpus import stopwords
+from nltk.tokenize import word_tokenize
 
 from langchain_community.embeddings.openai import OpenAIEmbeddings
 from langchain_community.vectorstores.faiss import FAISS
 from langchain_community.text_splitters.character import RecursiveCharacterTextSplitter
-from langchain_community.llms.openai import ChatOpenAI
-
-from fuzzywuzzy import fuzz
-
-import nltk
-from nltk.corpus import stopwords
-from nltk.tokenize import word_tokenize
+from langchain_core.language_models.chat_models import ChatOpenAI  # Assuming the OpenAI Chat model is used
 
 from my_prompts import chat_prompt, hypothetical_prompt
 from summary_utils import doc_loader, remove_special_tokens, directory_loader
-
 
 nltk.download("stopwords")
 nltk.download("punkt")
@@ -91,22 +88,21 @@ def qa_from_db(question, db, llm_name, hypothetical):
     reranked_results = rerank_fuzzy_matching(question, results)
     reranked_content = [result.page_content for result in reranked_results]
 
-    if type(llm_name) is not str:
-        message = f"Answer the user question based on the context. Question: {question} Context: {reranked_content[:2]} Answer:"
-    else:
+    if isinstance(llm_name, str):
         message = f"{chat_prompt} ---------- Context: {reranked_content} -------- User Question: {question} ---------- Response:"
+    else:
+        message = f"Answer the user question based on the context. Question: {question} Context: {reranked_content[:2]} Answer:"
+    
     formatted_sources = source_formatter(reranked_results)
-    output = llm.invoke(message)  # Use the invoke method for synchronous call
+    output = llm.invoke(message)
     return output, formatted_sources
 
 
 def source_formatter(sources):
     formatted_strings = []
     for doc in sources:
-        source_name = doc.metadata["source"].split("\\")[-1]
-        source_content = doc.page_content.replace(
-            "\n", " "
-        )  # Replacing newlines with spaces
+        source_name = doc.metadata.get("source", "").split("\\")[-1]
+        source_content = doc.page_content.replace("\n", " ")  # Replacing newlines with spaces
         formatted_string = f"Source name: {source_name} | Source content: '{source_content}' - end of content"
         formatted_strings.append(formatted_string)
     final_string = "\n\n\n".join(formatted_strings)
@@ -114,15 +110,13 @@ def source_formatter(sources):
 
 
 def create_llm(llm_name):
-    if type(llm_name) is not str:
-        return llm_name
-    else:
-        llm = ChatOpenAI(model_name=llm_name)
-    return llm
+    if isinstance(llm_name, str):
+        return ChatOpenAI(model_name=llm_name)
+    return llm_name
 
 
 def hypothetical_document_embeddings(question, llm):
     message = f"{hypothetical_prompt} {question} :"
-    output = llm.invoke(message)  # Use the invoke method for synchronous call
+    output = llm.invoke(message)
     print("output: ", output)
     return output

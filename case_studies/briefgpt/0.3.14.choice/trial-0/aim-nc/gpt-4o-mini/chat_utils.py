@@ -4,8 +4,7 @@ import os
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain.embeddings import OpenAIEmbeddings
 from langchain.vectorstores import FAISS
-from langchain.chat_models import ChatOpenAI  # Updated import for LLMs
-from langchain.output_parsers import OutputParser  # If you need custom output parsing
+from langchain.llms import OpenAI
 
 from fuzzywuzzy import fuzz
 
@@ -14,7 +13,6 @@ from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
 
 from my_prompts import chat_prompt, hypothetical_prompt
-
 from summary_utils import doc_loader, remove_special_tokens, directory_loader
 
 nltk.download("stopwords")
@@ -37,7 +35,7 @@ def create_and_save_chat_embeddings(file_path):
     embeddings = OpenAIEmbeddings()
     doc = doc_loader(file_path)
     splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-    split_docs = splitter.split_documents(doc)
+    split_docs = splitter.split_documents([doc])  # Wrap in a list
     processed_split_docs = remove_special_tokens(split_docs)
     db = FAISS.from_documents(processed_split_docs, embeddings)
     db.save_local(folder_path="embeddings", index_name=name)
@@ -46,9 +44,7 @@ def create_and_save_chat_embeddings(file_path):
 def load_chat_embeddings(file_path):
     name = os.path.split(file_path)[1].split(".")[0]
     embeddings = OpenAIEmbeddings()
-    db = FAISS.load_local(
-        folder_path="embeddings", index_name=name, embeddings=embeddings
-    )
+    db = FAISS.load_local(folder_path="embeddings", index_name=name, embeddings=embeddings)
     return db
 
 
@@ -83,9 +79,7 @@ def qa_from_db(question, db, llm_name, hypothetical):
     llm = create_llm(llm_name)
     if hypothetical:
         hypothetical_llm = create_llm(llm_name)
-        hypothetical_answer = hypothetical_document_embeddings(
-            question, hypothetical_llm
-        )
+        hypothetical_answer = hypothetical_document_embeddings(question, hypothetical_llm)
         results = results_from_db(db, hypothetical_answer)
     else:
         results = results_from_db(db, question)
@@ -105,9 +99,7 @@ def source_formatter(sources):
     formatted_strings = []
     for doc in sources:
         source_name = doc.metadata["source"].split("\\")[-1]
-        source_content = doc.page_content.replace(
-            "\n", " "
-        )  # Replacing newlines with spaces
+        source_content = doc.page_content.replace("\n", " ")  # Replacing newlines with spaces
         formatted_string = f"Source name: {source_name} | Source content: '{source_content}' - end of content"
         formatted_strings.append(formatted_string)
     final_string = "\n\n\n".join(formatted_strings)
@@ -118,7 +110,7 @@ def create_llm(llm_name):
     if type(llm_name) is not str:
         return llm_name
     else:
-        llm = ChatOpenAI(model_name=llm_name)  # Updated LLM instantiation
+        llm = OpenAI(model_name=llm_name)
     return llm
 
 

@@ -1,12 +1,9 @@
 
-import os
-from io import StringIO
-
 import PyPDF2
-import streamlit as st
-from langchain_core.documents import Document
-from langchain_community.vectorstores import FAISS
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+from io import StringIO
+from langchain_community.vectorstores.faiss import FAISS
+from langchain_community.chat_models.openai import ChatOpenAI
+from langchain_community.embeddings.openai import OpenAIEmbeddings
 
 from chat_utils import (
     load_chat_embeddings,
@@ -15,7 +12,11 @@ from chat_utils import (
     doc_loader,
 )
 
+import streamlit as st
+
 from my_prompts import file_map, file_combine, youtube_map, youtube_combine
+
+import os
 
 from summary_utils import (
     doc_to_text,
@@ -23,6 +24,7 @@ from summary_utils import (
     summary_prompt_creator,
     doc_to_final_summary,
 )
+
 
 def pdf_to_text(pdf_file):
     """
@@ -34,21 +36,24 @@ def pdf_to_text(pdf_file):
     """
     pdf_reader = PyPDF2.PdfReader(pdf_file)
     text = StringIO()
-    for page in pdf_reader.pages:
-        text.write(page.extract_text())
+    for i in range(len(pdf_reader.pages)):
+        p = pdf_reader.pages[i]
+        text.write(p.extract_text())
     return text.getvalue().encode("utf-8")
+
 
 def check_gpt_4():
     """
-    Check if the user has access to GPT-4.
+    Check if the user has access to GPT-4o.
 
-    :return: True if the user has access to GPT-4, False otherwise.
+    :return: True if the user has access to GPT-4o, False otherwise.
     """
     try:
         ChatOpenAI(model_name="gpt-4o").invoke("Hi")
         return True
     except Exception:
         return False
+
 
 def token_limit(doc, maximum=200000):
     """
@@ -63,7 +68,10 @@ def token_limit(doc, maximum=200000):
     text = doc_to_text(doc)
     count = token_counter(text)
     print(count)
-    return count <= maximum
+    if count > maximum:
+        return False
+    return True
+
 
 def token_minimum(doc, minimum=2000):
     """
@@ -77,7 +85,10 @@ def token_minimum(doc, minimum=2000):
     """
     text = doc_to_text(doc)
     count = token_counter(text)
-    return count >= minimum
+    if count < minimum:
+        return False
+    return True
+
 
 def validate_api_key(model_name="gpt-4o-mini"):
     try:
@@ -88,7 +99,7 @@ def validate_api_key(model_name="gpt-4o-mini"):
         print(e)
         st.warning("API key is invalid or OpenAI is having issues.")
         print("Invalid API key.")
-        return False
+
 
 def create_chat_model_for_summary(use_gpt_4):
     """
@@ -98,9 +109,11 @@ def create_chat_model_for_summary(use_gpt_4):
 
     :return: A chat model.
     """
-    model_name = "gpt-4o" if use_gpt_4 else "gpt-4o-mini"
-    max_tokens = 500 if use_gpt_4 else 250
-    return ChatOpenAI(temperature=0, max_tokens=max_tokens, model_name=model_name)
+    if use_gpt_4:
+        return ChatOpenAI(temperature=0, max_tokens=500, model_name="gpt-4o")
+    else:
+        return ChatOpenAI(temperature=0, max_tokens=250, model_name="gpt-4o-mini")
+
 
 def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=True):
     """
@@ -124,6 +137,7 @@ def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=
             combine_prompt = file_combine
             head, tail = os.path.split(file_or_transcript)
             name = tail.split(".")[0]
+
         else:
             doc = file_or_transcript
             map_prompt = youtube_map
@@ -137,19 +151,26 @@ def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=
         if not validate_doc_size(doc):
             return
 
-        summary = doc_to_final_summary(
-            doc,
-            10,
-            initial_prompt_list,
-            final_prompt_list,
-            use_gpt_4,
-            find_clusters if find_clusters else None,
-        )
+        if find_clusters:
+            summary = doc_to_final_summary(
+                doc,
+                10,
+                initial_prompt_list,
+                final_prompt_list,
+                use_gpt_4,
+                find_clusters,
+            )
+
+        else:
+            summary = doc_to_final_summary(
+                doc, 10, initial_prompt_list, final_prompt_list, use_gpt_4
+            )
 
         st.markdown(summary, unsafe_allow_html=True)
         with open(f"summaries/{name}_summary.txt", "w") as f:
             f.write(summary)
-        st.text(f"Summary saved to summaries/{name}_summary.txt")
+        st.text(f" Summary saved to summaries/{name}_summary.txt")
+
 
 def validate_doc_size(doc):
     """
@@ -168,6 +189,7 @@ def validate_doc_size(doc):
         return False
     return True
 
+
 def validate_input(file_or_transcript, use_gpt_4):
     """
     Validates the user input, and displays warnings if the input is invalid
@@ -183,6 +205,7 @@ def validate_input(file_or_transcript, use_gpt_4):
         return False
 
     if not validate_api_key():
+        st.warning("Key not valid or API is down.")
         return False
 
     if use_gpt_4 and not check_gpt_4():
@@ -190,6 +213,7 @@ def validate_input(file_or_transcript, use_gpt_4):
         return False
 
     return True
+
 
 def generate_answer(db=None, llm_model=None, hypothetical=False):
     user_message = st.session_state.text_input
@@ -200,13 +224,14 @@ def generate_answer(db=None, llm_model=None, hypothetical=False):
             print("Done calling API")
             st.session_state.history.append({"message": user_message, "is_user": True})
             st.session_state.history.append({"message": sys_message, "is_user": False})
-            st.session_state.sources = [sources]
+            st.session_state.sources = []
+            st.session_state.sources.append(sources)
             return sys_message, sources
     else:
         print(user_message)
         print("failed")
         print(db)
-        return None, None
+
 
 def load_db_from_file_and_create_if_not_exists(file_path):
     with st.spinner("Loading chat embeddings..."):
@@ -223,8 +248,9 @@ def load_db_from_file_and_create_if_not_exists(file_path):
         st.warning("Something went wrong... failed to load chat embeddings.")
     return db
 
+
 def load_dir_chat_embeddings(file_path):
-    name = os.path.splitext(os.path.basename(file_path))[0]
+    name = os.path.split(file_path)[1].split(".")[0]
     embeddings = OpenAIEmbeddings()
     try:
         db = FAISS.load_local(

@@ -1,6 +1,8 @@
 
 import PyPDF2
 from io import StringIO
+import os
+import streamlit as st
 from langchain.vectorstores import FAISS
 from langchain.chat_models import ChatOpenAI
 from langchain.embeddings import OpenAIEmbeddings
@@ -10,15 +12,14 @@ from chat_utils import (
     qa_from_db,
     doc_loader,
 )
-import streamlit as st
 from my_prompts import file_map, file_combine, youtube_map, youtube_combine
-import os
 from summary_utils import (
     doc_to_text,
     token_counter,
     summary_prompt_creator,
     doc_to_final_summary,
 )
+
 
 def pdf_to_text(pdf_file):
     """
@@ -30,10 +31,10 @@ def pdf_to_text(pdf_file):
     """
     pdf_reader = PyPDF2.PdfReader(pdf_file)
     text = StringIO()
-    for i in range(len(pdf_reader.pages)):
-        p = pdf_reader.pages[i]
-        text.write(p.extract_text())
+    for page in pdf_reader.pages:
+        text.write(page.extract_text())
     return text.getvalue().encode("utf-8")
+
 
 def check_gpt_4():
     """
@@ -42,10 +43,11 @@ def check_gpt_4():
     :return: True if the user has access to GPT-4, False otherwise.
     """
     try:
-        ChatOpenAI(model_name="gpt-4").invoke("Hi")
+        ChatOpenAI(model="gpt-4o").invoke("Hi")
         return True
     except Exception:
         return False
+
 
 def token_limit(doc, maximum=200000):
     """
@@ -62,6 +64,7 @@ def token_limit(doc, maximum=200000):
     print(count)
     return count <= maximum
 
+
 def token_minimum(doc, minimum=2000):
     """
     Check if a document has more tokens than a specified minimum.
@@ -76,15 +79,18 @@ def token_minimum(doc, minimum=2000):
     count = token_counter(text)
     return count >= minimum
 
-def validate_api_key(model_name="gpt-4"):
+
+def validate_api_key(model="gpt-4o-mini"):
     try:
-        ChatOpenAI(model_name=model_name).invoke("Hi")
+        ChatOpenAI(model=model).invoke("Hi")
         print("API Key is valid")
         return True
     except Exception as e:
         print(e)
         st.warning("API key is invalid or OpenAI is having issues.")
         print("Invalid API key.")
+        return False
+
 
 def create_chat_model_for_summary(use_gpt_4):
     """
@@ -94,9 +100,10 @@ def create_chat_model_for_summary(use_gpt_4):
 
     :return: A chat model.
     """
-    model_name = "gpt-4" if use_gpt_4 else "gpt-3.5-turbo"
+    model_name = "gpt-4o" if use_gpt_4 else "gpt-4o-mini"
     max_tokens = 500 if use_gpt_4 else 250
-    return ChatOpenAI(temperature=0, max_tokens=max_tokens, model_name=model_name)
+    return ChatOpenAI(temperature=0, max_tokens=max_tokens, model=model_name)
+
 
 def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=True):
     """
@@ -118,8 +125,7 @@ def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=
             doc = doc_loader(file_or_transcript)
             map_prompt = file_map
             combine_prompt = file_combine
-            head, tail = os.path.split(file_or_transcript)
-            name = tail.split(".")[0]
+            name = os.path.splitext(os.path.basename(file_or_transcript))[0]
         else:
             doc = file_or_transcript
             map_prompt = youtube_map
@@ -134,18 +140,14 @@ def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=
             return
 
         summary = doc_to_final_summary(
-            doc,
-            10,
-            initial_prompt_list,
-            final_prompt_list,
-            use_gpt_4,
-            find_clusters
+            doc, 10, initial_prompt_list, final_prompt_list, use_gpt_4, find_clusters
         )
 
         st.markdown(summary, unsafe_allow_html=True)
         with open(f"summaries/{name}_summary.txt", "w") as f:
             f.write(summary)
         st.text(f" Summary saved to summaries/{name}_summary.txt")
+
 
 def validate_doc_size(doc):
     """
@@ -163,6 +165,7 @@ def validate_doc_size(doc):
         st.warning("File or transcript too small!")
         return False
     return True
+
 
 def validate_input(file_or_transcript, use_gpt_4):
     """
@@ -188,6 +191,7 @@ def validate_input(file_or_transcript, use_gpt_4):
 
     return True
 
+
 def generate_answer(db=None, llm_model=None, hypothetical=False):
     user_message = st.session_state.text_input
     if db and user_message.strip() != "":
@@ -205,6 +209,7 @@ def generate_answer(db=None, llm_model=None, hypothetical=False):
         print("failed")
         print(db)
 
+
 def load_db_from_file_and_create_if_not_exists(file_path):
     with st.spinner("Loading chat embeddings..."):
         try:
@@ -220,8 +225,9 @@ def load_db_from_file_and_create_if_not_exists(file_path):
         st.warning("Something went wrong... failed to load chat embeddings.")
     return db
 
+
 def load_dir_chat_embeddings(file_path):
-    name = os.path.split(file_path)[1].split(".")[0]
+    name = os.path.splitext(os.path.basename(file_path))[0]
     embeddings = OpenAIEmbeddings()
     try:
         db = FAISS.load_local(

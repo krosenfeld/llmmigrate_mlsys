@@ -1,29 +1,25 @@
 
 import PyPDF2
 from io import StringIO
-import os
-
-import streamlit as st
-
 from langchain.vectorstores import FAISS
 from langchain.chat_models import ChatOpenAI
-from langchain.embeddings import OpenAIEmbeddings
-
+from langchain.embeddings.openai import OpenAIEmbeddings
 from chat_utils import (
     load_chat_embeddings,
     create_and_save_chat_embeddings,
     qa_from_db,
     doc_loader,
 )
-
+import streamlit as st
 from my_prompts import file_map, file_combine, youtube_map, youtube_combine
-
+import os
 from summary_utils import (
     doc_to_text,
     token_counter,
     summary_prompt_creator,
     doc_to_final_summary,
 )
+
 
 def pdf_to_text(pdf_file):
     pdf_reader = PyPDF2.PdfReader(pdf_file)
@@ -33,6 +29,7 @@ def pdf_to_text(pdf_file):
         text.write(p.extract_text())
     return text.getvalue().encode("utf-8")
 
+
 def check_gpt_4():
     try:
         ChatOpenAI(model="gpt-4o").call_as_llm("Hi")
@@ -40,16 +37,19 @@ def check_gpt_4():
     except Exception:
         return False
 
+
 def token_limit(doc, maximum=200000):
     text = doc_to_text(doc)
     count = token_counter(text)
     print(count)
     return count <= maximum
 
+
 def token_minimum(doc, minimum=2000):
     text = doc_to_text(doc)
     count = token_counter(text)
     return count >= minimum
+
 
 def validate_api_key(model_name="gpt-4o-mini"):
     try:
@@ -61,11 +61,13 @@ def validate_api_key(model_name="gpt-4o-mini"):
         st.warning("API key is invalid or OpenAI is having issues.")
         print("Invalid API key.")
 
+
 def create_chat_model_for_summary(use_gpt_4):
     if use_gpt_4:
         return ChatOpenAI(temperature=0, max_tokens=500, model="gpt-4o")
     else:
         return ChatOpenAI(temperature=0, max_tokens=250, model="gpt-4o-mini")
+
 
 def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=True):
     if not validate_input(file_or_transcript, use_gpt_4):
@@ -92,13 +94,14 @@ def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=
             return
 
         summary = doc_to_final_summary(
-            doc, 10, initial_prompt_list, final_prompt_list, use_gpt_4, find_clusters
+            doc, 10, initial_prompt_list, final_prompt_list, use_gpt_4, find_clusters=find_clusters
         )
 
         st.markdown(summary, unsafe_allow_html=True)
         with open(f"summaries/{name}_summary.txt", "w") as f:
             f.write(summary)
-        st.text(f" Summary saved to summaries/{name}_summary.txt")
+        st.text(f"Summary saved to summaries/{name}_summary.txt")
+
 
 def validate_doc_size(doc):
     if not token_limit(doc, 800000):
@@ -109,6 +112,7 @@ def validate_doc_size(doc):
         st.warning("File or transcript too small!")
         return False
     return True
+
 
 def validate_input(file_or_transcript, use_gpt_4):
     if file_or_transcript is None:
@@ -124,6 +128,7 @@ def validate_input(file_or_transcript, use_gpt_4):
         return False
 
     return True
+
 
 def generate_answer(db=None, llm_model=None, hypothetical=False):
     user_message = st.session_state.text_input
@@ -142,6 +147,7 @@ def generate_answer(db=None, llm_model=None, hypothetical=False):
         print("failed")
         print(db)
 
+
 def load_db_from_file_and_create_if_not_exists(file_path):
     with st.spinner("Loading chat embeddings..."):
         try:
@@ -156,6 +162,7 @@ def load_db_from_file_and_create_if_not_exists(file_path):
     else:
         st.warning("Something went wrong... failed to load chat embeddings.")
     return db
+
 
 def load_dir_chat_embeddings(file_path):
     name = os.path.split(file_path)[1].split(".")[0]

@@ -2,11 +2,12 @@
 import os
 
 from langchain_community.text_splitters import RecursiveCharacterTextSplitter
-from langchain_community.embeddings import OpenAIEmbeddings
-from langchain_community.vectorstores import FAISS
-from langchain_community.chat_models import ChatOpenAI  # Updated import for LLM
+from langchain_community.embeddings.openai import OpenAIEmbeddings
+from langchain_community.vectorstores.faiss import FAISS
+from langchain_community.llms import OpenAI
 
 from fuzzywuzzy import fuzz
+
 import nltk
 from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
@@ -94,7 +95,7 @@ def qa_from_db(question, db, llm_name, hypothetical):
     else:
         message = f"{chat_prompt} ---------- Context: {reranked_content} -------- User Question: {question} ---------- Response:"
     formatted_sources = source_formatter(reranked_results)
-    output = llm.invoke(message)  # Updated to use invoke method
+    output = llm(message)
     return output, formatted_sources
 
 
@@ -115,12 +116,12 @@ def create_llm(llm_name):
     if type(llm_name) is not str:
         return llm_name
     else:
-        llm = ChatOpenAI(model_name=llm_name)  # Updated to use ChatOpenAI
+        llm = OpenAI(model_name=llm_name)
     return llm
 
 
 def hypothetical_document_embeddings(question, llm):
     message = f"{hypothetical_prompt} {question} :"
-    output = llm.invoke(message)  # Updated to use invoke method
+    output = llm(message)
     print("output: ", output)
     return output

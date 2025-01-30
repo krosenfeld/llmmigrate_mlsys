@@ -1,12 +1,8 @@
 
-import os
+import PyPDF2
 from io import StringIO
 
-import PyPDF2
-import streamlit as st
-
-from langchain_core.documents import Document
-from langchain_community.vectorstores import FAISS
+from langchain_core.vectorstores import FAISS
 from langchain_community.chat_models import ChatOpenAI
 from langchain_community.embeddings import OpenAIEmbeddings
 
@@ -17,7 +13,11 @@ from chat_utils import (
     doc_loader,
 )
 
+import streamlit as st
+
 from my_prompts import file_map, file_combine, youtube_map, youtube_combine
+
+import os
 
 from summary_utils import (
     doc_to_text,
@@ -45,12 +45,12 @@ def pdf_to_text(pdf_file):
 
 def check_gpt_4():
     """
-    Check if the user has access to GPT-4.
+    Check if the user has access to GPT-4o.
 
-    :return: True if the user has access to GPT-4, False otherwise.
+    :return: True if the user has access to GPT-4o, False otherwise.
     """
     try:
-        ChatOpenAI(model_name="gpt-4").invoke("Hi")
+        ChatOpenAI(model_name="gpt-4o").invoke("Hi")
         return True
     except Exception:
         return False
@@ -69,7 +69,9 @@ def token_limit(doc, maximum=200000):
     text = doc_to_text(doc)
     count = token_counter(text)
     print(count)
-    return count <= maximum
+    if count > maximum:
+        return False
+    return True
 
 
 def token_minimum(doc, minimum=2000):
@@ -84,10 +86,12 @@ def token_minimum(doc, minimum=2000):
     """
     text = doc_to_text(doc)
     count = token_counter(text)
-    return count >= minimum
+    if count < minimum:
+        return False
+    return True
 
 
-def validate_api_key(model_name="gpt-4-mini"):
+def validate_api_key(model_name="gpt-4o-mini"):
     try:
         ChatOpenAI(model_name=model_name).invoke("Hi")
         print("API Key is valid")
@@ -96,7 +100,6 @@ def validate_api_key(model_name="gpt-4-mini"):
         print(e)
         st.warning("API key is invalid or OpenAI is having issues.")
         print("Invalid API key.")
-        return False
 
 
 def create_chat_model_for_summary(use_gpt_4):
@@ -108,9 +111,9 @@ def create_chat_model_for_summary(use_gpt_4):
     :return: A chat model.
     """
     if use_gpt_4:
-        return ChatOpenAI(temperature=0, max_tokens=500, model_name="gpt-4")
+        return ChatOpenAI(temperature=0, max_tokens=500, model_name="gpt-4o")
     else:
-        return ChatOpenAI(temperature=0, max_tokens=250, model_name="gpt-4-mini")
+        return ChatOpenAI(temperature=0, max_tokens=250, model_name="gpt-4o-mini")
 
 
 def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=True):
@@ -149,14 +152,20 @@ def process_summarize_button(file_or_transcript, use_gpt_4, find_clusters, file=
         if not validate_doc_size(doc):
             return
 
-        summary = doc_to_final_summary(
-            doc,
-            10,
-            initial_prompt_list,
-            final_prompt_list,
-            use_gpt_4,
-            find_clusters,
-        )
+        if find_clusters:
+            summary = doc_to_final_summary(
+                doc,
+                10,
+                initial_prompt_list,
+                final_prompt_list,
+                use_gpt_4,
+                find_clusters,
+            )
+
+        else:
+            summary = doc_to_final_summary(
+                doc, 10, initial_prompt_list, final_prompt_list, use_gpt_4
+            )
 
         st.markdown(summary, unsafe_allow_html=True)
         with open(f"summaries/{name}_summary.txt", "w") as f:
@@ -209,17 +218,20 @@ def validate_input(file_or_transcript, use_gpt_4):
 
 def generate_answer(db=None, llm_model=None, hypothetical=False):
     user_message = st.session_state.text_input
-    if db and user_message.strip():
+    if db and user_message.strip() != "":
         with st.spinner("Generating answer..."):
             print("About to call API")
             sys_message, sources = qa_from_db(user_message, db, llm_model, hypothetical)
             print("Done calling API")
             st.session_state.history.append({"message": user_message, "is_user": True})
             st.session_state.history.append({"message": sys_message, "is_user": False})
-            st.session_state.sources = [sources]
+            st.session_state.sources = []
+            st.session_state.sources.append(sources)
             return sys_message, sources
     else:
-        print("Input or database not valid.")
+        print(user_message)
+        print("failed")
+        print(db)
 
 
 def load_db_from_file_and_create_if_not_exists(file_path):
@@ -239,7 +251,7 @@ def load_db_from_file_and_create_if_not_exists(file_path):
 
 
 def load_dir_chat_embeddings(file_path):
-    name = os.path.basename(file_path).split(".")[0]
+    name = os.path.split(file_path)[1].split(".")[0]
     embeddings = OpenAIEmbeddings()
     try:
         db = FAISS.load_local(

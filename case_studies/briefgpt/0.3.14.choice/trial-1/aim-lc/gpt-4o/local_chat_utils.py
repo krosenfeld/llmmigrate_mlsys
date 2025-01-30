@@ -1,9 +1,9 @@
 
 import os
 
-from langchain_community.vectorstores import FAISS
-from langchain_community.embeddings import HuggingFaceInstructEmbeddings
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_community.vectorstores.faiss import FAISS
+from langchain_core.embeddings import HuggingFaceInstructEmbeddings
+from langchain_text_splitters.character import RecursiveCharacterTextSplitter
 
 from summary_utils import doc_loader, remove_special_tokens
 
@@ -17,7 +17,7 @@ def create_and_save_local(file_path, model_name):
     splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
     split_docs = splitter.split_documents(doc)
     processed_split_docs = remove_special_tokens(split_docs)
-    db = FAISS.from_texts([d.page_content for d in processed_split_docs], embeddings)
+    db = FAISS.from_texts(processed_split_docs, embeddings)
     db.save_local(folder_path="local_embeddings", index_name=name)
 
 

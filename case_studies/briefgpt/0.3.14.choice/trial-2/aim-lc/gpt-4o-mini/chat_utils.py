@@ -1,13 +1,12 @@
 
 import os
 
-from langchain_community.text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.embeddings.openai import OpenAIEmbeddings
-from langchain_community.vectorstores import FAISS
-from langchain_community.llms import OpenAI
+from langchain_community.vectorstores.faiss import FAISS
+from langchain_community.chat_models.openai import ChatOpenAI
+from langchain_community.text_splitters import RecursiveCharacterTextSplitter
 
 from fuzzywuzzy import fuzz
-
 import nltk
 from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
@@ -90,12 +89,13 @@ def qa_from_db(question, db, llm_name, hypothetical):
     reranked_results = rerank_fuzzy_matching(question, results)
     reranked_content = [result.page_content for result in reranked_results]
 
-    if type(llm_name) is not str:
-        message = f"Answer the user question based on the context. Question: {question} Context: {reranked_content[:2]} Answer:"
-    else:
+    if isinstance(llm_name, str):
         message = f"{chat_prompt} ---------- Context: {reranked_content} -------- User Question: {question} ---------- Response:"
+    else:
+        message = f"Answer the user question based on the context. Question: {question} Context: {reranked_content[:2]} Answer:"
+    
     formatted_sources = source_formatter(reranked_results)
-    output = llm.invoke(message)  # Updated to use the invoke method
+    output = llm(message)
     return output, formatted_sources
 
 
@@ -113,15 +113,13 @@ def source_formatter(sources):
 
 
 def create_llm(llm_name):
-    if type(llm_name) is not str:
-        return llm_name
-    else:
-        llm = OpenAI(model_name=llm_name)
-    return llm
+    if isinstance(llm_name, str):
+        return ChatOpenAI(model_name=llm_name)
+    return llm_name
 
 
 def hypothetical_document_embeddings(question, llm):
     message = f"{hypothetical_prompt} {question} :"
-    output = llm.invoke(message)  # Updated to use the invoke method
+    output = llm(message)
     print("output: ", output)
     return output

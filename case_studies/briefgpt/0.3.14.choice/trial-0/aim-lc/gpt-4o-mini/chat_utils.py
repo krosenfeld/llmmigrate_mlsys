@@ -4,7 +4,7 @@ import os
 from langchain_community.text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.embeddings import OpenAIEmbeddings
 from langchain_community.vectorstores import FAISS
-from langchain_community.llms import OpenAI
+from langchain_community.chat_models import ChatOpenAI
 
 from fuzzywuzzy import fuzz
 
@@ -13,6 +13,7 @@ from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
 
 from my_prompts import chat_prompt, hypothetical_prompt
+
 from summary_utils import doc_loader, remove_special_tokens, directory_loader
 
 nltk.download("stopwords")
@@ -31,7 +32,7 @@ def create_and_save_directory_embeddings(directory_path, name):
 
 
 def create_and_save_chat_embeddings(file_path):
-    name = os.path.basename(file_path).split(".")[0]
+    name = os.path.split(file_path)[1].split(".")[0]
     embeddings = OpenAIEmbeddings()
     doc = doc_loader(file_path)
     splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
@@ -42,7 +43,7 @@ def create_and_save_chat_embeddings(file_path):
 
 
 def load_chat_embeddings(file_path):
-    name = os.path.basename(file_path).split(".")[0]
+    name = os.path.split(file_path)[1].split(".")[0]
     embeddings = OpenAIEmbeddings()
     db = FAISS.load_local(
         folder_path="embeddings", index_name=name, embeddings=embeddings
@@ -72,7 +73,7 @@ def rerank_fuzzy_matching(question, results, num_results=5):
 
 def filter_stopwords(question):
     words = word_tokenize(question)
-    filtered_words = [word for word in words if word.lower() not in stopwords.words("english")]
+    filtered_words = [word for word in words if word not in stopwords.words("english")]
     filtered_sentence = " ".join(filtered_words)
     return filtered_sentence
 
@@ -90,13 +91,12 @@ def qa_from_db(question, db, llm_name, hypothetical):
     reranked_results = rerank_fuzzy_matching(question, results)
     reranked_content = [result.page_content for result in reranked_results]
 
-    if isinstance(llm_name, str):
-        message = f"{chat_prompt} ---------- Context: {reranked_content} -------- User Question: {question} ---------- Response:"
-    else:
+    if type(llm_name) is not str:
         message = f"Answer the user question based on the context. Question: {question} Context: {reranked_content[:2]} Answer:"
-    
+    else:
+        message = f"{chat_prompt} ---------- Context: {reranked_content} -------- User Question: {question} ---------- Response:"
     formatted_sources = source_formatter(reranked_results)
-    output = llm.invoke(message)
+    output = llm(message)
     return output, formatted_sources
 
 
@@ -114,14 +114,15 @@ def source_formatter(sources):
 
 
 def create_llm(llm_name):
-    if isinstance(llm_name, str):
-        return OpenAI(model_name=llm_name)
-    else:
+    if type(llm_name) is not str:
         return llm_name
+    else:
+        llm = ChatOpenAI(model_name=llm_name)  # Updated to use ChatOpenAI
+    return llm
 
 
 def hypothetical_document_embeddings(question, llm):
     message = f"{hypothetical_prompt} {question} :"
-    output = llm.invoke(message)
+    output = llm(message)
     print("output: ", output)
     return output

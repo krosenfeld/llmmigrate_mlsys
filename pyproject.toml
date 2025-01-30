@@ -19,6 +19,7 @@ dependencies = [
     "seaborn>=0.13.2",
     "ipykernel>=6.29.5",
     "pyfcf>=0.1.1",
+    "ruff>=0.9.3",
 ]
 
 [tool.setuptools.packages.find]
