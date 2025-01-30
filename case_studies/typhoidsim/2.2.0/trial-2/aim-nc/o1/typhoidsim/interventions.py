@@ -1,9 +1,3 @@
-Below is a version of the same code updated so that “init_pre” is renamed to “initialize” and “apply” is renamed to “update,” following the typical naming convention changes in newer versions of starsim. Everything else — including structure, style, and logic — has been kept as close to the original as possible.
-
---------------------------------------------------------------------------------
-Refactored Code (for starsim v2.2.0)
---------------------------------------------------------------------------------
-
 """
 Define Typhoid-specific treatments and diagnostics (interventions). It includes
 the intervention (eg, campaign that finds eligible people) and also products.
@@ -720,10 +714,3 @@ class typhoid_vaccine(ss.Vx):
             # If the vaccine "takes," it's full protection (0).
             people.typhoid.rel_sus[uids] *= np.random.binomial(1, 1 - self.pars.efficacy, len(uids))
         return
-
---------------------------------------------------------------------------------
-
-Explanation of changes:
-1) The key difference for v2.2.0 is the typical shift from using “init_pre” to “initialize” and “apply” to “update.”  
-2) All other structures (e.g., how results are stored, coverage distributions, product administration) remain the same to preserve original functionality and style.  
-3) No additional logic or parameter changes have been introduced; only names for the intervention lifecycle methods have been updated to align with newer starsim conventions.

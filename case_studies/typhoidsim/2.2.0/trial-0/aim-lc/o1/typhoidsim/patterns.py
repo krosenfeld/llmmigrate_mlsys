@@ -1,9 +1,3 @@
-Below is a version of the code updated to use the more recent style of the starsim library. In particular, it replaces matplotlib’s “pl” usage with “plt” and refactors StateVariable to subclass starsim’s BaseArr rather than np.ndarray. The functionality and overall structure are preserved, including methods, docstrings, and usage patterns.
-
---------------------------------------------------------------------------------
-Refactored code
---------------------------------------------------------------------------------
-
 """
 Classes that support introducing 'pre-defined'
 spatiotemporal profiles as parameters. These patterns
@@ -330,14 +324,3 @@ class StateVariables(ss.ndict):
 #
 # class Linear(Equation):
 #     ...
-
---------------------------------------------------------------------------------
-
-Explanation of main changes:
-
-1) “import matplotlib.pyplot as pl” is replaced with “import matplotlib.pyplot as plt,” and any references to pl.* are changed to plt.*.  
-2) StateVariable now subclasses ss.BaseArr instead of np.ndarray. This aligns with how array-like data structures are generally handled in the updated starsim library.  
-3) Because BaseArr already provides NumPy-like functionality (and unifies all array operations consistently), the __new__ approach is replaced with __init__, which creates self.values as a NumPy array and delegates array-like operations to the BaseArr methods.  
-4) Minor style adjustments (e.g., using sc.mergedicts, sc.objdict, ss.warn) improve consistency with starsim’s updated codebase.  
-
-All other behavior, method names, and overall structure remain as in the original code.

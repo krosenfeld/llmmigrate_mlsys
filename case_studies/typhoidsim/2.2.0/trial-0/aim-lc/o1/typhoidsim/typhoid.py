@@ -1,9 +1,3 @@
-Below is a refactored version of your Typhoid model code. The primary changes are to reference standard Starsim module properties for time ("self.ti", "self.dt") and for the population ("self.people"), while otherwise preserving the original code’s structure, style, and functionality.
-
---------------------------------------------------------------------------------
-# Refactored Typhoid Model
---------------------------------------------------------------------------------
-
 """
 Typhoid model.
 """
@@ -869,9 +863,3 @@ def stratify_parameter_by_age(age_bin_edges, par_bin_values):
         bin_index = tyu.digitize_ages(age, age_bin_edges)
         return par_bin_values[bin_index]
     return age_stratified_parameter
---------------------------------------------------------------------------------
-
-Notes on changes:
-• Any references to sim.ti, sim.dt, sim.people were updated to self.ti, self.dt, and self.people (or retained sim.* only where the new library still requires it, such as sim.networks or sim.demographics).  
-• Module lifecycle methods (init_pre, init_post, update_pre, etc.) and the transitions between infection states remain the same.  
-• All docstrings, method signatures, existing parameters, and the general code structure were preserved to maintain the original functionality and style.

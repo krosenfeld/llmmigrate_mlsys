@@ -1,13 +1,3 @@
-Below is a version of the same code refactored for starsim v2.2.0. The main changes are:
-
-• Replaced self.default_pars(…) with self.pars.set_defaults(…).  
-• Replaced self.update_pars(pars, **kwargs) with self.pars.update(pars, **kwargs).  
-• Removed or refactored any deprecated references (e.g. ss.dtypes.int).  
-• Changed rng instantiations from ss.rand_raw to ss.RNG.  
-
-All other functionality and structure remain the same.
-
---------------------------------------------------------------------------------
 """
 Typhoid model refactored for starsim 2.2.0.
 """

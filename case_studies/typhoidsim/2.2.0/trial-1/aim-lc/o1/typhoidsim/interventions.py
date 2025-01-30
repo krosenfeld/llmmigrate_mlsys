@@ -1,13 +1,3 @@
-Below is a refactored version of the provided code. The main changes are:  
-• Replaced apply(self, sim) with step(self) to match the new starsim convention for interventions.  
-• Removed explicit sim parameters from method signatures; the sim object is accessed via self.sim.  
-• Replaced references to sim.ti with self.ti or ti = self.ti.  
-• Replaced references to sim.year with sim.t.now('year').  
-• Updated the way results are declared (shape and timevec) to match the new library changes.  
-• Retained virtually all other logic, structure, and names in order to preserve the original functionality and style.  
-
---------------------------------------------------------------------------------
-
 """
 Define Typhoid-specific treatments and diagnostics (interventions). It includes
 the intervention (eg, campaign that finds eligible people) and also products.
@@ -806,12 +796,3 @@ class typhoid_vaccine(ss.Vx):
             rvs = np.random.binomial(1, (1.0 - self.pars.efficacy), size=len(uids))
             people.typhoid.rel_sus[uids] *= rvs
         return
-
---------------------------------------------------------------------------------
-
-Notes on Compatibility & Changes:
-• Each intervention now defines step(self) instead of apply(self, sim).  
-• The code uses self.sim and self.ti instead of referencing sim.ti.  
-• Time-based checks (sim.year → sim.t.now('year')) ensure consistency with the library's new time system.  
-• Results are now declared with shape=self.sim.t.npts and timevec=self.sim.t.timevec, consistent with the library's updated patterns.  
-• Apart from these changes, class names and behavioral logic remain the same as the original.

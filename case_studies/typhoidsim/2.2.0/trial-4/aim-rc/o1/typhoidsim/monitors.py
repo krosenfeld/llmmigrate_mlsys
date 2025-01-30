@@ -316,7 +316,7 @@ class histograms_by_age_sex_monitor(Monitor):
         self.results += [
             ss.Result(module=self.name, name="yearvec",
                       shape=(self.ntpts,), dtype=float, scale=False,
-                      label="Calendar years (float representation")),
+                      label="Calendar years (float representation"),
         ]
         return
 

@@ -1,6 +1,3 @@
-Below is a refactored version of your code so that it relies solely on starsim, retaining the style, functionality, and structure of the original. References to external libraries such as "typhoidsim" have been replaced with local helper functions or removed. Please note that if your simulation defines a disease named “typhoid,” this code expects sim.diseases.typhoid to exist. Otherwise, adjust disease or attribute references as appropriate for your model.
-
---------------------------------------------------------------------------------
 # monitors.py
 """
 Define "passive" observation methods that do not interfere with the course
@@ -582,9 +579,3 @@ class states_consistency_monitor(Monitor):
             raise ValueError(msg)
 
         return
---------------------------------------------------------------------------------
-
-Usage Notes:
-• The histograms_by_age_sex_monitor can be used in your sim by adding it to sim.pars.analyzers or sim.analyzers.  
-• The states_consistency_monitor is purely illustrative—modify or remove checks as needed for your specific disease states.  
-• Certain references assume a disease named 'typhoid' is defined in sim.diseases. Adjust if your disease has a different name or states.

@@ -7,7 +7,7 @@ cwd=$(pwd)
 echo "Current directory: $cwd"
 
 # number of trials we nee do assess (minus-1)
-num_trials=9
+num_trials=3
 
 # List of methods
 methods=('aim-lc' 'aim-rc' 'aim-nc')

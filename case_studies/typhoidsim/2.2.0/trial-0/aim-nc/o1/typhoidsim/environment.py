@@ -1,12 +1,3 @@
-Below is an example of how you might minimally refactor your original code to be compatible with starSim v2.2.0 while preserving the overall style, functionality, and structure. Since starSim 2.x uses a slightly different component model than 1.x, the main changes involve:  
-• Inheriting from ss.Component (instead of ss.Demographics).  
-• Replacing old initialization/update methods with the typical initialize()/step()/finalize_step() pattern.  
-• Replacing ss.Pars with ss.Parameters.  
-• Replacing ss.Result with starSim’s new results API (e.g., add_result).  
-
-Adjust names and/or method calls further if your starSim 2.2.0 environment differs from the assumptions below.
-
---------------------------------------------------------------------------------
 import numpy as np
 
 import starsim as ss
@@ -120,14 +111,3 @@ class EnvironmentalPool(ss.Component):
         # Also update the buffer for the next step
         self.sv.cfu_conc_buffer[ti % self.buffer_isteps] = self.sv.cfu_conc[ti]
         return
-
---------------------------------------------------------------------------------
-
-Explanation of key refactoring steps:  
-1. Class Inheritance: Switched from ss.Demographics to ss.Component.  
-2. Parameters: Replaced self.default_pars(...) with a ss.Parameters object.  
-3. Initialization & Steps: Replaced init_pre() with initialize() and update() with step(). Also added finalize_step() to handle result storage.  
-4. Results: Replaced the old ss.Result with self.add_result(...) and updated the code to use .values[...] for indexing the new result objects.  
-5. Buffer Logic: Moved cfu_conc_buffer updates into finalize_step() so the next step’s buffer has the latest concentration.  
-
-Adjust as needed based on your local requirements, naming conventions, or any additional starSim 2.2.0 changes.

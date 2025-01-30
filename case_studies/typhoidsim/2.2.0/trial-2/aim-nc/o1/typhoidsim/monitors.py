@@ -1,14 +1,3 @@
-Below is a refactored version of the same code, preserving style, functionality, and structure, but updated so that it uses the v2.2.0 Analyzer method names and lifecycle. The main changes are:  
-• init_pre(sim) → initialize(sim)  
-• apply(sim) → step(sim)  
-• finalize_results() → finalize(sim)  
-
-All other code and logic remain the same.
-
---------------------------------------------------------------------------------
-Refactored Code
---------------------------------------------------------------------------------
-
 """
 Define "passive" observation methods that do not interfere with the course
 of a disease or with a simulation.

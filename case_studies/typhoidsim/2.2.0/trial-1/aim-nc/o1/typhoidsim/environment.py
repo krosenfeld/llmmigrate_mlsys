@@ -1,6 +1,3 @@
-Below is an example refactoring that updates the code for starsim (ss) version 2.2.0, while preserving the overall structure, style, and functionality. The primary changes include using ss.ParamSet in place of ss.Pars and replacing ss.poisson(...) with ss.Poisson(...). If your specific 2.2.0 installation has additional or differing API changes, adjust accordingly.
-
---------------------------------------------------------------------------------
 """
 Define environments
 """
@@ -89,9 +86,3 @@ class EnvironmentalPool(ss.Demographics):
         self.results['cfu_conc'][self.sim.ti] = self.sv.cfu_conc[self.sim.ti - 1]
         self.results['cfu_num'][self.sim.ti]  = self.sv.cfu_conc[self.sim.ti - 1] * self.pars.volume
         return
---------------------------------------------------------------------------------
-
-Notes on changes for v2.2.0:
-• ss.Pars(...) is replaced with ss.ParamSet(...).  
-• The Poisson distribution call is now ss.Poisson(rate=...), rather than ss.poisson(lam=...).  
-• All other code logic, structure, and style remain the same, preserving original functionality.

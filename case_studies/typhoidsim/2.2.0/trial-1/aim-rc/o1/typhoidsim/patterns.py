@@ -1,7 +1,3 @@
-Below is a refactored version of your code to ensure compatibility with the starsim library. References to “typhoidsim” have been removed, a simple default has been added in place of tyd.default_plot_granularity, and references to “typ” have been changed to “ss.” The overall structure and functionality of the code remain otherwise unchanged.
-
---------------------------------------------------------------------------------
-
 import numpy as np
 import numexpr as ne
 import matplotlib.pyplot as plt

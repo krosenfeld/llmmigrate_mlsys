@@ -1,6 +1,3 @@
-Below is a refactored version of the code, removing references to any external “typhoidsim” package and adding simple helper functions where needed. The structure, functionality, and style remain the same as the original code, but are now directly compatible with the Starsim library.
-
---------------------------------------------------------------------------------
 """
 Define "passive" observation methods -- i.e., analyzers in Starsim that do not
 alter disease progression but collect and/or aggregate data from the simulation.

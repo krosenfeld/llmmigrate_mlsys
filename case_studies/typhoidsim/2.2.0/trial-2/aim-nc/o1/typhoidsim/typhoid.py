@@ -1,6 +1,3 @@
-Below is an updated version of the Typhoid model code refactored to use starsim v2.2.0. The core logic and overall structure remain the same, with only those changes needed for compatibility with the newer API (e.g., replacing BoolArr/FloatArr with State objects, bernoulli() with Bernoulli(), etc.). Please adapt any details as needed for your local environment or any further changes in the API.
-
---------------------------------------------------------------------------------
 """
 Typhoid model refactored for starsim v2.2.0.
 """
@@ -788,6 +785,3 @@ def stratify_parameter_by_age(age_bin_edges, par_bin_values):
         return par_bin_values[bin_index]
 
     return age_stratified_parameter
---------------------------------------------------------------------------------
-
-This refactored code replaces the old ss.BoolArr() and ss.FloatArr() classes with ss.State objects (dtype=bool or dtype=float), changes ss.bernoulli() to ss.distributions.Bernoulli(), ss.lognorm_ex(...) to ss.distributions.LogNormalEx(...), ss.constant(...) to ss.distributions.Constant(...), and so forth. A few minor updates like ss.warn(msg) → ss.logger.warning(msg) are also included, but otherwise the code retains the same logic and flow as the original. Adjust any additional details as needed based on your local starsim v2.2.0 installation.

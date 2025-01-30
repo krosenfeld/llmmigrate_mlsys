@@ -1,12 +1,3 @@
-Below is a refactored version of the Typhoid model code. The key changes are:  
-1) Replacing “self.default_pars(…)” with “self.define_pars(…)”.  
-2) Replacing “self.add_states(…)” with “self.define_states(…)”.  
-3) Changing “super().__init__()” to “super().__init__(*args, **kwargs)” so that any user-supplied arguments are passed through to the Disease class.  
-
-All other aspects (structure, logic, functionality, references to typhoidsim, etc.) remain as in the original.  
-
---------------------------------------------------------------------------------
-
 """
 Typhoid model.
 """
@@ -769,7 +760,3 @@ def stratify_parameter_by_age(age_bin_edges, par_bin_values):
         return par_bin_values[bin_index]
 
     return age_stratified_parameter
-
---------------------------------------------------------------------------------
-
-This version should now align with how starsim expects modules to define parameters (using self.define_pars) and states (using self.define_states). All other logic remains unchanged.

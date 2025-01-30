@@ -1,6 +1,3 @@
-Below is a refactored version of the original code that removes the deprecated ss.dtypes.int and updates the raw random number generator calls. The rest of the style, functionality, and structure are preserved as closely as possible, consistent with usage in starsim ≥ v2.2.0.
-
---------------------------------------------------------------------------------
 import numpy as np
 
 import sciris as sc
@@ -934,9 +931,3 @@ def stratify_parameter_by_age(age_bin_edges, par_bin_values):
         return par_bin_values[bin_index]
 
     return age_stratified_parameter
---------------------------------------------------------------------------------
-
-Notes on changes for starsim ≥ 2.2.0:
-1) Removed ss_int_ = ss.dtypes.int and replaced it with a standard integer dtype (int) where needed.  
-2) Updated the raw RNG calls from ss.rand_raw(...) to ss.get_raw_rng(...).  
-3) Retained the rest of the module’s style, flow, and functionality.

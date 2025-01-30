@@ -1,9 +1,3 @@
-Below is a refactored version of the original code so that it follows the Analyzer lifecycle methods in starsim v2.2.0 (i.e., using initialize, step, and finalize instead of init_pre, apply, and finalize_results), while preserving the overall style, functionality, and structure.
-
---------------------------------------------------------------------------------
-Refactored code:
---------------------------------------------------------------------------------
-
 import numpy as np
 import pandas as pd
 

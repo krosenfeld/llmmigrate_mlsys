@@ -1,9 +1,3 @@
-Below is an example refactoring for starsim 2.2.0. The overall style, flow, and logic of the original code are preserved; the main changes are:  
-• Replacing default_pars() and update_pars() with a direct definition of self.pars, followed by updates.  
-• Changing init_pre() to initialize() (typical name in newer starsim versions).  
-• Using self.results[...] = ss.Result(...) (i.e., dict-style assignment) rather than appending to a list.  
-
---------------------------------------------------------------------------------
 import numpy as np
 
 import starsim as ss

@@ -1,9 +1,3 @@
-Below is the same code refactored so that it uses the updated Analyzer hooks from starsim 2.2.0 (i.e., changing init_pre→initialize, apply→step, finalize_results→finalize, etc.), while otherwise preserving the same style, functionality, and structure.
-
---------------------------------------------------------------------------------
-Refactored code
---------------------------------------------------------------------------------
-
 """
 Define "passive" observation methods that do not interfere with the course
 of a disease or with a simulation.

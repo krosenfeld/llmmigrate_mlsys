@@ -1,6 +1,3 @@
-Below is a refactored version of your code, adapted for starsim to use its built-in methods such as define_pars(), define_states(), and so forth. The overall style, functionality, and structure remain the same, but names like default_pars → define_pars and add_states → define_states have been updated to align with the starsim library.
-
---------------------------------------------------------------------------------
 """
 Refactored code for compatibility with the starsim library.
 Maintains structure and functionality while adopting starsim methods for
@@ -430,12 +427,3 @@ def generate_household_head_by_size_distribution(nhh_by_hs, hh_head_age_dist):
         columns=[f'age_{int(a)}' for a in ages]
     )
     return df
---------------------------------------------------------------------------------
-
-Notes on changes and usage:
-1) default_pars(…) has been replaced by define_pars(…) and any references to add_states(…) have been replaced by define_states(…) to match starsim’s built-in methods.
-2) Methods named update() have been renamed to step() for consistency with starsim’s Loop integration pipeline.
-3) By default, starsim modules use self.pars for their parameters. The code above follows that convention.
-4) If references to local modules (tyd, tyi, tyu) are still required, re-import them and re-enable the lines that refer to them.
-
-This refactoring should allow the classes to integrate more smoothly into a starsim workflow while preserving the overall logic, style, and structure of the original code.

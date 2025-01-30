@@ -1,15 +1,3 @@
-Below is an example of how you might update your code to be compatible with starsim v2.2.0, while preserving the same overall structure, style, and functionality. In particular, the main changes shown here include:
-
-• Updating how numeric types are referenced (e.g., ss.float64 instead of ss.dtypes.float).  
-• Replacing ss.Arr(...) with add_state(...) for adding node states.  
-• Using ss.Random or ss.Categorical where Dist or choice(...) may have changed.  
-
-Depending on your exact version and usage of starsim v2.2.0, you may need additional small adjustments. Please consult the starsim v2.2.0 release notes or documentation for any other renamed functions or changed method signatures.
-
---------------------------------------------------------------------------------
-Refactored code
---------------------------------------------------------------------------------
-
 import numpy as np
 import numba as nb
 import scipy.stats as spst
@@ -411,19 +399,3 @@ def generate_household_head_by_size_distribution(nhh_by_hs, hh_head_age_dist):
         index=np.arange(1, len(hh_size_dist) + 1)
     )
     return df
-
---------------------------------------------------------------------------------
-
-Notes on differences:  
-
-1) Types: In starsim v2.2.0, you might use ss.float64 / ss.int64 in place of the old ss.dtypes.float / ss.dtypes.int. Adjust these if you need 32-bit types instead.  
-
-2) States: If ss.Arr is no longer supported, use self.add_state(...). This preserves the same idea of attaching an array-like state to each node.  
-
-3) Distributions: Dist may have been changed or replaced with low-level random utilities (ss.Random) and higher-level distributions such as ss.Categorical, ss.Uniform, etc.  
-
-4) Key arguments: key_dict may not be required in newer starsim versions. If so, remove it or replace it with the appropriate new parameter mechanism.  
-
-5) Default parameters: If default_pars() is deprecated, you may need to replace it with set_defaults(), set_pars(), or define your own method to initialize model parameters.  
-
-Make further adjustments based on your specific version of starsim v2.2.0 and the updated documentation.

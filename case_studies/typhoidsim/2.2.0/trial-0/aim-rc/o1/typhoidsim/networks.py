@@ -1,8 +1,3 @@
-Below is refactored code that follows the latest starsim patterns and API, while preserving the original logic and structure. 
-As part of refactoring, references to external modules “tyd,” “tyi,” and “tyu” have been replaced with placeholder functions and variables 
-so the code can run self‐contained. Please replace placeholders with your own data, logic, or module imports as needed.
-
---------------------------------------------------------------------------------
 # community.py
 
 import numpy as np
@@ -450,11 +445,3 @@ def adjust_households(delta_agents, nhh_by_hs, delta_hh_size):
     delta_agents = delta_agents + sign * delta_hh_size
     nhh_by_hs[delta_hh_size - 1] += sign
     return delta_agents, nhh_by_hs
-
---------------------------------------------------------------------------------
-
-With the placeholders in place, you can swap in your own code or modules 
-for the age mixing distribution, household logic, digitize_ages, etc. 
-The rest of the code is now updated to starsim’s new API (using define_pars(), 
-define_states(), etc.), and follows the DynamicNetwork pattern for building 
-networks and edges.

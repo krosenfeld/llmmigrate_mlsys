@@ -1,17 +1,3 @@
-Below is a refactored version of the original Typhoid code. The main changes are:  
-• The Intervention “apply()” methods have been renamed to “step()”.  
-• References to sim.ti and sim.year have been replaced with self.ti and self.sim.t.now('year'), respectively.  
-• When looking up dt or npts, references to sim.pars.dt or sim.npts have been replaced with self.sim.t.dt or self.sim.t.npts.  
-• Validation within init_pre() remains, but other library-internal changes (such as how results are initialized) have been adapted to match the starsim structure.  
-
-Everything else—functionality, structure, style—remains as close to the original code as possible.
-
---------------------------------------------------------------------------------
-
-"typhoid_interventions.py"
-
---------------------------------------------------------------------------------
-
 """
 Define Typhoid-specific treatments and diagnostics (interventions). It includes
 the intervention (eg, campaign that finds eligible people) and also products.

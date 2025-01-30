@@ -1,6 +1,3 @@
-Below is an example refactoring for starsim v2.2.0. Most changes reflect the shifted API around parameter initialization, state variables, and edge management. Other than these updates, the overall style, functionality, and structure of the original code are preserved.
-
---------------------------------------------------------------------------------
 import numpy as np
 import numba as nb
 import scipy.stats as spst
@@ -408,19 +405,3 @@ def generate_household_head_by_size_distribution(nhh_by_hs, hh_head_age_dist):
         index=hh_size_dist[:, 0]
     )
     return df
-
---------------------------------------------------------------------------------
-
-Explanation of Key Changes:
-
-• dtypes: In v2.2.0, the old ss.dtypes.float and ss.dtypes.int have typically been replaced by ss.float64, ss.int64 (or similar).  
-• Parameter handling:  
-  – self.default_pars(...) → self.set_default_pars(...)  
-  – self.update_pars(...)  → self.pars.update(...)  
-• State variables:  
-  – Instead of passing ss.Arr(...) to self.add_states(...), use self.add_state(...) (or similar).  
-• Edges:  
-  – In many cases, self.append(...) was replaced by self.add_edges(...), and self.end_pairs() was replaced by self.remove_edges().  
-• Distributions:  
-  – Instead of ss.Dist(...), use ss.Distribution(...).  
-• Everything else remains structurally and functionally the same.

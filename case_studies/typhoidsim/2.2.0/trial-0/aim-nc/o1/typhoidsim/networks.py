@@ -1,6 +1,3 @@
-Below is an example of how you might refactor the code to use some of the typical changes between older and newer versions of starsim up to v2.2.0, while preserving the original structure, style, and logic. In particular, this example assumes that methods such as end_pairs() have been replaced by remove_edges(), append() by add_edges(), and that dtypes.float and dtypes.int are replaced by ss.float64 and ss.int64, respectively. Adjust these if your specific upgrade path or the v2.2.0 API differs.
-
---------------------------------------------------------------------------------
 import numpy as np
 import numba as nb
 import scipy.stats as spst
@@ -387,15 +384,3 @@ def generate_household_head_by_size_distribution(nhh_by_hs, hh_head_age_dist):
     )
 
     return df
-
---------------------------------------------------------------------------------
-
-Notes on updates:
-• ss_float_ and ss_int_ now reference ss.float64 and ss.int64, respectively.  
-• end_pairs() → remove_edges() and append() → add_edges().  
-• Dist(distname='…') → Dist('…') if the named argument was changed.  
-• If certain methods like self.dist.jump() are removed in v2.2.0, remove or replace them.  
-• If your starsim version changed the creation or usage of states/Arr, you may need to replace self.add_states(ss.Arr(…)) with an updated API call (e.g. self.add_state, etc.).  
-• If default_pars() and update_pars() remain valid, keep them. Otherwise, replace them with the new starsim parameter management calls.  
-
-Adjust any of the above if the v2.2.0 API differs in naming or functionality for your particular setup.

@@ -1,11 +1,3 @@
-Below is a refactored version of your original code. The main changes are:  
-• Replaced the old Analyzer base class with the new ss.Module base class.  
-• Renamed finalize_results() to finalize(), and apply() or update_results() to step() where needed.  
-• Preserved the same structure and functionality so these monitors will still work as read-only modules under the new Starsim lifecycle (init_pre, step, finalize).  
-
---------------------------------------------------------------------------------
-# Refactored code
---------------------------------------------------------------------------------
 """
 Define "passive" observation methods that do not interfere with the course
 of a disease or with a simulation.

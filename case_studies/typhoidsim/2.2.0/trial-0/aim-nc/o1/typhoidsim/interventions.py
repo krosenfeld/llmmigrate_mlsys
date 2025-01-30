@@ -1,6 +1,3 @@
-Below is an example of how you might refactor this code for starsim v2.2.0. Most of the logic and structure are unchanged; the main differences are the replacement of init_pre() with initialize(), apply() with apply_step(), and use of Bernoulli(...) and .sample(...) instead of bernoulli(...) and .filter(...). Where relevant, the old ss.Result(...) calls have been replaced with time-series style storage (e.g., ss.TimeSeries), but the indexing with sim.ti and sim.npts is preserved for minimal disruption. If your actual upgrade path differs (e.g., additional changes to how results or states are stored), adapt accordingly.
-
---------------------------------------------------------------------------------
 import numpy as np
 import sciris as sc
 import starsim as ss
@@ -704,14 +701,3 @@ class typhoid_vaccine(ss.Vx):
                 1, 1 - self.pars.efficacy, len(uids)
             )
         return
-
---------------------------------------------------------------------------------
-
-Notes on key changes for starsim v2.2.0 in this refactor:
-• init_pre(...) renamed to initialize(...).  
-• apply(...) renamed to apply_step(...).  
-• bernoulli(...) replaced by Bernoulli(...), and .filter(...) replaced by .sample(...).  
-• Result(...) replaced by TimeSeries(...) (or a similar data structure) and stored in self.results[...] instead of overloading with +=.  
-• The rest of the code is left structurally and stylistically the same, to maintain behavior.  
-
-If your actual starsim 2.2.0 API differs (e.g., different method names or states management), you may need to adapt these replacements accordingly.

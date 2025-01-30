@@ -1,9 +1,3 @@
-Below is a refactored version of your original code adapted for starsim v2.2.0. The main changes include renaming “init_pre()” to “initialize()” and “apply()” to “step(),” plus updating any calls within these methods accordingly. The functionality, style, and structure are otherwise preserved.
-
---------------------------------------------------------------------------------
-Refactored code:
---------------------------------------------------------------------------------
-
 """
 Define Typhoid-specific treatments and diagnostics (interventions). It includes
 the intervention (eg, campaign that finds eligible people) and also products.

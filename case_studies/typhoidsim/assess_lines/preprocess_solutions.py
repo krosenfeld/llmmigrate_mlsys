@@ -46,7 +46,7 @@ def main():
             root_dir
             / "assess_lines"
             / "data"
-            / f"ref_filtered_{Path(file).name.split('.')[0]}",
+            / f"ref_filtered_{Path(file).name.split('.')[0]}.jsonl",
             ref_diff.diff_list,
         )
 

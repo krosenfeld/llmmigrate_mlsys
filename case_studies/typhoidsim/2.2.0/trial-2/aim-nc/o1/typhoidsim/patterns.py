@@ -1,9 +1,3 @@
-Below is an example refactoring of your original code to be compatible with starsim (ss) version 2.2.0. The overall style, functionality, and structure are preserved. The main changes include switching from ss.ndict to ss.NDict (or whichever container your starsim 2.2.0 environment requires) and replacing ss.warn with ss.logger.warning (or a similar starsim logging function if that has changed in your environment).
-
---------------------------------------------------------------------------------
-Refactored code:
---------------------------------------------------------------------------------
-
 """
 Classes that support introducing 'pre-defined'
 spatiotemporal profiles as parameters. These patterns
@@ -340,13 +334,3 @@ class StateVariables(ss.NDict):
 #         label="Parameters of a linear function",
 #         default=lambda: {"a": 1.0, "b": 0.0},
 #     )
-
---------------------------------------------------------------------------------
-
-Notes on changes:
-• The ss.warn function from older starsim versions is replaced with ss.logger.warning.  
-• The class StateVariables changed from ss.ndict to ss.NDict, and the constructor signature was updated to use value_type=StateVariable.  
-• If “append” has been replaced in your version of starsim, you might adjust it to ss.NDict’s new method (e.g., add, insert, etc.).  
-• If setattribute("_module", module) is no longer present, assigning directly to self._module is typically sufficient.  
-
-Adjust these minor details as needed for your specific starsim v2.2.0 environment.

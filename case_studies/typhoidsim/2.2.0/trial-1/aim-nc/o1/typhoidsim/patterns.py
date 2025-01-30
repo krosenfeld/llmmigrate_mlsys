@@ -1,10 +1,3 @@
-Below is an updated version of the code adapted for starsim v2.2.0. The main changes are:  
-• Replacing ss.warn() with Python’s built-in warnings module.  
-• Updating StateVariables so it properly inherits from ss.ndict with the new constructor signature.  
-
-Otherwise, the structure, style, and functionality remain the same.
-
---------------------------------------------------------------------------------
 import numpy as np
 import numexpr as ne
 import matplotlib.pyplot as pl

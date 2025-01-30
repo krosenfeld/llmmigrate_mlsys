@@ -1,9 +1,3 @@
-Below is a refactored version of your Typhoid-specific interventions and products code. 
-It has been adapted to make use of the starsim library and follows starsim's conventions, 
-including renaming “apply()” to “step()” and ensuring references to sim time, number of 
-steps, etc. match starsim's Time object.
-
---------------------------------------------------------------------------------
 # typhoid_interventions.py
 """
 Define Typhoid-specific interventions and products for the starsim library.
@@ -793,16 +787,3 @@ class typhoid_vaccine(ss.Vx):
                 draws = np.random.binomial(1, 1.0 - eff, n_u)
                 people.typhoid.rel_sus[uids] *= draws
         return
---------------------------------------------------------------------------------
-
-Notes on key changes:
-1) "apply(sim)" was renamed to "step(sim)" to align with starsim's Intervention API.
-2) Any references to "sim.year" or "sim.dt" were replaced with "sim.t.now('year')" 
-   or "sim.t.dt" respectively.
-3) "sim.npts" was replaced by "sim.t.npts".
-4) Unnecessary imports (“import typhoidsim”) were removed.
-5) Any placeholders for advanced functionality (e.g., external patterns, day2year, 
-   box_exponential) were kept as references in comments for your integration.
-
-This refactored code should now work more smoothly with your starsim-based 
-Typhoid disease modules, while preserving your original logic and structure.

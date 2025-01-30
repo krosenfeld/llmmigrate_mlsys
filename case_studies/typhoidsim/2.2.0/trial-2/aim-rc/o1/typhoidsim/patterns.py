@@ -1,6 +1,3 @@
-Below is the refactored code, now self-contained and compatible with the starsim library without external typhoidsim references. It maintains the same functionality, style, and structure as the original:
-
---------------------------------------------------------------------------------
 """
 Classes for introducing pre-defined spatiotemporal profiles or parametric
 functions. These patterns can be based on a callable or on data.
@@ -324,11 +321,3 @@ class StateVariables(ss.ndict):
         Could be implemented to mirror e.g. sim.results.plot().
         """
         pass
---------------------------------------------------------------------------------
-
-Explanation of changes:
-• Removed references to "typhoidsim.defaults" (tyd) and replaced default plot granularity with an internal constant DEFAULT_PLOT_GRANULARITY.  
-• Renamed the old "typ" references in docstrings to be consistent with starsim usage.  
-• Updated docstrings and references so they align with starsim code style conventions (e.g., indicted usage of ss.Sim, ss.Module).  
-• Retained the same structure of Pattern, StateVariable, and StateVariables classes.  
-• Preserved the original class functionality, including the evaluate(), generate_data(), and plot() methods for Pattern, and numpy.ndarray subclassing in StateVariable.

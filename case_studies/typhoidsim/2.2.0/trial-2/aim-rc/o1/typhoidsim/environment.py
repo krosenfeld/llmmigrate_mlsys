@@ -1,6 +1,3 @@
-Below is an example of how you might refactor your “EnvironmentalPool” code to fit cleanly into Starsim’s module system. The core functionality is the same as your original code, but the references to external “typhoidsim” modules have been removed or replaced with native Starsim approaches (e.g., using time_ratio() for unit conversions, storing environmental CFU levels via local buffers and Results, etc.).
-
---------------------------------------------------------------------------------
 """
 Define an environmental transmission module for Starsim
 """
@@ -119,14 +116,3 @@ class EnvironmentalPool(ss.Demographics):
     # def finalize(self):
     #     super().finalize()
     #     return
---------------------------------------------------------------------------------
-
-Explanation of important changes:
-
-• Removed references to “typhoidsim.patterns” and “typhoidsim.defaults” and replaced them with standard Starsim or numpy constructs (e.g., a plain numpy buffer to store CFU concentrations, plus a Windows-like shift using (ti+1)%2 indexing).  
-• Used time_ratio() to convert from the simulation’s native timestep to days, which keeps your daily decay_rate unit consistent regardless of whether the sim is in days, years, or months.  
-• Switched from custom “StateVariables” to Starsim’s recommended approach: a small local buffer cfu_conc_buffer for rolling values, plus Results for storing data at each timestep.  
-• Replaced default_pars(...) with define_pars(...), consistent with how Demographics modules (e.g. in starsim/demographics.py) set parameters.  
-• Consolidated environment data into a single module, with quantity updates happening in step(); logging in results arrays happens there as well.  
-
-This ensures your environment-level parameter, initialization, stepping, and result collection follow the same pattern as other Starsim modules.

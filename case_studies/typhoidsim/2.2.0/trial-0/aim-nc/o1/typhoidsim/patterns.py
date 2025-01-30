@@ -1,9 +1,3 @@
-Below is an updated version of the original code minimally refactored to align with starsim (ss) v2.2.0. The style, functionality, and structure are maintained; only the lines that require changes for the newer starsim API have been modified (notably, the warning call and ndict → Ndict usage).
-
---------------------------------------------------------------------------------
-Refactored Code
---------------------------------------------------------------------------------
-
 """
 Classes that support introducing 'pre-defined'
 spatiotemporal profiles as parameters. These patterns

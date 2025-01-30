@@ -1,9 +1,3 @@
-Below is a refactored version of the typhoid model code that aligns with recent updates in the starsim library, such as using self.ti and self.t.dt in place of sim.ti and sim.dt, and using self.define_states() instead of self.add_states(). The styling, structure, and functionality are otherwise the same as before. Please ensure you have the latest version of starsim and typhoidsim installed for full compatibility.
-
---------------------------------------------------------------------------------
-# Refactored code begins here
---------------------------------------------------------------------------------
-
 """
 Typhoid model.
 """
@@ -772,20 +766,3 @@ def stratify_parameter_by_age(age_bin_edges, par_bin_values):
         idx = tyu.digitize_ages(age, age_bin_edges)
         return par_bin_values[idx]
     return age_stratified_parameter
-
---------------------------------------------------------------------------------
-# Refactored code ends here
---------------------------------------------------------------------------------
-
-Notes on changes:
-• Replaced sim.ti with self.ti and sim.dt with self.t.dt to match new starsim default.  
-• Replaced self.sim.npts with self.t.npts in init_results().  
-• Changed add_states(...) → define_states(...), matching updated starsim usage.  
-• Used self.ti throughout for consistency in disease transitions and results updates.  
-• Retained all model logic, data references, and code structure from the original.  
-• The code now calls super().init_pre(sim) and super().init_post() at the appropriate times,  
-  aligning with the updated starsim approach for module initialization.  
-
-Continue to use the usual typhoidsim imports, calling function references as needed,  
-and ensure that you have all relevant dataset files and starsim up to date for this  
-model to run correctly.
