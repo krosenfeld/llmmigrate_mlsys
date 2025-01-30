@@ -38,6 +38,8 @@ def find_diffs(dir1, dir2, verbose=True):
         new_lines = []
         finished = False
         for line in raw:
+            if '#' in line: # Strip comments
+                line = line[:line.index('#')]
             if len(line) > 5: # Avoid formatting
                 finished = False
                 # if line[0] != '-':
@@ -67,7 +69,7 @@ print(f'Found {len(target_diffs)} target diffs')
 
 sc.heading('Finding all diffs ...')
 diffs = sc.objdict()
-for f1 in all_folders[:1]:
+for f1 in ['final']:
     for f2 in all_folders:
         if f1 != f2:
             fn1 = str(f1)
@@ -82,6 +84,7 @@ for key,d in diffs.items():
 
 
 sc.heading('Quantifying performance...')
+verbose = True
 old_perf = sc.objdict()
 new_perf = sc.objdict()
 for key,odiff in diffs.items():
@@ -92,11 +95,24 @@ for key,odiff in diffs.items():
         old_count = 0
         new_count = 0
         n_target = len(target_diffs)
-        for entry in odiff:
-            if entry['old'] in old:
+        for i,entry in enumerate(odiff):
+            is_old = entry['old'] in old
+            is_new = entry['new'] in new
+            if is_old:
                 old_count += 1
-            if entry['new'] in new:
+            if is_new:
                 new_count += 1
+
+            # debug
+            if f2 == 'migrated_new1':
+                if is_old and is_new:
+                    sc.printgreen(f'{i} {old_count} {new_count} Matched both: {entry["new"]}')
+                elif is_old:
+                    sc.printblue(f'{i} {old_count} {new_count} Matched old, not new: {entry["new"]}')
+                elif is_new:
+                    sc.printred(f'{i} {old_count} {new_count} Matched NEW, not old: {entry["new"]}')
+                else:
+                    print(f'{i} {old_count} {new_count} Did not match: {entry["old"]}')
         old_perf[key] = old_count/len(odiff)
         new_perf[key] = new_count/len(odiff)
 
