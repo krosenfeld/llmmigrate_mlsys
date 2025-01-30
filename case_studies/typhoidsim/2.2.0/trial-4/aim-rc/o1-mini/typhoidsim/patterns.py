@@ -1,0 +1,3 @@
+# It appears that you intended to provide additional code for refactoring, but it's missing from your message. To assist you effectively, could you please supply the specific code you'd like to refactor to be compatible with the `starsim` library? Once you provide that, I'll ensure it aligns with the style, functionality, and structure of the existing `starsim` code you shared.
+
+# Feel free to paste the code snippet you want to refactor, and I'll take it from there!
