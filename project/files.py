@@ -32,6 +32,7 @@ def parse_diff(diff_output):
             id = lines[i]
             line_start = int(match.group('start'))
             line_finish = int(match.group('end') or line_start)
+            other_line_start = int(match.group('other_start'))
 
             # Collect "from" (<) and "to" (>) lines
             from_lines = []
@@ -48,6 +49,7 @@ def parse_diff(diff_output):
             diffs.append(sc.objdict({
                 "id": id,
                 "lines": [line_start, line_finish],
+                "other_line_start": other_line_start, # TODO: add other_line_end
                 "from": "\n".join(from_lines),
                 "to": "\n".join(to_lines),
             }))
@@ -98,9 +100,10 @@ def basic_parse_diff(diff_output):
     return diffs
 
 class Diff(sc.prettyobj):
-    def __init__(self, file1, file2, parser=parse_diff):
+    def __init__(self, file1, file2, label=None, parser=parse_diff):
         self.file1 = sc.makepath(file1)
         self.file2 = sc.makepath(file2)
+        self.label = label
 
         self.check_files()
         self.diff_str = self.create_diff()
