@@ -221,7 +221,7 @@ def create_batch_files(
                                 pass
 
                         body = {
-                            "model": project.ai.MODELS[assessor],
+                            "model": project.ai.MODELS[assessor].split(':')[1],
                             "messages": [
                                 {"role": "system", "content": SYSTEM_PROMPT},
                                 {"role": "user", "content": prompt},
@@ -302,6 +302,6 @@ def launch_batch_files(batch_files):
 if __name__ == "__main__":
     os.chdir(Path(__file__).parent)
 
-    # create_batch_files()
+    create_batch_files()
     # inspect_batch_files()
     launch_batch_files(None)
