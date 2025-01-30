@@ -298,10 +298,30 @@ def launch_batch_files(batch_files):
         Path(__file__).parent / "batch_files" / "batch_ids.txt", "\n".join(batch_ids)
     )
 
+def fetch_batch_files():
+
+    # create the client
+    client = OpenAI()
+        
+    with open(Path(__file__).parent / "batch_files" / "batch_ids.txt", "r") as f:
+        batch_ids = f.readlines()
+
+    for batch_id in batch_ids:
+        batch_id = batch_id.strip()
+        batch_job = client.batches.retrieve(batch_id)
+        if batch_job.status == "completed":
+            result = client.files.content(batch_job.output_file_id).content
+            output_file = Path(__file__).parent / "raw" / batch_job.metadata["file_name"]
+            sc.makefilepath(filename=output_file, makedirs=True)
+            with open(output_file, "wb") as f:
+                f.write(result)
+        else:
+            project.logger(f"skipping {batch_id} because status is {batch_job.status}", 'red')
 
 if __name__ == "__main__":
     os.chdir(Path(__file__).parent)
 
-    create_batch_files()
+    # create_batch_files()
     # inspect_batch_files()
-    launch_batch_files(None)
+    # launch_batch_files(None)
+    fetch_batch_files()
