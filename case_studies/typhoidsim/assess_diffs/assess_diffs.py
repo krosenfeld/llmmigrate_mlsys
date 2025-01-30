@@ -120,5 +120,7 @@ plt.barh(y-h/2, correct, height=h, label='Content')
 plt.yticks(y, labels)
 plt.xlabel('Accuracy (%)')
 plt.legend()
+sc.boxoff()
 sc.figlayout()
+sc.savefig('typhoidsim_assessment.png')
 
