@@ -183,8 +183,9 @@ def analyze_pairwise_results(args, case_study='', dataset_filter=None, suffix=No
 
     #figure
     project.init_figure()
+    files = df['file'].unique().to_list()
     valid_models = ['gpt-4o-mini', 'gpt-4o', 'o1']
-    order = None
+    order = files
     num_models = len(valid_models)
     fig, axes = plt.subplots(1, num_models, figsize=(12, 10))
     for i, model_name in enumerate(valid_models):
@@ -192,7 +193,7 @@ def analyze_pairwise_results(args, case_study='', dataset_filter=None, suffix=No
 
         labs = {'aim-nc': 'black box', 'aim-lc': 'with diff', 'aim-rc': 'with code'}
         group = group.with_columns(pl.struct(['method-A', 'method-B']).map_elements(lambda s: f"{labs[s['method-A']]} rates higher\nthan {labs[s['method-B']]}", return_dtype=pl.Utf8).alias('smodel'))
-
+        group = group.sort("smodel")
         ax = axes[i]
 
         # Draw boxplot (distribution)
@@ -203,9 +204,9 @@ def analyze_pairwise_results(args, case_study='', dataset_filter=None, suffix=No
             showfliers=False,
             ax=ax,
             legend=False if i != num_models-1 else True,
-            order=order,
+            hue_order=order,
             orient="h",
-            hue='file'
+            hue='file',
         )
         if i == num_models-1:
             sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1))
@@ -245,6 +246,7 @@ def analyze_pairwise_results(args, case_study='', dataset_filter=None, suffix=No
         if i > 0:
             ax.set_ylabel(None)
             ax.set_yticklabels([])
+            pass
 
     plt.tight_layout()
     if suffix is None:
