@@ -45,12 +45,12 @@ def parse_diff(diff_output):
                     to_lines.append(lines[i][2:])
                 i += 1
 
-            diffs.append({
+            diffs.append(sc.objdict({
                 "id": id,
                 "lines": [line_start, line_finish],
                 "from": "\n".join(from_lines),
                 "to": "\n".join(to_lines),
-            })
+            }))
         else:
             i += 1
 
@@ -68,7 +68,7 @@ def basic_parse_diff(diff_output):
         list of dict: A list of dictionaries with keys:
             - "lines": [line_start, line_finish]
             - "diff": string with the diff
-    """    
+    """
     diffs = []
     lines = diff_output.splitlines()
 
@@ -98,23 +98,23 @@ def basic_parse_diff(diff_output):
     return diffs
 
 class Diff(sc.prettyobj):
-    def __init__(self, file1, file2, parser=basic_parse_diff):
+    def __init__(self, file1, file2, parser=parse_diff):
         self.file1 = sc.makepath(file1)
         self.file2 = sc.makepath(file2)
-        
+
         self.check_files()
         self.diff_str = self.create_diff()
-        self.diff_list = parser(self.diff_str)
+        self.diffs = parser(self.diff_str)
         return
-    
+
     def check_files(self):
         assert self.file1.exists(), f"File {self.file1} does not exist"
         assert self.file2.exists(), f"File {self.file2} does not exist"
-            
+
     def create_diff(self):
-        """ Create the diff """        
+        """ Create the diff """
         return sc.runcommand(f'diff {self.file1} {self.file2}')
-    
+
     def get_diffs_by_lines(self, lines:list):
         """ Get the diffs overlapping a line range """
         assert len(lines) == 2, f"Expected a list of two lines, got {lines}"
@@ -125,7 +125,7 @@ class Diff(sc.prettyobj):
                 diff['lines'][0] < line_list[0] and diff['lines'][1] > line_list[-1]:
                 diffs += diff['diff']
         return diffs
-    
+
 
 if __name__ == '__main__':
     dir = Path('/home/krosenfeld/projects/llmmigrate_paper/case_studies/zombiesim')
