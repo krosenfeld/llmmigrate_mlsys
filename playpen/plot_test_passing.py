@@ -14,7 +14,7 @@ project.init_figure()
 case_studies = ["typhoidsim", "parcels_tutorials", "briefgpt"]
 methods = {'aim-nc':'black box', 'aim-rc':'with code', 'aim-lc':'with diff'}
 models = ["gpt-4o-mini", "gpt-4o", "o1"]
-name_dict = {'typhoidsim': 'TyphoidSim\n(Starsim)', 'parcels_tutorials': 'Tutorials\n(Parcels)', 'briefgpt': 'BriefGPT\n(LangChain)'}
+name_dict = {'typhoidsim': 'Typhoidsim\n(Starsim)', 'parcels_tutorials': 'Tutorials\n(Parcels)', 'briefgpt': 'BriefGPT\n(LangChain)'}
 # test_numbers = {'parcels_tutorials': 12, 'typhoidsim': 9, 'briefgpt': 8}
 test_numbers = {'parcels_tutorials': 5, 'typhoidsim': 9, 'briefgpt': 8}
 
@@ -53,7 +53,7 @@ df_passing = pl.DataFrame(df, strict=False)
 
 ##################
 # Plot max number passing as a heatmap
-fig, axes = plt.subplots(1, 3, figsize=(8.5, 3.5))
+fig, axes = plt.subplots(1, 3, figsize=(8.5, 3.15))
 max_df = df_passing.group_by(["case_study", "model", "method"]).agg(
     pl.max("passed").alias("max_passed")
 )
@@ -88,7 +88,7 @@ plt.savefig(project.paths.figures / "passed_max_by_study_heatmap.png")
 
 ##################
 # Plot mean number passing as a heatmap
-fig, axes = plt.subplots(1, 3, figsize=(8.5, 3.5))
+fig, axes = plt.subplots(1, 3, figsize=(8.5, 3.15))
 mean_df = df_passing.group_by(["case_study", "model", "method"]).agg(
     pl.mean("passed").alias("mean_passed")
 )

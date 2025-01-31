@@ -58,7 +58,7 @@ for case_study in case_studies:
 # fig.tight_layout()
 # plt.savefig(project.paths.figures / 'line_assessment_all.png')
 
-fig, axes = plt.subplots(1, len(metrics), figsize=(8.5, 3.25))
+fig, axes = plt.subplots(1, len(metrics), figsize=(8.5, 3.15))
 for ix, metric in enumerate(metrics):
     group = df.filter((pl.col('model') == 'gpt-4o'))
     group = group.with_columns(pl.struct(['method']).map_elements(lambda x: methods[x['method']], return_dtype=pl.Utf8).alias('method'))
@@ -72,9 +72,9 @@ for ix, metric in enumerate(metrics):
         data=group, x="case_study", y=metric, hue="method",
         dodge=.4, linestyle="none", errorbar=None,
         marker="_", markersize=20, markeredgewidth=3,
-        ax=ax, legend=True if ix == 2 else False,  hue_order=methods.values()
+        ax=ax, legend=True if ix == 1 else False,  hue_order=methods.values()
     )   
-    if ix == 2:
+    if ix == 1:
         sns.move_legend(ax,'upper right', frameon=False)         
     ax.set_title(metric.capitalize(), fontdict={'weight':'bold'})
     ax.set_ylim(0, None)
@@ -85,8 +85,8 @@ fig.tight_layout()
 plt.savefig(project.paths.figures / 'line_assessment.png')
 
 # create a pivot_table of the results
-df_pivot = df.group_by(['case_study', 'model', 'method']).agg(pl.mean('accuracy').alias('accuracy'), pl.mean('precision').alias('precision'), pl.mean('recall').alias('recall')) 
-df_pivot = pd.DataFrame(df_pivot.to_dict()).pivot_table(index=['case_study', 'model'], columns='method', values=['accuracy', 'precision', 'recall'])
+df_pivot = df.group_by(['case_study', 'model', 'method']).agg( pl.mean('precision').alias('precision'), pl.mean('recall').alias('recall')) 
+df_pivot = pd.DataFrame(df_pivot.to_dict()).pivot_table(index=['case_study', 'model'], columns='method', values=[ 'precision', 'recall'])
 with open(project.paths.root / 'playpen' / 'metrics_table.tex', 'w') as f:
     f.write(latex_with_lines(df_pivot))
 print("done")

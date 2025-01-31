@@ -21,15 +21,15 @@ def latex_with_lines(df, *args, **kwargs):
 
 methods = {"aim-nc":"black box", "aim-rc":"with code", "aim-lc":"with diff"}
 case_study_dict = {
-    "typhoidsim": "TyphoidSim",
+    "typhoidsim": "Typhoidsim",
     "parcels_tutorials": "Parcels",
     "briefgpt": "BriefGPT",
 }
 
 # costs/1M tokens from https://openai.com/api/pricing/ (2025/01/28), not using cached pricing
 cost_model = {
-    "gpt-4o": {"input": 2.50, "output": 10.0},
     "gpt-4o-mini": {"input": 0.150, "output": 0.60},
+    "gpt-4o": {"input": 2.50, "output": 10.0},
     "o1": {"input": 15.0, "output": 60.0},
 }
 
@@ -124,12 +124,13 @@ def time_table():
         group = group.sort('method')
         group = group.with_columns(pl.struct(['method']).map_elements(lambda x: methods[x['method']], return_dtype=pl.Utf8).alias('method'))
         kwargs = dict(whis=(0, 100), width=0.75, linewidth=0.75)
-        sns.boxplot(x="method", y="Total time", hue="model", data=group, ax=axes[i], legend=True if i == nx - 1 else False, **kwargs)
+        sns.boxplot(x="method", y="Total time", hue="model", hue_order=cost_model.keys(), data=group, ax=axes[i], legend=True if i == nx - 1 else False, **kwargs)
         if i == nx - 1:
-            sns.move_legend(axes[i],  'upper left', bbox_to_anchor=(1, 1))
-        axes[i].set_title(case_studies[i])
+            sns.move_legend(axes[i],  'upper left', bbox_to_anchor=(1, 1), frameon=False)
+        axes[i].set_title(case_study_dict[case_studies[i]], fontdict={'weight':'bold'})
         axes[i].set_ylabel("Time (s)")
         axes[i].set_xlabel("")
+        sc.boxoff(axes[i])
         # rotate x-axis labels
         for tick in axes[i].get_xticklabels():
             tick.set_rotation(45)

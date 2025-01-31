@@ -21,6 +21,8 @@ config = toml.load(root_dir / 'migrate' / 'migrate.toml')['config']
 
 # list of files
 files = config['files']
+if 'example_sampling.py' in files:
+    files.remove('example_sampling.py')
 
 # list of models
 models = config['models']
@@ -54,10 +56,12 @@ for file in tqdm(files):
                     all_lines = f.readlines()
             
 
-                # for entry in ref_diff_list:
-                #     project.logger(entry['diff'], color='green')
-                #     project.logger('-----')
-                #     project.logger(sol_diff.get_diffs_by_lines(entry['lines']), 'yellow')
+                for entry in ref_diff_list:
+                    if len(sol_diff.get_diffs_by_lines(entry['lines'])) == 0:
+                        continue
+                    project.logger(entry['diff'], color='green')
+                    project.logger('-----')
+                    project.logger(sol_diff.get_diffs_by_lines(entry['lines']), 'yellow')
 
                 res['file'].append(file.split('.')[0])
                 res['trial'].append(trial)
@@ -65,7 +69,6 @@ for file in tqdm(files):
                 res['method'].append(method)
                 res['nref'].append(len(ref_lines)) # number of lines changes in the reference
                 res['nsol'].append(len(sol_lines)) # number of lines changes in the solution
-                res['accuracy'].append(len(ref_lines.intersection(sol_lines)) / len(all_lines)) # accuracy
                 res['precision'].append(len(ref_lines.intersection(sol_lines)) / len(sol_lines)) # precision
                 res['recall'].append(len(ref_lines.intersection(sol_lines)) / len(ref_lines)) # recall
                 res['tp'].append(len(ref_lines.intersection(sol_lines))) # true positives
@@ -77,7 +80,7 @@ for file in tqdm(files):
 df = pl.DataFrame(res)
 
 # sum up counts across all the files
-df = df.group_by(['model','method', 'trial']).agg(pl.sum('nref'), pl.sum('nsol'), pl.sum('tp'), pl.sum('fp'), pl.mean('accuracy'), pl.mean('precision'), pl.mean('recall'))
+df = df.group_by(['model','method', 'trial']).agg(pl.sum('nref'), pl.sum('nsol'), pl.sum('tp'), pl.sum('fp'), pl.mean('precision'), pl.mean('recall'))
 
 # calculate precision and recall
 df = df.with_columns((pl.col('tp') / pl.col('nref')).alias('tpr'))
@@ -87,6 +90,7 @@ df = df.with_columns((pl.col('fp') / pl.col('nsol')).alias('fpr'))
 df.write_csv(root_dir / 'assess_lines' / 'data' / 'changed_lines.csv')
 
 num_models = len(models)
+
 nx = 3
 ny = np.ceil(num_models / nx).astype(int)
 fig, axes = plt.subplots(ny, nx, figsize=(nx*5, ny*4), sharex=True, sharey=True)
@@ -97,27 +101,15 @@ for i, model in enumerate(models):
         ax = axes[i]
     data = df.filter(pl.col('model') == model)
     sns.scatterplot(data=data, x='tpr', y='fpr', hue='method', ax=ax, hue_order=methods)
+    sns.move_legend(ax, loc='lower right')
     ax.set_title(model)
-    ax.set_ylim(0, 1)
-    ax.set_xlim(0, 1)
+    # ax.set_ylim(0, 1)
+    # ax.set_xlim(0, 1)
 plt.tight_layout()
 plt.savefig('fpr_tpr.png')
 
-nx = 3
-ny = np.ceil(num_models / nx).astype(int)
-fig, axes = plt.subplots(ny, nx, figsize=(nx*5, ny*4), sharex=True, sharey=True)
-for i, model in enumerate(models):
-    if ny > 1:
-        ax = axes[i//nx, i%nx]
-    else:
-        ax = axes[i]
-    data = df.filter(pl.col('model') == model)
-    sns.scatterplot(data=data, x='accuracy', y='precision', hue='method', ax=ax, hue_order=methods)
-    ax.set_title(model)
-    ax.set_ylim(0, 1)
-    ax.set_xlim(0, 1)
-plt.tight_layout()
-plt.savefig('accuracy_precision.png')
+def jitter(n, scale=0.001):
+    return np.random.uniform(-scale, scale, n)
 
 nx = 3
 ny = np.ceil(num_models / nx).astype(int)
@@ -128,11 +120,14 @@ for i, model in enumerate(models):
     else:
         ax = axes[i]
     data = df.filter(pl.col('model') == model)
-    sns.scatterplot(data=data, x='accuracy', y='recall', hue='method', ax=ax, hue_order=methods)
+    # sns.scatterplot(data=data, x='accuracy', y='recall', hue='method', ax=ax, hue_order=methods)
+    n = len(data)
+    sns.scatterplot(x=data['precision']+jitter(n), y=data['recall']+jitter(n), hue=data['method'], ax=ax, hue_order=methods)
+    sns.move_legend(ax, loc='lower right')
     ax.set_title(model)
-    ax.set_ylim(0, 1)
-    ax.set_xlim(0, 1)
+    # ax.set_ylim(0, 1)
+    # ax.set_xlim(0, 1)
 plt.tight_layout()
-plt.savefig('accuracy_recall.png')
+plt.savefig('precision_recall.png')
 
 print("pause")
