@@ -5,8 +5,6 @@ Compare the performance of the different migrations
 import numpy as np
 import sciris as sc
 import matplotlib.pyplot as plt
-# from thefuzz import fuzz as fz # For string distance
-# import jellyfish as jf
 import project
 
 # Set folders
@@ -113,6 +111,9 @@ if __name__ == '__main__':
 
     # TODO: use fuzzy string matching to calculate distance
 
+    # from thefuzz import fuzz as fz # For string distance
+    # import jellyfish as jf
+
     # def strdist(s1, s2):
     #     return 1.0 - fz.ratio(s1, s2)/100
 
@@ -135,17 +136,20 @@ if __name__ == '__main__':
     #%% Plotting
     sc.options(dpi=200, font='Rosario')
     plt.figure()
+    ax = plt.axes()
     h = 0.4
     loc_data = loc[1:]/loc[0]*100
     acc_data = acc[1:]/acc[0]*100
     y = np.arange(len(loc_data))+1
 
-    plt.bar(y-h/2, loc_data, width=h, label='Location accuracy')
-    plt.bar(y+h/2, acc_data, width=h, label='Content accuracy')
+    plt.bar(y-h/2, loc_data, width=h, label='Location accuracy', facecolor='#46351D')
+    plt.bar(y+h/2, acc_data, width=h, label='Content accuracy', facecolor='#7BB2D9')
     plt.ylim(0,100)
     plt.xticks(y)
     plt.xlabel('Number of runs (cumulative)')
     plt.ylabel('Accuracy (%)')
+    ax.set_axisbelow(True)
+    plt.grid(True, axis='y')
     plt.legend(frameon=False, loc='upper left')
     sc.boxoff()
     sc.figlayout()
