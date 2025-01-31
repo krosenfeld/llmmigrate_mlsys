@@ -135,7 +135,7 @@ if __name__ == '__main__':
 
     #%% Plotting
     sc.options(dpi=200, font='Rosario')
-    plt.figure()
+    plt.figure(figsize=(4,5))
     ax = plt.axes()
     h = 0.4
     loc_data = loc[1:]/loc[0]*100
