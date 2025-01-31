@@ -142,8 +142,9 @@ if __name__ == '__main__':
     acc_data = acc[1:]/acc[0]*100
     y = np.arange(len(loc_data))+1
 
-    plt.bar(y-h/2, loc_data, width=h, label='Location accuracy', facecolor='#46351D')
-    plt.bar(y+h/2, acc_data, width=h, label='Content accuracy', facecolor='#7BB2D9')
+    kw = dict(alpha=0.75)
+    plt.bar(y-h/2, loc_data, width=h, label='Location accuracy', **kw)#facecolor='#377eb8')
+    plt.bar(y+h/2, acc_data, width=h, label='Content accuracy', **kw)#facecolor='#ff7f00')
     plt.ylim(0,100)
     plt.xticks(y)
     plt.xlabel('Number of runs (cumulative)')
