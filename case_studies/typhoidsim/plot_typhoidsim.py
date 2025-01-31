@@ -10,6 +10,7 @@ import starsim as ss
 import typhoidsim as ty
 
 # Define the parameters
+# TODO: use units of days
 pars = sc.objdict(
     start='2000-01-01',       # Starting year
     dur=2.0,      # Number of days to simulate
@@ -39,4 +40,5 @@ sim.run()
 sc.options(dpi=200)
 keys = ['typhoid_n_susceptible', 'typhoid_n_infected', 'typhoid_n_acute', 'typhoid_n_chronic']
 fig = sim.plot(keys, fig_kw=dict(figsize=(4,3)), show_module=False)
+sc.figlayout()
 sc.savefig('typhoidsim-example.png')
